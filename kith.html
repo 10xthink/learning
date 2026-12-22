@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith relationship app</title>
+<meta name="claude:search" content="A small app for getting closer to people. You switch on one relationship to focus on, such as yourself, a partner, a friend, a child, family, community or someone you have lost. You say what is going on, look again at the story you may be adding, and get one small move with words to say. An illustrated long table at night lights the person you are focusing on and a lantern for each skill practised that week. Similar to a relationship coach or habit tracker.">
+<style>
+/* Same family as Kin and Knack. main carries white text, accent carries dark text. */
+:root{color-scheme:light dark;--main:#17524F;--accent:#FFA692;--dark:#10282B;--page:light-dark(#FFFFFF,#0D1D20);--panel:light-dark(#EEF5F3,#18302F);--field:light-dark(#FFFFFF,#0D1D20);--ink:light-dark(#10282B,#E8F4F1);--soft:light-dark(#4B6664,#A9C6C1);--line:light-dark(#C9DBD7,#3D5A57);--brand:light-dark(#17524F,#8FD9CA)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:88px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}h2:focus,h3:focus,#help:focus{outline:0}
+h1,h2,h3,p,ul{margin:0}ul{padding-left:22px}h2{font-size:clamp(1.4rem,4vw,1.7rem);line-height:1.15;letter-spacing:-.02em;text-wrap:balance}h3{font-size:1.12rem;line-height:1.3}small{color:var(--soft);font-size:.9rem}a{color:var(--brand)}
+.wrap{max-width:680px;margin:auto;padding-inline:18px}.stack{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.between{justify-content:space-between}.tight{flex-wrap:nowrap}
+main{padding-block:18px 24px}label{font-weight:700;display:block;margin-bottom:6px}
+input,textarea{width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--field)}
+.btn{border:2px solid var(--line);background:var(--field);color:var(--ink);border-radius:14px;min-height:48px;padding:8px 18px;font-weight:600;text-align:center}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--dark)}.btn.main,.btn.on{background:var(--main);border-color:var(--main);color:#fff}.btn.quiet{border-color:transparent;background:none;text-decoration:underline;padding-inline:8px}
+.opts{display:grid;gap:10px}.opts .btn{text-align:left;min-height:54px}.opts small{display:block;font-weight:500}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.two .btn{padding-inline:14px;line-height:1.25}
+.panel{background:var(--panel);border-radius:18px;padding:18px}
+.say{background:var(--accent);color:var(--dark);border-radius:16px;padding:14px 16px}.say small{color:var(--dark)}
+.big{font-size:1.1rem;font-weight:500;line-height:1.45}
+.pips{display:flex;gap:4px;flex:none}.pips i{width:13px;height:10px;border-radius:3px;border:2px solid var(--line)}.pips .f{background:var(--brand);border-color:var(--brand)}
+.open{width:100%;text-align:left;border:0;background:none;padding:0;display:flex;justify-content:space-between;gap:12px;min-height:48px}.pill{flex:none;font-size:.88rem;font-weight:700;color:var(--brand)}
+.switch{width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;border:0;background:none;min-height:52px;padding:4px 0}.switch small{display:block}.switch i{flex:none;width:52px;height:30px;border-radius:15px;border:2px solid var(--soft);position:relative}.switch i::after{content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;background:var(--soft)}.switch[aria-checked=true] i{background:var(--main);border-color:var(--brand)}.switch[aria-checked=true] i::after{left:26px;background:#fff}
+summary{cursor:pointer;font-weight:700;min-height:48px;padding-block:11px}
+nav{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}nav button{border:0;background:none;min-height:50px;border-radius:12px;font-weight:700;font-size:.95rem;color:var(--soft);padding:0}nav [aria-current]{background:var(--main);color:#fff}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:9;background:var(--dark);color:#fff;border:1px solid #5C807C;border-radius:12px;padding:10px 16px;font-weight:700;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}#toast button{flex:none;border:0;border-radius:8px;min-height:44px;padding:0 14px;font-weight:800;color:var(--dark);background:#fff}
+/* A long table at night: a lantern for each skill, a seat for each relationship */
+#sky{background:#122F36;color:#EAF6F3}#sky header{display:flex;align-items:baseline;gap:10px;padding-block:14px 4px}h1{font-size:1.35rem;font-weight:800}#sky header small{color:#CFE5E0}
+#scene{max-width:620px;margin:auto}#lamps,#seats{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}#lamps{border-top:2px solid #54777A;margin-inline:2%}
+#lamps svg{display:block;width:100%;max-width:44px;margin:auto}#lamps svg:nth-child(even){transform:translateY(8px)}
+#seats{margin:10px 3% 0;align-items:end}.seat{border:0;background:none;padding:0;color:#EAF6F3;font-size:.8rem;font-weight:700}.seat svg{display:block;width:100%;max-width:74px;margin:auto}.seat.off svg{filter:brightness(.5) saturate(.45)}.seat:focus-visible{outline-color:#FFE08A;outline-offset:-3px}
+#cloth{height:20px;background:#F3E2CC;border-radius:6px 6px 0 0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding-inline:3%;align-items:center}#cloth i{justify-self:center;width:52%;height:7px;border-radius:50%;background:#C86B58}#ground{height:9px;background:#B98F68}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="sky"><div class="wrap"><header><h1 id="name"></h1><small id="tagline"></small></header></div>
+<div id="scene"><div id="lamps" role="img"></div><div id="seats"></div><div id="cloth" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="ground"></div></div></div>
+<main class="wrap stack" id="view"></main>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ============================================================
+   1. CONFIG: words, skills, relationships. Ids are saved, so never change or reuse one.
+   ============================================================ */
+const person = (skin, hair, top, y = 0) => `<path d="M14 90V${64 + y}q0-16 24-16t24 16V90z" fill="${top}"/><path d="M33 ${38 + y}h10v14H33z" fill="${skin}"/><circle cx="38" cy="${28 + y}" r="14" fill="${skin}"/>${hair}`;
+const CONFIG = {
+  id: 'kith', name: 'Kith', tagline: 'Small moves. Closer people.',
+  // icons are drawn in a 24 box, inside each lantern
+  skills: [
+    { id: 'no', name: 'Notice', about: 'See what’s there before you act.', art: '<path d="M2 12q10-11 20 0-10 11-20 0z"/><circle cx="12" cy="12" r="3"/>' },
+    { id: 're', name: 'Reach out', about: 'Go first. Someone has to.', art: '<path d="M4 12h15M13 5l7 7-7 7"/>' },
+    { id: 'as', name: 'Ask', about: 'Be curious instead of sure.', art: '<path d="M7 9a5 5 0 1 1 7 4.500q-2 1-2 3.500M12 21v.5"/>' },
+    { id: 'sa', name: 'Say it', about: 'Let them know what’s true for you.', art: '<path d="M3 4h18v12H11l-5 5v-5H3z"/>' },
+    { id: 'ho', name: 'Hold a line', about: 'Be clear and stay kind.', art: '<path d="M3 20h18M6 20V9l6-5 6 5v11"/>' },
+    { id: 'rp', name: 'Repair', about: 'Come back after it goes wrong.', art: '<path d="M4 16l12-12 4 4L8 20zM9 11l4 4"/>' },
+    { id: 'en', name: 'Enjoy', about: 'Good times are part of the work.', art: '<path d="M4 11a8 8 0 0 0 16 0M8 5v2M16 5v2"/>' },
+    { id: 'le', name: 'Let go', about: 'Loosen your grip on how it should be.', art: '<path d="M12 21q-9-7-6-14 3-3 6 1 3-4 6-1 3 7-6 14z"/>' }
+  ],
+  // Each relationship can be switched on or off. ask follows "What's going on"
+  who: [
+    { id: 'me', name: 'Me', seat: 'Me', ask: 'with you', with: 'me', note: 'How you treat and keep yourself', art: person('#E9B48F', '<path d="M22 32q-4-22 16-22t16 22q-5-10-16-11t-16 11z" fill="#5A3324"/>', '#FF9C86') },
+    { id: 'ro', name: 'Someone new', seat: 'New', ask: 'with someone new', with: 'one', note: 'Dating and getting to know someone', art: person('#8D5A3C', '<path d="M22 30a16 17 0 0 1 32 0q-4-8-16-8t-16 8z" fill="#1D1718"/><circle cx="24" cy="20" r="7" fill="#1D1718"/><circle cx="52" cy="20" r="7" fill="#1D1718"/>', '#F2C14E') },
+    { id: 'lo', name: 'My partner', seat: 'Partner', ask: 'with your partner', with: 'one', note: 'Long love', art: person('#F2C9A8', '<path d="M23 26q0-14 15-14t15 14l-4-5H27z" fill="#B5652E"/><path d="M26 32q12 14 24 0v6q-12 11-24 0z" fill="#B5652E"/>', '#6FB7C9') },
+    { id: 'fr', name: 'A friend', seat: 'Friend', ask: 'with your friend', with: 'one', note: 'Old friends, new ones and drifting ones', art: person('#C98F65', '<path d="M22 50V27q0-17 16-17t16 17v23h-6V28q-10-1-14-6-2 6-6 7v21z" fill="#2A1D22"/>', '#B7D978') },
+    { id: 'ch', name: 'A child', seat: 'Child', ask: 'with your child', with: 'one', note: 'From newborn to grown up', art: person('#EDBE98', '<path d="M24 42q0-13 14-13t14 13q-7-6-14-6t-14 6z" fill="#D89A3D"/><path d="M36 30q-2-8 6-8-3 3-2 8z" fill="#D89A3D"/>', '#F58F6C', 18) },
+    { id: 'pa', name: 'Parents and family', seat: 'Family', ask: 'with your family', with: 'one', note: 'Parents, siblings and elders', art: person('#D9A47E', '<path d="M23 30q-2-19 15-19t15 19q-5-9-15-9t-15 9z" fill="#E8E6E3"/><circle cx="38" cy="9" r="6" fill="#E8E6E3"/><path d="M27 29h9v6h-9zM40 29h9v6h-9zM36 31h4" fill="none" stroke="#40332F" stroke-width="1.600"/>', '#A98BC6') },
+    { id: 'co', name: 'My community', seat: 'Group', ask: 'with your community', with: 'group', note: 'Neighbours, clubs and groups', art: '<path d="M2 90V70q0-14 18-14t18 14v20z" fill="#5FA58E"/><circle cx="20" cy="42" r="12" fill="#7A4B33"/><path d="M7 42q0-15 13-15t13 15l-4-5H11z" fill="#F3E2CC"/><path d="M36 90V66q0-14 18-14t18 14v24z" fill="#E7B4C2"/><circle cx="54" cy="38" r="12" fill="#F0C6A2"/><path d="M41 40q0-17 13-17t13 17q-5-8-13-8t-13 8z" fill="#7B3B2A"/>' },
+    { id: 'gr', name: 'Someone I’ve lost, or am losing', seat: 'Loss', ask: 'today', with: 'one', note: 'Grief and goodbyes, taken slowly', art: '<path d="M16 90V34q0-12 22-12t22 12v56h-7V54H23v36z" fill="#8A6A4F"/><path d="M27 32h4v18h-4zM36 29h4v21h-4zM45 32h4v18h-4z" fill="#8A6A4F"/><path d="M33 68h10v22H33z" fill="#FFF6E6"/><path d="M38 52q8 9 0 14-8-5 0-14z" fill="#FFD36B"/>' }
+  ],
+  // look: offers "look again" first. gate: a safety question first. Relationship moves are swapped for the focus's own
+  moments: [
+    { id: 'fight', name: 'We had a fight', who: ['lo', 'fr', 'ch', 'pa', 'ro'], look: 1, gate: 'safe', moves: ['lo3', 'rp2', 'as2'] },
+    { id: 'hurt', name: 'They hurt me', who: ['lo', 'fr', 'pa', 'ro', 'co'], look: 1, gate: 'safe', moves: ['no1', 'ho2', 'le2'] },
+    { id: 'ihurt', name: 'I hurt them', who: ['lo', 'fr', 'ch', 'pa', 'ro', 'co'], look: 1, moves: ['rp2', 'rp1'] },
+    { id: 'like', name: 'I like someone', who: ['ro'], moves: ['ro1', 'ro2', 'ro3'] },
+    { id: 'end', name: 'They said no, or it ended', who: ['ro'], look: 1, moves: ['ro4', 'me3', 'le1'] },
+    { id: 'ended', name: 'Something ended', who: ['me'], look: 1, moves: ['me3', 'le1', 'me4'] },
+    { id: 'part', name: 'We’re not sure we’ll last', who: ['lo'], look: 1, gate: 'safe', moves: ['sa1', 'lo1', 'le2'] },
+    { id: 'drift', name: 'We’ve drifted', who: ['lo', 'fr', 'pa', 'ch'], look: 1, moves: ['fr1', 're2', 'fr4'] },
+    { id: 'caller', name: 'I’m always the one who calls', who: ['fr', 'pa'], look: 1, moves: ['as1', 'sa2', 'fr4'] },
+    { id: 'lonely', name: 'I feel lonely', who: ['me', 'lo', 'co'], look: 1, moves: ['me3', 're3', 'co1'] },
+    { id: 'hard', name: 'I’m being hard on myself', who: ['me'], look: 1, moves: ['me2', 'rp1', 'me1'] },
+    { id: 'no', name: 'I can’t say no', who: ['me', 'fr', 'pa', 'co', 'ro'], look: 1, moves: ['ho2', 'ho1', 'pa2'] },
+    { id: 'left', name: 'I don’t feel part of it', who: ['co'], look: 1, moves: ['re3', 'as3', 'co4'] },
+    { id: 'worry', name: 'I’m worried about them', who: ['lo', 'fr', 'pa', 'ch'], gate: 'life', moves: ['no2', 'fr2'] },
+    { id: 'limits', name: 'They push every limit', who: ['ch'], look: 1, moves: ['ch2', 'ch1', 'ch3'] },
+    { id: 'kid', name: 'They’re having a hard time', who: ['ch'], gate: 'life', moves: ['ch1', 'no2', 'as2'] },
+    { id: 'grow', name: 'They need me less now', who: ['ch'], look: 1, moves: ['ch4', 'le2', 're1'] },
+    { id: 'age', name: 'My parents are getting older', who: ['pa'], moves: ['pa3', 'pa1', 'pa4'] },
+    { id: 'dying', name: 'Someone I love is dying', who: ['gr'], moves: ['gr3', 'gr1', 'pa1'] },
+    { id: 'died', name: 'Someone has died', who: ['gr'], moves: ['gr1', 'gr4', 'me3'] },
+    { id: 'theirs', name: 'Someone I know is grieving', who: ['gr'], moves: ['gr2'] },
+    { id: 'good', name: 'Something good happened', who: ['me', 'ro', 'lo', 'fr', 'ch', 'pa', 'co'], moves: ['en1', 'en2', 'sa2'] }
+  ],
+  // Who they are thinking about in "look again" changes with the part of life they chose
+  lifeAsk: { l1: 'Is this about them, or about me at their age?', l2: 'Is this about them, or about me at their age?', l3: 'Is this about them, or about me at their age?', l4: 'Is this about them, or about me at their age?', l5: 'Am I choosing this person, or the feeling they fix?', l6: 'Who am I really arguing with?', l7: 'Who am I really arguing with?', l8: 'Who am I really arguing with?', l9: 'What can I stop waiting for?', l10: 'What can I stop waiting for?' }
+};
+
+/* ============================================================
+   2. PACK: moves, loops and chapters. Made from claude/kith-plan.md. Never reuse an id.
+      who: '' is the foundation and suits everyone. with: me, one or group.
+      tiny is the small version, full the longer one, feel is how it might feel to them.
+   ============================================================ */
+const PACK = { id: "kith-starter", name: "Kith starter",
+moves: [
+  {"id": "no1", "skill": "no", "who": "", "with": "me", "name": "Name what you feel", "why": "A feeling with a name is easier to carry.", "tiny": "Finish this: “Right now I feel ___.”", "full": "Do it morning and night for three days. Look for what keeps coming back.", "say": "I think I’m more sad than angry.", "feel": "You stop guessing at yourself."},
+  {"id": "no2", "skill": "no", "who": "", "with": "one", "name": "Spot one small change", "why": "People often go quiet before they ask for help.", "tiny": "Think of one person. What’s different lately?", "full": "Tell them what you noticed, without guessing why. Then wait.", "say": "You’ve seemed quieter this week. How are you going?", "feel": "Somebody is paying attention."},
+  {"id": "no3", "skill": "no", "who": "", "with": "group", "name": "See who’s on the edge", "why": "Most groups have someone waiting to be let in.", "tiny": "Look for who hasn’t spoken yet.", "full": "Sit with them, or bring them in with an easy question.", "say": "We were just talking about food. What’s your favourite?", "feel": "The door opened from the inside."},
+  {"id": "re1", "skill": "re", "who": "", "with": "me", "name": "Keep yourself company", "why": "Being alone feels different when you chose it.", "tiny": "Do one thing you enjoy for ten minutes.", "full": "Plan an hour alone somewhere you like. Leave the phone in your bag.", "say": "This hour is mine.", "feel": "You become good company."},
+  {"id": "re2", "skill": "re", "who": "", "with": "one", "name": "Say hello for no reason", "why": "Most people are glad you wrote.", "tiny": "Send one message that asks for nothing.", "full": "Contact three people you’ve been thinking about.", "say": "This made me think of you. No need to reply.", "feel": "Being remembered, with no task attached."},
+  {"id": "re3", "skill": "re", "who": "", "with": "group", "name": "Turn up once", "why": "Belonging starts with being seen twice.", "tiny": "Find one regular thing you could go to.", "full": "Go, say hello to one person, and go again next time.", "say": "Hi, it’s my first time. How does it work?", "feel": "A new face is good news for most groups."},
+  {"id": "as1", "skill": "as", "who": "", "with": "me", "name": "Ask what you need", "why": "Needs you don’t hear come out sideways.", "tiny": "Pick one: rest, help, company, space or fun.", "full": "Choose one way to meet that need today, and do it.", "say": "What would make today easier?", "feel": "You ask others for less mind reading."},
+  {"id": "as2", "skill": "as", "who": "", "with": "one", "name": "Ask one question deeper", "why": "The second question is where it gets interesting.", "tiny": "After their answer, ask about one word they used.", "full": "Have a whole chat where you ask more than you tell.", "say": "What was that like?", "feel": "They get to be a person, not an update."},
+  {"id": "as3", "skill": "as", "who": "", "with": "group", "name": "Ask how it’s done here", "why": "People love to be asked what they know.", "tiny": "Ask one person how the group began.", "full": "Learn three names and one story. Use the names next time.", "say": "How did you all meet?", "feel": "Their history matters to you."},
+  {"id": "sa1", "skill": "sa", "who": "", "with": "me", "name": "Admit what you want", "why": "You can’t ask for what you won’t admit.", "tiny": "Write one honest line that nobody will see.", "full": "Write what you want, what scares you, and one small step.", "say": "If I’m honest, I’d like ___.", "feel": "Less pretending."},
+  {"id": "sa2", "skill": "sa", "who": "", "with": "one", "name": "Tell them what they mean", "why": "Many kind things get thought and never said.", "tiny": "Tell one person one thing you like about them.", "full": "Say what they did, when it was and what it meant to you.", "say": "You sat with me that day. I still think about it.", "feel": "Something to keep."},
+  {"id": "sa3", "skill": "sa", "who": "", "with": "group", "name": "Speak early", "why": "It’s easier to steer a group at the start.", "tiny": "Say one useful thing in the first ten minutes.", "full": "Raise something others are only saying in private, kindly.", "say": "Can I say something I think a few of us feel?", "feel": "Relief, often, that somebody said it."},
+  {"id": "ho1", "skill": "ho", "who": "", "with": "me", "name": "Keep one small promise", "why": "You trust yourself the way you trust others: by proof.", "tiny": "Promise yourself something tiny and do it today.", "full": "Keep the same promise for five days.", "say": "I said I would, so I will.", "feel": "You believe yourself next time."},
+  {"id": "ho2", "skill": "ho", "who": "", "with": "one", "name": "Say a kind no", "why": "A clear no is kinder than a yes you resent.", "tiny": "Say no to one small thing. One reason is enough.", "full": "Name one thing that isn’t OK with you, and what you’ll do if it happens.", "say": "I can’t do that, but thank you for asking.", "feel": "They know where they stand."},
+  {"id": "ho3", "skill": "ho", "who": "", "with": "group", "name": "Step back a little", "why": "A group that needs you for everything isn’t well.", "tiny": "Let one job go this month.", "full": "Hand over a role, with a date and a friendly note on how it works.", "say": "I’ll do this until March. Who’d like to learn it?", "feel": "Room for someone else to step in."},
+  {"id": "rp1", "skill": "rp", "who": "", "with": "me", "name": "Forgive one mistake", "why": "You’d have forgiven a friend by now.", "tiny": "Say to yourself what you’d say to a friend.", "full": "Write what happened, what you learned and what you’d do now. Then stop.", "say": "I did that. I’d do it differently now.", "feel": "Less energy spent on the past."},
+  {"id": "rp2", "skill": "rp", "who": "", "with": "one", "name": "Say sorry without “but”", "why": "“But” takes the sorry back.", "tiny": "Say what you did and that you’re sorry.", "full": "Add how it may have felt and what you’ll do next time. Let them be upset.", "say": "I was late and you were left waiting. I’m sorry.", "feel": "They don’t have to argue to be believed."},
+  {"id": "rp3", "skill": "rp", "who": "", "with": "group", "name": "Clear the air", "why": "Everyone knows. Someone has to go first.", "tiny": "Own your part in one awkward thing.", "full": "Bring people together. Each says what happened for them, then what they’d like now.", "say": "That got messy, and I was part of it. Can we talk?", "feel": "They can stop choosing sides."},
+  {"id": "en1", "skill": "en", "who": "", "with": "me", "name": "Save one good moment", "why": "Good things slip past unless you stop for them.", "tiny": "Stop for ten seconds on one good thing.", "full": "Write down one good thing each night for a week.", "say": "This is nice. I’m going to remember it.", "feel": "Your days feel less like a list."},
+  {"id": "en2", "skill": "en", "who": "", "with": "one", "name": "Do something silly", "why": "Laughing together counts as looking after it.", "tiny": "Share one thing that made you laugh.", "full": "Plan something with no purpose at all.", "say": "Want to do something a bit ridiculous?", "feel": "Time with you feels light."},
+  {"id": "en3", "skill": "en", "who": "", "with": "group", "name": "Start a small ritual", "why": "Things that repeat become “ours”.", "tiny": "Suggest one thing you could always do.", "full": "Do it three times in a row before you judge it.", "say": "Shall we do this every first Sunday?", "feel": "Something to look forward to."},
+  {"id": "le1", "skill": "le", "who": "", "with": "me", "name": "Put down an old story", "why": "Some things were true once and aren’t now.", "tiny": "Name one thing you say about yourself that’s out of date.", "full": "Write the old version and a truer one. Keep the truer one.", "say": "I used to be like that.", "feel": "Room to be different."},
+  {"id": "le2", "skill": "le", "who": "", "with": "one", "name": "Let them be who they are", "why": "You can love someone and stop trying to fix them.", "tiny": "Drop one piece of advice you keep giving.", "full": "Name what you wish were different. Decide what you can live with and what you can’t.", "say": "I’ll stop bringing that up.", "feel": "They can relax around you."},
+  {"id": "le3", "skill": "le", "who": "", "with": "group", "name": "Leave well", "why": "How you leave is what people remember.", "tiny": "Thank one person before you go.", "full": "Say you’re leaving, why, and what you valued. Hand things over.", "say": "This has been good for me. It’s time for me to go.", "feel": "A goodbye, not a gap."},
+  {"id": "me1", "skill": "no", "who": "me", "with": "me", "name": "Listen to your body first", "why": "It often knows before you do.", "tiny": "Find where you feel tight. Breathe out slowly.", "full": "Check in at the same three times each day.", "say": "I’m hungry and tired, not hopeless.", "feel": "You catch it earlier."},
+  {"id": "me2", "skill": "sa", "who": "me", "with": "me", "name": "Change how you talk to you", "why": "You hear your own voice more than any other.", "tiny": "Catch one harsh line and say it more fairly.", "full": "For a day, only say to yourself what you’d say to someone you love.", "say": "That was hard, and I tried.", "feel": "A kinder place to live."},
+  {"id": "me3", "skill": "re", "who": "me", "with": "me", "name": "Tell someone you’re lonely", "why": "Many people have felt it. Few say it.", "tiny": "Tell one person you’d like some company.", "full": "Set up one regular catch-up so you don’t have to ask each time.", "say": "I’ve been a bit lonely. Could we have a cuppa?", "feel": "Trusted, and glad to help."},
+  {"id": "me4", "skill": "le", "who": "me", "with": "me", "name": "Let an old self go", "why": "You can miss who you were and still move on.", "tiny": "Thank a past you for one thing.", "full": "Write to the person you were ten years ago.", "say": "You did your best with what you knew.", "feel": "Peace with the road here."},
+  {"id": "ro1", "skill": "sa", "who": "ro", "with": "one", "name": "Say you’re interested", "why": "Clear is kinder than clever.", "tiny": "Ask for one simple thing: a coffee, a walk.", "full": "Say you like them, suggest a time, and make no easy to say.", "say": "I like talking to you. Coffee on Saturday? No pressure.", "feel": "No guessing, and room to say no."},
+  {"id": "ro2", "skill": "as", "who": "ro", "with": "one", "name": "Ask what they’d like", "why": "A yes only counts if it’s free to be a no.", "tiny": "Ask before you assume, even for something small.", "full": "Talk about pace, touch and what you’re each looking for. Ask again as things change.", "say": "Is this OK? We can stop any time.", "feel": "Safe with you."},
+  {"id": "ro3", "skill": "no", "who": "ro", "with": "me", "name": "Notice how you are with them", "why": "How you feel afterwards tells you a lot.", "tiny": "After you meet, finish this: “With them I feel ___.”", "full": "Ask three things: can I say no, be myself, and still see my friends?", "say": "Do I like who I am around them?", "feel": "They meet the real you."},
+  {"id": "ro4", "skill": "le", "who": "ro", "with": "one", "name": "Take a no kindly", "why": "A no isn’t an argument to win.", "tiny": "Thank them for being honest. Leave it there.", "full": "Give it space. Don’t keep asking. Tell a friend instead.", "say": "Thanks for telling me. I wish you well.", "feel": "Glad they could be honest."},
+  {"id": "lo1", "skill": "as", "who": "lo", "with": "one", "name": "Meet them again", "why": "You know who they were. Who are they now?", "tiny": "Ask one thing you don’t know the answer to.", "full": "Take turns: what’s changed in you these past five years?", "say": "What do you think about when you can’t sleep?", "feel": "Still interesting to you."},
+  {"id": "lo2", "skill": "re", "who": "lo", "with": "one", "name": "Come back to each other", "why": "The first minute sets the evening.", "tiny": "Stop what you’re doing when they come in.", "full": "Keep one hello and one goodbye each day, with no phones.", "say": "Come here. How was it?", "feel": "More important than the screen."},
+  {"id": "lo3", "skill": "rp", "who": "lo", "with": "one", "name": "Pause, then come back", "why": "A break helps only if you return.", "tiny": "Say you need a break, and when you’ll be back.", "full": "Come back on time. Each say one thing you got wrong.", "say": "I’m too wound up. Give me half an hour.", "feel": "You left the room, not them."},
+  {"id": "lo4", "skill": "ho", "who": "lo", "with": "one", "name": "Keep something of your own", "why": "Two whole people make a better pair.", "tiny": "Do one thing this week that’s only yours.", "full": "Each keep a friend, an interest and some time alone.", "say": "Thursday’s my night out. When would you like yours?", "feel": "Free to have their own life too."},
+  {"id": "fr1", "skill": "re", "who": "fr", "with": "one", "name": "Go first, again", "why": "Someone has to. It isn’t a score.", "tiny": "Message the friend you miss.", "full": "Give it a regular slot, so nobody has to arrange it.", "say": "It’s been ages and I miss you. Walk on Sunday?", "feel": "Missed, not blamed."},
+  {"id": "fr2", "skill": "no", "who": "fr", "with": "one", "name": "Ask how to help", "why": "Sometimes they want ears, not answers.", "tiny": "Ask if they want help or just company.", "full": "Remember one hard date in their life and be in touch that day.", "say": "Do you want ideas, or should I just listen?", "feel": "Heard."},
+  {"id": "fr3", "skill": "sa", "who": "fr", "with": "one", "name": "Say the friendship matters", "why": "We say it to partners and forget our friends.", "tiny": "Tell a friend you’re glad they’re in your life.", "full": "Celebrate their good news as if it were yours.", "say": "I’m really glad we’re friends.", "feel": "Chosen."},
+  {"id": "fr4", "skill": "le", "who": "fr", "with": "one", "name": "Let a friendship change", "why": "Some are for a season, and still real.", "tiny": "Expect a little less from one friend, without anger.", "full": "Decide: closer, lighter or finished. Act on it kindly.", "say": "We’re both in different places. I still care about you.", "feel": "No fight needed."},
+  {"id": "ch1", "skill": "no", "who": "ch", "with": "one", "name": "Follow their lead", "why": "Being watched with delight is food.", "tiny": "Get down to their level for five minutes.", "full": "Let them choose and run the game. Don’t teach.", "say": "Show me how it works.", "feel": "I’m worth your time."},
+  {"id": "ch2", "skill": "ho", "who": "ch", "with": "one", "name": "Warm voice, firm line", "why": "A limit can come with a hug.", "tiny": "Say yes to the feeling and no to the action.", "full": "Pick one limit. Say it the same way each time, for a week.", "say": "You’re allowed to be angry. I won’t let you hit.", "feel": "Safe, even when they’re wild."},
+  {"id": "ch3", "skill": "rp", "who": "ch", "with": "one", "name": "Say sorry to a child", "why": "They learn sorry by getting one.", "tiny": "Say sorry for one time you were too sharp.", "full": "Say what you did, that it wasn’t their fault, and what you’ll try.", "say": "I shouted. That was my job to manage, not yours.", "feel": "It wasn’t my fault."},
+  {"id": "ch4", "skill": "le", "who": "ch", "with": "one", "name": "Hand over one more thing", "why": "The job is to be needed a bit less each year.", "tiny": "Let them do one thing you still do for them.", "full": "Agree on what’s theirs to decide now. Then stay out of it.", "say": "This one’s yours. I’m here if you want me.", "feel": "Trusted."},
+  {"id": "pa1", "skill": "as", "who": "pa", "with": "one", "name": "Ask who they were before you", "why": "They had a whole life you weren’t in.", "tiny": "Ask about one photo.", "full": "Record a chat about their first job, first love or first home, if they’re happy to.", "say": "What were you like at my age?", "feel": "More than Mum or Dad."},
+  {"id": "pa2", "skill": "ho", "who": "pa", "with": "one", "name": "Be an adult with them", "why": "You can love them and still decide for yourself.", "tiny": "Answer one old question calmly, then change the subject.", "full": "Decide on one thing you won’t discuss, and say so once.", "say": "I know you worry. I’ve decided this one.", "feel": "Respected, even if they disagree."},
+  {"id": "pa3", "skill": "sa", "who": "pa", "with": "one", "name": "Talk about later, early", "why": "It’s a kind talk now and a hard one in a hospital.", "tiny": "Ask one thing they’d want if they were very unwell.", "full": "Talk about care, home and who decides. Write it down and get proper advice.", "say": "I want to get it right for you. What matters most?", "feel": "Their wishes will count."},
+  {"id": "pa4", "skill": "rp", "who": "pa", "with": "one", "name": "Meet a sibling as they are now", "why": "You’re not nine any more. Neither are they.", "tiny": "Send a sibling one message that isn’t about your parents.", "full": "Share the care out loud: who does what, and what’s fair.", "say": "I don’t want us to only talk when something’s wrong.", "feel": "A person again, not a role."},
+  {"id": "co1", "skill": "re", "who": "co", "with": "group", "name": "Learn one neighbour’s name", "why": "A street gets safer one name at a time.", "tiny": "Say hello and swap names.", "full": "Swap numbers with two neighbours in case of emergency.", "say": "I’m at number 12. I’ve never said hello properly.", "feel": "Somebody nearby knows me."},
+  {"id": "co2", "skill": "en", "who": "co", "with": "group", "name": "Host something small", "why": "People need an excuse, not a banquet.", "tiny": "Invite one person for tea.", "full": "Ask three people who don’t know each other. Everyone brings something.", "say": "It’s nothing fancy. Come as you are.", "feel": "Wanted."},
+  {"id": "co3", "skill": "as", "who": "co", "with": "group", "name": "Meet someone unlike you", "why": "It’s hard to dislike a person whose story you know.", "tiny": "Ask someone different from you about their week.", "full": "Go to something outside your usual circle. Listen more than you talk.", "say": "What’s something people get wrong about this?", "feel": "Asked, not judged."},
+  {"id": "co4", "skill": "no", "who": "co", "with": "group", "name": "Give what you’re good at", "why": "Useful is a quick way to belong.", "tiny": "Offer one small thing you can do.", "full": "Give two hours a month to one place, and stick with it.", "say": "I’m good with bikes. Would that help anyone?", "feel": "Help without a fuss."},
+  {"id": "gr1", "skill": "no", "who": "gr", "with": "me", "name": "Let it come and go", "why": "Grief doesn’t move in a straight line.", "tiny": "Say what today is like. It can differ from yesterday.", "full": "Choose one time and place each week to remember. Rest afterwards.", "say": "Today is a heavy one.", "feel": "You don’t have to be over it."},
+  {"id": "gr2", "skill": "re", "who": "gr", "with": "one", "name": "Turn up for the grieving", "why": "Saying something clumsy beats saying nothing.", "tiny": "Send one message and use the person’s name.", "full": "Offer one exact thing, and be in touch again in three months.", "say": "I’m thinking of you and Tom. I’ll drop dinner off on Tuesday.", "feel": "They’re not alone, and he’s not forgotten."},
+  {"id": "gr3", "skill": "sa", "who": "gr", "with": "one", "name": "Say it while you can", "why": "There are only a few things people need to hear.", "tiny": "Say thank you or I love you to one person today.", "full": "Say what you’re thankful for, what you’re sorry for, and what you’ll carry on.", "say": "Thank you for being my dad.", "feel": "They mattered."},
+  {"id": "gr4", "skill": "en", "who": "gr", "with": "me", "name": "Keep them in the room", "why": "You can carry someone without being stuck.", "tiny": "Tell one story about them.", "full": "Do one thing they loved on a day that matters.", "say": "She’d have laughed at this.", "feel": "Their name is still spoken."}
+],
+// Old stories people often repeat. wish is what sits underneath
+loops: [
+  {"id": "p1", "name": "They’ll leave", "wish": "To be sure of someone", "habit": "Chase, test, check", "miss": "They were just busy, or tired", "try": "Ask once, plainly. Then do something of your own.", "moves": ["as1", "re1"]},
+  {"id": "p2", "name": "I’m not enough", "wish": "To be chosen as I am", "habit": "Prove, compare, hide", "miss": "They already like me", "try": "Let one kind word land without arguing.", "moves": ["me2", "rp1"]},
+  {"id": "p3", "name": "I’ll be trapped", "wish": "To be close and still free", "habit": "Pull away, go cold", "miss": "They want time, not control", "try": "Say when you’ll be back before you go.", "moves": ["lo4", "ho2"]},
+  {"id": "p4", "name": "I have to be needed", "wish": "To matter without earning it", "habit": "Fix, rescue, advise", "miss": "They can do it themselves", "try": "Ask before you help.", "moves": ["fr2", "ho3"]},
+  {"id": "p5", "name": "It falls apart without me", "wish": "To put it down for a while", "habit": "Take over, correct", "miss": "They care too, in their own way", "try": "Leave one thing their way.", "moves": ["le2", "ch4"]},
+  {"id": "p6", "name": "Nobody sees me", "wish": "To be noticed without asking", "habit": "Hint, keep score, sulk", "miss": "They didn’t know", "try": "Say the need in one line.", "moves": ["as1", "sa1"]},
+  {"id": "p7", "name": "Conflict isn’t safe", "wish": "To be honest and still be loved", "habit": "Please, agree, go silent", "miss": "They’d rather know", "try": "Say one small true thing.", "moves": ["ho2", "sa3"]},
+  {"id": "p8", "name": "They should have been different", "wish": "To finally get what was missing", "habit": "Wait, blame, ask the wrong person", "miss": "Who they are and what they can give", "try": "Name what you missed. Look for it where it can be found.", "moves": ["le2", "no1"]}
+],
+// Parts of a life, from first day to last. lead: the relationships that matter most
+chapters: [
+  {"id": "l1", "name": "A new baby", "skill": "re", "lead": ["ch", "me", "lo"], "now": "Closeness, sleep where you can get it, and people who help.", "wait": "A tidy house and other people’s opinions.", "first": "Accept one offer of help.", "ask": "What would make tonight easier?", "sign": "You’ve found a rhythm, even a wobbly one."},
+  {"id": "l2", "name": "Little ones", "skill": "en", "lead": ["ch"], "now": "Play, big feelings and limits that stay put.", "wait": "Being ahead of other children.", "first": "Play on the floor for five minutes.", "ask": "What was the best bit of today?", "sign": "They come to you when it goes wrong."},
+  {"id": "l3", "name": "Finding friends", "skill": "as", "lead": ["ch", "co"], "now": "Learning to join in, fall out and make up.", "wait": "Fixing every falling-out for them.", "first": "Ask about one friend, then just listen.", "ask": "Who was kind today?", "sign": "They can tell you about a problem before you see it."},
+  {"id": "l4", "name": "Teenage years", "skill": "no", "lead": ["ch", "me"], "now": "Staying close while they pull away.", "wait": "Winning every argument.", "first": "Drive them somewhere and don’t lecture.", "ask": "Do you want help, or just to tell me?", "sign": "They still talk to you about hard things."},
+  {"id": "l5", "name": "Stepping out", "skill": "re", "lead": ["me", "fr", "ro"], "now": "Finding your people and learning to say what you want.", "wait": "Having it all worked out.", "first": "Invite someone you’d like to know better.", "ask": "Who do I feel like myself with?", "sign": "You have two people you could call at midnight."},
+  {"id": "l6", "name": "Building a life", "skill": "re", "lead": ["lo", "fr", "ch"], "now": "Choosing who gets your time, with or without a partner or children.", "wait": "Pleasing everyone.", "first": "Book one friend in before the month fills up.", "ask": "What are we building, and who’s it for?", "sign": "Your week has the right people in it."},
+  {"id": "l7", "name": "In the middle", "skill": "as", "lead": ["pa", "lo", "me"], "now": "Being needed on all sides without disappearing.", "wait": "Doing it all yourself.", "first": "Ask one person to share one load.", "ask": "What do I need that nobody has asked about?", "sign": "You can rest without feeling guilty."},
+  {"id": "l8", "name": "Starting again", "skill": "sa", "lead": ["me", "fr", "ro"], "now": "Steady days after a split, a move or an empty house.", "wait": "Big decisions while it’s raw.", "first": "Tell one person how it really is.", "ask": "What do I want to keep from before?", "sign": "You make a plan and look forward to it."},
+  {"id": "l9", "name": "Later years", "skill": "re", "lead": ["fr", "co", "pa"], "now": "Company, purpose and passing things on.", "wait": "Being no trouble to anyone.", "first": "Teach someone one thing you know.", "ask": "What would I like to be asked about?", "sign": "There’s a reason to get dressed most days."},
+  {"id": "l10", "name": "Last chapter and after", "skill": "no", "lead": ["gr"], "now": "Comfort, honest words, and being together. Then carrying them with you.", "wait": "Saying it perfectly.", "first": "Sit with them, or with someone who misses them.", "ask": "What matters most to you now?", "sign": "There’s no moving on from here, only at your own pace."}
+] };
+</script>
+
+<script>
+/* ============================================================
+   3. ENGINE: focus, look again, do, remember.
+   ============================================================ */
+{
+'use strict';
+const $ = id => document.getElementById(id), C = CONFIG, KEY = C.id + '-v1';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '');
+const day = s => new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8));
+const plus = (n, from) => { const d = from ? day(from) : new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const today = () => iso(new Date()), monday = () => plus(-((new Date().getDay() + 6) % 7));
+const nice = s => isDay(s) ? day(s).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [];
+
+// ---- State: only what people add is saved. ui is for this visit, and holds the words typed in "look again" ----
+let state, timer, ui = { tab: 'today', skill: '', open: '', skip: 0, flow: null, draft: {} };
+const fresh = () => ({ app: C.id, on: [], active: null, log: [], loops: [], chapters: [], ownMoves: [] });
+function hydrate(raw) {
+  const s = obj(raw);
+  state = { ...fresh(), on: C.who.map(w => w.id).filter(id => arr(s.on).includes(id)), log: arr(s.log).filter(x => x && isDay(x.date) && x.id), loops: arr(s.loops).filter(x => x && isDay(x.date) && loopOf(x.id)), chapters: arr(s.chapters).filter(id => PACK.chapters.some(c => c.id === id)), ownMoves: arr(s.ownMoves).filter(x => x && x.id && x.name && x.tiny && skillOf(x.skill)) };
+  const a = s.active; if (a && move(a.id)) state.active = { ...a, step: a.step === 'felt' ? 'felt' : 'do' };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { } }
+function toast(msg, undo) {
+  const el = $('toast'); clearTimeout(timer); el.textContent = msg; el.hidden = false;
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); el.hidden = true; }; el.append(b); }
+  timer = setTimeout(() => el.hidden = true, undo ? 7000 : 3500);
+}
+function change(msg, fn) { const before = JSON.stringify(state); fn(); save(); draw(); toast(msg, () => { hydrate(JSON.parse(before)); save(); draw(); }); }
+
+// ---- Finding things ----
+const skillOf = id => C.skills.find(s => s.id === id), whoOf = id => C.who.find(w => w.id === id), loopOf = id => PACK.loops.find(l => l.id === id), momentOf = id => C.moments.find(m => m.id === id);
+const chapterMoves = () => PACK.chapters.map(c => ({ id: 'st-' + c.id, chapter: c.id, once: true, skill: c.skill, who: c.lead[0], with: whoOf(c.lead[0]).with, name: c.name, why: c.now, tiny: c.first, say: c.ask }));
+const all = () => [...PACK.moves, ...chapterMoves(), ...state.ownMoves];
+const move = id => all().find(x => x.id === id);
+const isOn = id => state.on.includes(id);
+
+// ---- Practice belongs to the skill, not the relationship. One day counts once. Loss is never counted ----
+const LEVELS = ['', 'Trying it', 'Getting it', 'Second nature'], counted = () => state.log.filter(l => !l.loss);
+const goes = id => new Set(counted().filter(l => l.skill === id).map(l => l.date)).size;
+const kinds = id => [...new Set(counted().filter(l => l.skill === id && l.who).map(l => l.who))];
+const level = id => { const n = goes(id); return n >= 6 && kinds(id).length > 1 ? 3 : n >= 3 ? 2 : n ? 1 : 0; };
+const lit = id => counted().some(l => l.skill === id && l.date >= monday() && l.date <= today());
+const lastOf = id => state.log.find(l => l.id === id), daysOf = id => new Set(state.log.filter(l => l.id === id).map(l => l.date)).size;
+const nextUp = x => { const l = lastOf(x.id); return plus(l.felt === 'harder' ? 4 : [0, 4, 7, 30][Math.min(3, daysOf(x.id))], l.date); };
+const sizeFor = x => { const l = lastOf(x.id); return x.full && daysOf(x.id) >= 2 && l.felt !== 'harder' ? 'full' : 'tiny'; }; // Tiny first, longer once it's familiar
+
+// Moves for one relationship: its own, then the foundation. Its own move stands in for the core move of the same skill
+function movesFor(w) {
+  const own = all().filter(x => x.who === w && !x.chapter), kind = whoOf(w).with, has = new Set(own.map(x => x.skill));
+  return [...own, ...all().filter(x => x.chapter && x.who === w && state.chapters.includes(x.chapter)), ...all().filter(x => !x.who && !x.chapter && (x.with === kind ? !has.has(x.skill) : x.with === 'me'))];
+}
+function ranked() { // Ready to practise again and skills not used this week first. Loss is never suggested
+  const seen = new Set(), list = state.on.filter(w => w !== 'gr').flatMap(w => movesFor(w).map(x => ({ x, w }))).filter(({ x }) => !seen.has(x.id) && seen.add(x.id));
+  const score = ({ x }, i) => { const l = lastOf(x.id); return (l && x.once ? -100 : l && nextUp(x) > today() ? -20 : l ? 5 : 0) + (lit(x.skill) ? 0 : 4) + (x.chapter ? 4 : x.who ? 3 : 0) - (!x.who && x.with === 'me' ? 2 : 0) - i * .05; };
+  return list.map((v, i) => [score(v, i), v]).sort((a, b) => b[0] - a[0]).map(v => v[1]);
+}
+// Swap another relationship's move for this one's own, or for the foundation. Moves about yourself suit everyone
+function suit(ids, w) {
+  const kind = whoOf(w).with, out = ids.map(id => { const x = move(id); if (w === 'gr' || !x.who || x.who === w || x.who === 'me') return x; return PACK.moves.find(y => y.who === w && y.skill === x.skill) || PACK.moves.find(y => !y.who && y.skill === x.skill && y.with === kind); });
+  return [...new Set(out)];
+}
+const options = f => suit([...(f.loop ? loopOf(f.loop).moves : []), ...momentOf(f.moment).moves], f.who);
+
+const btn = (act, label, cls = '', id = '', more = '') => `<button class="btn ${cls}" data-do="${act}" data-id="${esc(id)}" ${more}>${esc(label)}</button>`;
+const pick = (act, label, on, id, note = '') => `<button class="btn ${on ? 'on' : ''}" data-do="${act}" data-id="${esc(id)}" aria-pressed="${!!on}">${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</button>`;
+const val = id => esc(ui.draft[id] ?? '');
+const head = t => `<h2 tabindex="-1" id="head">${esc(t)}</h2>`;
+const clearDraft = (...ids) => ids.forEach(i => delete ui.draft[i]);
+const feelLabel = x => x.with === 'me' ? 'What it may change for you' : 'How it might feel to them';
+
+function drawScene() {
+  const n = C.skills.filter(s => lit(s.id));
+  $('lamps').setAttribute('aria-label', n.length ? `Lanterns lit this week: ${n.map(s => s.name).join(', ')}` : 'Eight lanterns, none lit yet this week');
+  $('lamps').innerHTML = C.skills.map(s => `<svg viewBox="0 0 44 54"><path d="M22 0v9" stroke="#54777A" stroke-width="2"/><path d="M14 9h16v4H14zM14 45h16v4H14z" fill="${lit(s.id) ? '#C86B58' : '#3F6368'}"/><rect x="6" y="12" width="32" height="34" rx="14" fill="${lit(s.id) ? '#FFE08A' : '#28494F'}"/><g transform="translate(12 19) scale(.84)" fill="none" stroke="${lit(s.id) ? '#6B3A1E' : '#7FA3A4'}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round">${s.art}</g></svg>`).join('');
+  $('seats').innerHTML = C.who.map(w => `<button class="seat ${state.on.length && !isOn(w.id) ? 'off' : ''}" data-do="focus" data-id="${w.id}" title="${esc(w.name)}" aria-label="Focus on: ${esc(w.name)}" aria-pressed="${isOn(w.id)}"><svg viewBox="0 0 76 90" aria-hidden="true">${w.art}</svg></button>`).join('');
+}
+
+// ---- What's going on, look again, choose a move ----
+const HELP = [['In danger now', '000'], ['1800RESPECT</strong>, family, domestic and sexual violence, 24 hours<strong>', '1800 737 732, or text 0458 737 732'], ['Lifeline</strong>, crisis support, 24 hours<strong>', '13 11 14, or text 0477 13 11 14'], ['Kids Helpline</strong>, ages 5 to 25, 24 hours<strong>', '1800 55 1800'], ['13YARN</strong>, for Aboriginal and Torres Strait Islander people, 24 hours<strong>', '13 92 76'], ['MensLine Australia</strong>, 24 hours<strong>', '1300 78 99 78'], ['Relationships Australia</strong>, weekdays<strong>', '1300 364 277'], ['Griefline</strong>, now part of SANE<strong>', '1300 845 745. Check griefline.org.au for hours']];
+const helpList = ids => `<ul>${ids.map(i => `<li><strong>${HELP[i][0]}:</strong> ${HELP[i][1]}</li>`).join('')}</ul><small>These are for Australia.</small>`;
+const lookTop = (n, t) => `<small>Look again, ${n} of 4</small>${head(t)}`;
+const lookEnd = next => `<div class="row">${btn('flow', 'Next', 'main', next)}${btn('flow', 'Skip to a move', 'quiet', 'pick')}</div>`;
+const flows = {
+  what(f) { return `<small>${esc(whoOf(f.who).name)}</small>${head(`What’s going on ${whoOf(f.who).ask}?`)}${momentList(f.who)}<div class="row">${btn('endflow', 'Back', 'quiet')}</div>`; },
+  gate(f) {
+    const life = momentOf(f.moment).gate === 'life', kid = f.who === 'ch';
+    return `${head(life ? 'Could anyone’s life be in danger?' : kid ? 'Is everyone safe right now?' : 'Do you feel safe with them?')}<p>${life ? 'That includes talk of not wanting to be here.' : 'A hard moment is one thing. Being afraid, controlled or hurt is another, and better words aren’t the answer to that.'}</p><div class="opts">${btn('flow', life ? 'No' : 'Yes', '', momentOf(f.moment).look ? 'see' : 'pick')}${btn('flow', life ? 'Yes, or I’m not sure' : 'Not always, or I’m not sure', '', 'help')}${life ? '' : btn('flow', 'No', '', 'help')}</div>`;
+  },
+  help(f) { const life = momentOf(f.moment).gate === 'life'; return `${head(life ? 'Get help now. You don’t have to be sure.' : 'This isn’t yours to fix by communicating better.')}<p>${life ? 'If you can do it safely, stay with them or stay on the phone, and call.' : 'You deserve to feel safe. You can talk it through with someone, even if you don’t know what to call it. On a shared phone, the call may show in its history.'}</p><div class="panel">${helpList(life ? [0, 2, 3, 4] : [0, 1, 2, 4])}</div><div class="row">${btn('endflow', 'Back to the start')}</div>`; },
+  see() { return `${lookTop(1, 'What would a camera have seen?')}<p>Only what happened, without what it meant. Like: “She looked at her phone while I was talking.”</p><textarea id="w1" rows="2" aria-label="What a camera would have seen" placeholder="Write it, or just think it">${val('w1')}</textarea>${lookEnd('added')}<small>Nothing you type in these questions is saved.</small>`; },
+  added() { return `${lookTop(2, 'What did you tell yourself it meant?')}<p>Like: “I’m boring. She doesn’t care.” It may be true. For now, it’s the part you added.</p><textarea id="w2" rows="2" aria-label="What I told myself it meant" placeholder="Write it, or just think it">${val('w2')}</textarea>${lookEnd('loop')}`; },
+  loop(f) { const q = C.lifeAsk[state.chapters[0]]; return `${lookTop(3, 'Have you felt this before, with someone else?')}<p>${q ? `You could ask yourself: “${esc(q)}” ` : ''}Does one of these sound like you today?</p><div class="opts two">${PACK.loops.map(l => pick('loop', l.name, f.loop === l.id, l.id)).join('')}</div><div class="opts">${btn('loop', 'None of these', '', '')}</div><div class="row">${btn('flow', 'Skip to a move', 'quiet', 'pick')}</div>`; },
+  maybe(f) { const l = loopOf(f.loop); return `${lookTop(4, 'What can’t you know yet?')}${l ? `<div class="panel stack"><p><strong>The wish underneath:</strong> ${esc(l.wish)}</p><p><strong>What you may do:</strong> ${esc(l.habit)}</p><p><strong>What you may miss in them:</strong> ${esc(l.miss)}</p></div>` : ''}<p>What else could be true for them? What could you ask? It’s all right if your first reading was right.</p><textarea id="w3" rows="2" aria-label="What else could be true for them" placeholder="Maybe they…">${val('w3')}</textarea><div class="row">${btn('flow', 'Show me a move', 'go', 'pick')}</div>`; },
+  pick(f) {
+    const list = options(f), x = list[ui.skip % list.length], l = loopOf(f.loop), heavy = f.who === 'gr' || f.moment === 'lonely' || f.moment === 'hard';
+    return `<small>${esc(momentOf(f.moment).name)}</small>${l ? `<p><strong>Try this instead:</strong> ${esc(l.try)}</p>` : ''}${card(x, f.who, list.length > 1)}${heavy ? `<p>If it’s too heavy to carry alone: ${btn('help', 'See who can help', 'quiet')}</p>` : f.moment === 'ihurt' ? `<p>If you’re worried you could hurt someone: ${btn('help', 'See who can help', 'quiet')}</p>` : ''}<div class="row">${btn('endflow', 'Back to the start', 'quiet')}</div>`;
+  }
+};
+const momentList = w => `<div class="opts two">${C.moments.filter(m => m.who.includes(w)).map(m => btn('moment', m.name, '', w + '|' + m.id)).join('')}</div>`;
+const card = (x, w, more) => `<div class="panel stack"><div><small>${esc(skillOf(x.skill).name)}${x.chapter ? '. For this part of life' : ''}</small>${ui.flow ? head(x.name) : `<h3>${esc(x.name)}</h3>`}<p>${esc(x.why || '')}</p></div><p class="big">${esc(x[sizeFor(x)])}</p><div class="row">${btn('begin', 'Let’s do this', 'go', x.id + '|' + w)}${more ? btn('skip', 'Show me another', 'quiet') : ''}</div></div>`;
+
+// ---- Doing it, and remembering it ----
+function doing(a, x) {
+  if (a.step === 'felt') return `<small>${esc(x.name)}</small>${head('How did it go?')}<div><label for="note">What did you notice in ${a.who === 'me' || x.with === 'me' ? 'yourself' : 'them'}?</label><textarea id="note" rows="2" placeholder="Skip it if you like">${val('note')}</textarea></div>${a.loop ? `<div class="row">${pick('sooner', 'I saw the old story sooner this time', a.sooner, '')}</div>` : ''}<div class="opts">${btn('finish', 'Lighter', '', 'lighter')}${btn('finish', 'About the same', '', 'same')}${btn('finish', 'Harder', '', 'harder')}</div><p><small>Being afraid of someone isn’t a skill to practise.</small> ${btn('help', 'See who can help', 'quiet')}</p><div class="row">${btn('step', 'Back', 'quiet', 'do')}</div>`;
+  return `<small>${esc(whoOf(a.who).name)}. ${esc(skillOf(x.skill).name)}</small>${head(x.name)}<p class="big">${esc(a.size === 'full' && x.full ? x.full : x.tiny)}</p>${x.say ? `<div class="say"><small>${x.with === 'me' ? 'You could tell yourself' : 'You could say'}</small><p class="big">“${esc(x.say)}”</p></div>` : ''}${x.feel ? `<p><strong>${feelLabel(x)}:</strong> ${esc(x.feel)}</p>` : ''}${ui.draft.w3 ? `<p><strong>What else could be true:</strong> ${esc(ui.draft.w3)}</p>` : ''}<div class="row">${a.who === 'gr' || x.who === 'gr' ? btn('finish', 'I did it', 'go', '') : btn('step', 'I did it', 'go', 'felt')}${x.full ? btn('size', a.size === 'full' ? 'Make it smaller' : 'Do the longer one') : ''}${btn('quit', 'Not today', 'quiet')}</div><p><small>Put the phone down and come back after. This will wait.</small></p>`;
+}
+
+// ---- Tabs ----
+const whoSwitches = () => `<div class="panel">${C.who.map(w => `<button class="switch" role="switch" aria-checked="${isOn(w.id)}" data-do="toggle" data-id="${w.id}"><span><strong>${esc(w.name)}</strong><small>${esc(w.note)}</small></span><i></i></button>`).join('')}</div>`;
+const views = {
+  today() {
+    const a = state.active; if (a) return doing(a, move(a.id));
+    if (ui.flow) return flows[ui.flow.step](ui.flow);
+    if (!state.on.length) return `${head('Who would you like to focus on?')}<p>Start with one. The rest stay out of your way until you switch them on.</p><div class="opts">${C.who.map(w => `<button class="btn" data-do="focus" data-id="${w.id}">${esc(w.name)}<small>${esc(w.note)}</small></button>`).join('')}</div>`;
+    const one = state.on.length === 1 && whoOf(state.on[0]), r = ranked(), v = r[ui.skip % r.length], n = C.skills.filter(s => lit(s.id)).length;
+    return `<div>${one ? `<div class="row between"><small>Focus: ${esc(one.name)}</small>${btn('unfocus', 'Change', 'quiet')}</div>` : ''}${head(one ? `What’s going on ${one.ask}?` : 'Who’s on your mind?')}</div>
+    ${one ? momentList(one.id) : `<div class="opts two">${state.on.map(w => btn('who', whoOf(w).name, '', w)).join('')}</div>`}
+    ${v ? `<h2>Nothing in particular?</h2>${card(v.x, v.w, r.length > 1)}<p><small>${n === 0 ? 'Each skill you practise lights a lantern for the week.' : n === 8 ? 'Every lantern is lit. Enjoy it.' : `${n} of 8 lanterns lit this week.`} One small move is plenty.</small></p>` : '<p>There’s nothing to finish or get right here. Come back whenever you like.</p>'}`;
+  },
+  moves() {
+    const here = ui.skill, own = state.on.flatMap(w => all().filter(x => x.who === w && !x.chapter)), core = all().filter(x => !x.who), show = l => l.filter(x => !here || x.skill === here);
+    const item = x => { const o = ui.open === x.id, l = lastOf(x.id); return `<div class="panel stack"><button class="open" data-do="open" data-id="${esc(x.id)}" aria-expanded="${o}"><span><h3>${esc(x.name)}</h3><span>${esc(x.why || 'One of your own.')}</span></span><span class="pill">${esc(skillOf(x.skill).name)}</span></button>${o ? `${l ? `<small>Last done ${esc(nice(l.date))}</small>` : ''}<p><strong>Tiny:</strong> ${esc(x.tiny)}</p>${x.full ? `<p><strong>Longer:</strong> ${esc(x.full)}</p>` : ''}${x.say ? `<p><strong>Say:</strong> “${esc(x.say)}”</p>` : ''}${x.feel ? `<p><strong>${feelLabel(x)}:</strong> ${esc(x.feel)}</p>` : ''}<div class="row">${btn('begin', 'Do this one', 'main', x.id + '|' + (x.who || (x.with === 'me' ? 'me' : x.with === 'group' ? 'co' : state.on.find(w => whoOf(w).with === 'one' && w !== 'gr') || 'fr')))}${x.own ? btn('movedel', 'Remove', 'quiet', x.id) : ''}</div>` : ''}</div>`; };
+    return `<h2>${here ? esc(skillOf(here).name) : 'All moves'}</h2>${here ? `<p>${esc(skillOf(here).about)}</p>` : ''}<div class="row">${pick('filter', 'All', !here, '')}${C.skills.map(s => pick('filter', s.name, here === s.id, s.id)).join('')}</div>
+    ${state.on.map(w => { const l = show(own.filter(x => x.who === w)); return l.length ? `<h2>${esc(whoOf(w).name)}</h2>${l.map(item).join('')}` : ''; }).join('')}<h2>For everyone</h2><p>The foundation. These work with anyone, so they’re always on.</p>${show(core).map(item).join('')}
+    <details id="addmove" ${ui.addmove ? 'open' : ''}><summary>Add your own move</summary><form data-form="move" class="panel stack"><div><label for="rname">Name</label><input id="rname" maxlength="60" placeholder="Like: Sunday call" value="${val('rname')}" required></div><div><label for="rdo">What exactly will you do?</label><input id="rdo" maxlength="160" value="${val('rdo')}" required></div><div class="row">${C.skills.map(s => pick('rskill', s.name, (ui.rskill || here || 're') === s.id, s.id)).join('')}</div><div class="row"><button class="btn main">Add it</button></div></form></details>`;
+  },
+  look() {
+    const w = state.on.find(id => id !== 'gr');
+    return `<h2>See them, not the story</h2><p>Some of what hurts is what happened. Some is what we add: an old fear, an unfinished wish or a rule we learned early. These are eight stories many people carry. Any that fit are yours to notice, not to fix.</p>
+    ${PACK.loops.map(l => { const o = ui.open === l.id, seen = state.loops.filter(x => x.id === l.id), soon = seen.filter(x => x.sooner).length; return `<div class="panel stack"><button class="open" data-do="open" data-id="${l.id}" aria-expanded="${o}"><span><h3>${esc(l.name)}</h3><span>${esc(l.wish)}</span></span><span class="pill">${seen.length ? soon ? `Sooner ${soon === 1 ? 'once' : soon + ' times'}` : 'Noticed' : ''}</span></button>${o ? `<p><strong>What you may do:</strong> ${esc(l.habit)}</p><p><strong>What you may miss in them:</strong> ${esc(l.miss)}</p><p><strong>Try instead:</strong> ${esc(l.try)}</p>${w ? `<div class="row">${suit(l.moves, w).map(x => btn('begin', x.name, '', x.id + '|' + w)).join('')}</div>` : ''}` : ''}</div>`; }).join('')}
+    <div class="panel stack"><h3>Two things to keep in mind</h3><p><strong>Sometimes your first reading is right.</strong> If someone makes you afraid or controls you, that isn’t a story you’re adding. ${btn('help', 'See who can help', 'quiet')}</p><p><strong>This is only for you.</strong> Guessing at someone else’s story is one more way of not seeing them.</p></div>${state.loops.length ? `<div class="row">${btn('loopsdel', 'Clear what I’ve noticed', 'quiet')}</div>` : ''}`;
+  },
+  me() {
+    const notes = state.log.filter(l => l.note), did = C.skills.filter(s => level(s.id));
+    return `<h2>Who you’re focusing on</h2><p>One at a time is easiest. Anything you switch off is hidden, not lost.</p>${whoSwitches()}
+    <h2>Skills you’re growing</h2>${did.length ? `<div class="panel stack">${did.map(s => { const n = Math.min(6, goes(s.id)), k = kinds(s.id).map(w => whoOf(w)).filter(Boolean); return `<div class="row between tight"><span><strong>${esc(s.name)}</strong><br><small>${LEVELS[level(s.id)]}. ${esc(k.map(w => w.name).join(', '))}</small></span><span class="pips" role="img" aria-label="${n} of 6 days">${[1, 2, 3, 4, 5, 6].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span></div>`; }).join('')}</div><p><small>What you learn with one person comes with you to the next. Six days, with two kinds of people, and it’s second nature.</small></p>` : '<p>Do your first move and it shows up here.</p>'}
+    <h2>Your part of life</h2><p>Optional. Pick any that fit, to see what matters now and what can wait.</p><div class="row">${PACK.chapters.map(c => pick('chapter', c.name, state.chapters.includes(c.id), c.id)).join('')}</div>
+    ${PACK.chapters.filter(c => state.chapters.includes(c.id)).map(c => { const off = c.lead.filter(w => !isOn(w)); return `<div class="panel stack"><h3>${esc(c.name)}</h3><p><strong>What matters now:</strong> ${esc(c.now)}</p><p><strong>Can wait:</strong> ${esc(c.wait)}</p><p><strong>First step:</strong> ${esc(c.first)}</p><p><strong>A question to ask:</strong> ${esc(c.ask)}</p><p><strong>${c.id === 'l10' ? 'Good to know' : 'You’re ready to move on when'}:</strong> ${esc(c.sign)}</p><div class="row">${btn('begin', 'Take the first step', 'main', 'st-' + c.id + '|' + c.lead[0], `aria-label="Take the first step, ${esc(c.name)}"`)}${off.length ? btn('focus', 'Focus on ' + (c.lead[0] === 'gr' ? 'loss' : whoOf(c.lead[0]).name.toLowerCase()), 'quiet', c.lead[0]) : ''}</div></div>`; }).join('')}
+    ${notes.length ? `<h2>What you noticed</h2>${notes.slice(0, 30).map(l => `<div class="row between tight"><div><small>${esc(nice(l.date))}, ${esc(l.name)}</small><p>${esc(l.note)}</p></div>${btn('notedel', 'Remove', 'quiet', state.log.indexOf(l))}</div>`).join('')}` : ''}
+    <div class="panel stack" id="help" tabindex="-1"><h3>When you need more than an app</h3><p>If someone makes you feel afraid, controlled or unsafe, you don’t have to fix it by communicating better.</p>${helpList([0, 1, 2, 3, 4, 5, 6, 7])}<small>Kith gives everyday ideas. It isn’t counselling and it can’t diagnose anything.</small></div>
+    <div class="panel stack"><p>Everything stays on this device, so anyone who uses it can read it. Leave names out.</p><div class="row">${btn('backup', 'Copy a backup')}</div><textarea id="dump" rows="3" aria-label="Backup text" readonly hidden></textarea><details id="restore" ${ui.restore ? 'open' : ''}><summary>Restore a backup</summary><form data-form="restore" class="stack"><textarea id="paste" rows="3" aria-label="Paste a backup" placeholder="Paste it here" required>${val('paste')}</textarea><div class="row"><button class="btn main">Restore</button></div></form></details></div>`;
+  }
+};
+function draw(focus) {
+  const was = document.activeElement, k = was && was.dataset ? was.dataset.do : '', kid = k ? was.dataset.id : '';
+  $('nav').innerHTML = [['today', state.active ? 'Move' : 'Today'], ['moves', 'Moves'], ['look', 'Look again'], ['me', 'Me']].map(([i, l]) => `<button data-do="tab" data-id="${i}" ${i === ui.tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
+  $('scene').hidden = ui.tab !== 'today' || !!state.active || !!ui.flow; $('sky').style.paddingBottom = $('scene').hidden ? '10px' : '';
+  drawScene(); $('view').innerHTML = views[ui.tab]();
+  if (focus) { const el = $(focus) || $('head'); if (el) el.focus({ preventScroll: focus === 'head' }); if (focus === 'head') scrollTo(0, 0); }
+  else if (k) { const b = [...document.querySelectorAll('[data-do]')].find(e => e.dataset.do === k && e.dataset.id === kid); if (b) b.focus({ preventScroll: true }); }
+}
+const copy = (txt, box, msg) => { const show = () => { const d = $(box); d.hidden = false; d.value = txt; d.focus(); d.select(); toast('Copy the selected text.'); }; try { navigator.clipboard.writeText(txt).then(() => toast(msg), show); } catch { show(); } };
+const endFlow = () => { ui.flow = null; ui.skip = 0; clearDraft('w1', 'w2', 'w3'); };
+
+// ---- Every button in one place ----
+const act = {
+  tab(t) { ui.tab = t; ui.open = ''; draw(); scrollTo(0, 0); }, filter(s) { ui.skill = s; ui.open = ''; draw(); }, open(id) { ui.open = ui.open === id ? '' : id; draw(); }, skip() { ui.skip++; draw(); },
+  focus(id) { ui.tab = 'today'; endFlow(); if (state.on.length > 1) return change(`Focusing on: ${whoOf(id).name}.`, () => { state.on = [id]; }); state.on = [id]; save(); draw('head'); }, unfocus() { state.on = []; endFlow(); save(); draw('head'); },
+  toggle(id) { state.on = C.who.map(w => w.id).filter(w => w === id ? !isOn(w) : isOn(w)); endFlow(); save(); draw(); },
+  who(w) { ui.flow = { who: w, step: 'what' }; draw('head'); },
+  moment(v) { const [who, moment] = v.split('|'), m = momentOf(moment); ui.flow = { who, moment, step: m.gate ? 'gate' : m.look ? 'see' : 'pick' }; ui.skip = 0; draw('head'); },
+  flow(s) { ui.flow.step = s; ui.skip = 0; draw('head'); }, loop(id) { ui.flow.loop = id; ui.flow.step = 'maybe'; draw('head'); }, endflow() { endFlow(); draw('head'); },
+  begin(v) { const [id, who] = v.split('|'), a = state.active; ui.tab = 'today'; if (a && a.id !== id) { draw('head'); return toast('Finish this one first, or choose “Not today”.'); } if (!a) { const f = ui.flow; state.active = { id, who, size: sizeFor(move(id)), step: 'do', loop: (f && f.loop) || '' }; const w3 = ui.draft.w3; endFlow(); if (f && w3) ui.draft.w3 = w3; } save(); draw('head'); },
+  quit() { change('That’s fine. It’ll be here another day.', () => { state.active = null; }); clearDraft('w3', 'note'); scrollTo(0, 0); },
+  step(s) { state.active.step = s; save(); draw('head'); }, size() { const a = state.active; a.size = a.size === 'full' ? 'tiny' : 'full'; save(); draw('head'); }, sooner() { state.active.sooner = !state.active.sooner; save(); draw(); },
+  finish(felt) {
+    const a = state.active, x = move(a.id), s = skillOf(x.skill), loss = a.who === 'gr' || x.who === 'gr', had = lit(x.skill), was = level(x.skill);
+    state.log.unshift({ date: today(), id: x.id, name: x.name, skill: x.skill, who: a.who, felt, loss, note: (ui.draft.note || '').trim() });
+    if (a.loop) state.loops.unshift({ date: today(), id: a.loop, sooner: !!a.sooner });
+    state.active = null; ui.skip = 0; clearDraft('note', 'w3'); save(); draw('head'); const now = level(x.skill);
+    toast(loss ? 'Go gently.' : now > was && now > 1 ? `${s.name}: ${LEVELS[now].toLowerCase()}.` : felt === 'harder' ? 'Hard ones count too.' : had ? 'Well done. Every go counts.' : `The ${s.name.toLowerCase()} lantern is lit. Well done.`);
+  },
+  chapter(id) { state.chapters = PACK.chapters.map(c => c.id).filter(c => c === id ? !state.chapters.includes(c) : state.chapters.includes(c)); ui.skip = 0; save(); draw(); },
+  rskill(s) { ui.rskill = s; draw(); }, movedel(id) { change('Removed.', () => { if (state.active && state.active.id === id) state.active = null; state.ownMoves = state.ownMoves.filter(x => x.id !== id); }); },
+  notedel(i) { change('Removed.', () => { state.log[+i].note = ''; }); }, loopsdel() { change('Cleared.', () => { state.loops = []; }); },
+  help() { ui.tab = 'me'; draw(); $('help').focus(); $('help').scrollIntoView(); }, backup() { copy(JSON.stringify(state), 'dump', 'Backup copied.'); }
+};
+const forms = {
+  move() { const w = state.on.length === 1 ? state.on[0] : '', x = { id: 'o' + Date.now(), own: true, skill: ui.rskill || ui.skill || 're', who: w, with: w ? whoOf(w).with : 'one', name: $('rname').value.trim(), tiny: $('rdo').value.trim() }; change('Added.', () => { state.ownMoves.push(x); clearDraft('rname', 'rdo'); ui.addmove = false; ui.skill = x.skill; ui.open = x.id; }); },
+  restore() { let d; try { d = obj(JSON.parse($('paste').value)); } catch { return toast('That isn’t a backup. Copy all of it and try again.'); } if (d.app !== C.id) return toast('That backup is from another app.'); change('Backup restored.', () => { hydrate(d); clearDraft('paste'); ui.restore = false; }); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) act[b.dataset.do](b.dataset.id); });
+document.addEventListener('input', e => { if (e.target.id) ui.draft[e.target.id] = e.target.value; });
+document.addEventListener('toggle', e => { if (e.target.id) ui[e.target.id] = e.target.open; }, true);
+document.addEventListener('submit', e => { e.preventDefault(); if ([...e.target.querySelectorAll('[required]')].every(f => f.value.trim())) forms[e.target.dataset.form](); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea')) draw(); });
+
+// Open with #check at the end of the address to test the built-in list
+function check() {
+  const bad = [], ids = {}; all().forEach(x => { if (ids[x.id]) bad.push('Repeated id ' + x.id); ids[x.id] = 1; if (!x.name || !x.tiny || !skillOf(x.skill) || (x.who && !whoOf(x.who))) bad.push(x.id + ' is missing something'); if (!x.chapter && (x.why || '').length > 70) bad.push(x.id + ' has a long line'); });
+  C.skills.forEach(s => ['me', 'one', 'group'].forEach(w => { if (!PACK.moves.some(x => !x.who && x.skill === s.id && x.with === w)) bad.push(`No core ${s.id} ${w}`); }));
+  C.moments.forEach(m => { m.moves.forEach(id => { if (!move(id)) bad.push(`${m.id} has no move ${id}`); }); m.who.forEach(w => { if (!whoOf(w)) bad.push(m.id + ' ' + w); suit(m.moves, w).forEach(x => { if (!x || (w !== 'gr' && x.who && x.who !== w && x.who !== 'me')) bad.push(`${m.id} for ${w}`); }); }); });
+  PACK.loops.forEach(l => { if (!l.wish || !l.habit || !l.miss || !l.try) bad.push(l.id); l.moves.forEach(id => { if (!move(id)) bad.push(`${l.id} has no move ${id}`); }); });
+  PACK.chapters.forEach(c => { if (!c.now || !c.wait || !c.sign || !C.lifeAsk[c.id]) bad.push(c.id); }); return bad;
+}
+$('name').textContent = C.name; $('tagline').textContent = C.tagline;
+const hot = window.claude && window.claude.hot;
+function boot(d) { d = obj(d); let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { } hydrate(raw || d.state); if (d.ui && views[d.ui.tab]) ui = { ...ui, ...d.ui, draft: obj(d.ui.draft) }; draw(); if (location.hash === '#check') { const b = check(); toast(b.length ? b.length + ' to fix: ' + b.join('; ') : 'All checks passed.'); } }
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+if (hot && hot.snapshot) hot.snapshot(() => ({ state, ui }));
+}
+</script>
+</body>
+</html>
