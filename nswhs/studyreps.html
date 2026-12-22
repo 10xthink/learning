@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reps study app</title>
+<meta name="claude:search" content="A small study app for Year 9 students. They pick a maths, English or PDHPE (health and physical education) topic, a set size and a plan for distractions, set a four-week goal, then answer short questions with hints and earn points to spend on their own rewards. Blue court-style home card with a barbell that fills up as weekly sets are done. Includes short timed tests with a countdown and no hints. Also a habit tracker, exam practice, quiz and spaced practice tool that takes new subject packs.">
+<style>
+/* main carries white text, accent carries dark text. Colours come from here only. */
+:root{color-scheme:light dark;--main:#0B4F8A;--accent:#D4F04A;--dark:#0E2233;--page:light-dark(#FFFFFF,#0C1722);--panel:light-dark(#F1F5F8,#16283A);--field:light-dark(#FFFFFF,#0C1722);--ink:light-dark(#0E2233,#EDF3F8);--soft:light-dark(#4C6070,#A9BBCB);--line:light-dark(#C9D5DE,#38506A);--brand:light-dark(#0B4F8A,#8CC4F5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}h2:focus{outline:0}
+h1,h2,h3,p{margin:0}h2{font-size:clamp(1.55rem,5vw,2.1rem);line-height:1.12;letter-spacing:-.02em;text-wrap:balance}h3{font-size:1.1rem;line-height:1.3}small{color:var(--soft);font-size:.9rem}
+.wrap{max-width:660px;margin:auto;padding-inline:18px}.stack{display:grid;gap:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.between{justify-content:space-between}
+header .wrap{display:flex;align-items:baseline;gap:12px;padding-block:14px}h1{font-size:1.5rem;font-weight:900;color:var(--brand)}
+.btn{border:2px solid var(--line);background:var(--field);border-radius:12px;min-height:48px;padding:8px 18px;font-weight:700}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--dark)}.btn.main{background:var(--main);border-color:var(--main);color:#fff}.btn.quiet{border-color:transparent;background:none;text-decoration:underline;padding-inline:8px}
+.btn.on{background:var(--main);border-color:var(--main);color:#fff}.btn:disabled{opacity:.5;text-decoration:line-through;cursor:default}
+.opts{display:grid;gap:10px}.opts .btn{text-align:left;min-height:56px}.opts small{display:block;font-weight:500}.opts .on small{color:#fff}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.two .btn{padding-inline:14px}.row>.btn{flex:none;max-width:100%}
+#card{background:var(--main);color:#fff;padding-block:26px 30px}#card small{color:#D5E6F5}#card .btn.quiet{color:#fff}#card :focus-visible{outline-color:#fff}
+#card .row .btn:not(.go):not(.quiet){background:none;border-color:#9CC3E4;color:#fff;min-height:44px}#card .row .btn.on:not(.go){background:#fff;border-color:#fff;color:var(--main)}
+#card svg{display:block;width:100%;height:auto;max-height:150px}
+.panel{background:var(--panel);border-radius:16px;padding:18px}
+main{padding-block:22px}input,textarea{width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--field)}label{font-weight:700;display:block;margin-bottom:6px}
+.track{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;background:var(--brand)}
+.say{background:var(--accent);color:var(--dark);border-radius:14px;padding:14px 16px}
+.q{font-size:1.35rem;font-weight:700;line-height:1.35}ul,ol{margin:0;padding-left:22px}
+.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.nums .btn{padding:4px}.nums .has{border-color:var(--brand);color:var(--brand)}
+a{color:var(--brand)}summary{cursor:pointer;font-weight:700;min-height:48px;padding-block:11px}
+.topic{width:100%;text-align:left;border:0;background:none;padding:0;display:flex;justify-content:space-between;gap:12px;min-height:48px}.pill{flex:none;font-size:.88rem;font-weight:700;color:var(--brand)}
+nav{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav div{max-width:460px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}nav button{border:0;background:none;min-height:50px;border-radius:12px;font-weight:700;color:var(--soft)}nav [aria-current]{background:var(--main);color:#fff}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:9;background:var(--dark);color:#fff;border:1px solid #5B7389;border-radius:12px;padding:10px 16px;font-weight:700;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}#toast button{border:0;border-radius:8px;min-height:40px;padding:0 14px;font-weight:800;color:var(--dark);background:#fff}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1 id="name"></h1><small id="tagline"></small></div></header>
+<section id="card"></section>
+<main class="wrap stack" id="view"></main>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ============================================================
+   1. CONFIG: the habit side. It is the same for every subject.
+   ============================================================ */
+const CONFIG = {
+  id: 'reps',                         // Storage name. Never change it after launch.
+  name: 'Reps',
+  tagline: 'Small sets. Any subject.',
+  sizes: [{ id: 'quick', name: 'Quick set', n: 3 }, { id: 'full', name: 'Full set', n: 6 }],
+  // What might pull them away, and moves they can choose from. Ids are saved, so never reuse one.
+  pulls: [
+    { id: 'phone', name: 'My phone', moves: ['Put it in another room', 'Turn on Do Not Disturb', 'Leave it face down until I finish'] },
+    { id: 'friends', name: 'Friends', moves: ['Tell them I’m free after this', 'Ask one of them to study too', 'Mute the chat until I finish'] },
+    { id: 'mood', name: 'I’m not feeling it', moves: ['Do one question, then decide', 'Stand up and stretch first', 'Look for one thing that’s interesting'] },
+    { id: 'worry', name: 'Worried I’ll look dumb', moves: ['Remember nobody sees my answers', 'Use the hints, they’re there to be used', 'Ask someone I trust about one question'] },
+    { id: 'none', name: 'Nothing today', moves: [] }
+  ],
+  // Points are for effort, never for scores. One point is about one minute of something fun.
+  points: { question: 3, week: 15 },
+  rewards: [{ id: 'r1', name: '15 minutes of scrolling', cost: 15 }, { id: 'r2', name: '30 minutes of gaming', cost: 30 }, { id: 'r3', name: 'A favourite snack', cost: 20 }, { id: 'r4', name: 'An outing with a friend', cost: 60 }],
+  // The habits they build. Saved by id, so names can change but ids can't.
+  muscles: [
+    { id: 'start', name: 'Getting started', how: 'Counts each time you do a set or a test.', any: 'Essay due? Just write the first sentence.' },
+    { id: 'stick', name: 'Trying again', how: 'Counts when you miss a question and have another go.', any: 'Science answer wrong? Find out why, then redo it.' },
+    { id: 'steer', name: 'Staying focused', how: 'Counts when your plan for distractions worked.', any: 'Reading for English? Put your phone away first.' },
+    { id: 'pace', name: 'Beating the clock', how: 'Counts each time you do a timed test.', any: 'History exam? Get the easy marks first.' }
+  ],
+  // Put the app's web address here once friends can open it. Left blank, invites go out without a link.
+  link: '',
+  // Timed tests, and the strategies they can choose from
+  tests: [{ id: 'short', name: 'Short test', n: 5, mins: 5 }, { id: 'longer', name: 'Longer test', n: 10, mins: 10 }],
+  plans: ['Easy ones first, then go back', 'Skip anything that takes over a minute', 'Save the last minute to check'],
+  // One routine for any problem in any subject
+  think: ['What do I know?', 'What am I trying to find?', 'Which rule or idea connects them?', 'Does my answer make sense?'],
+  reflect: ['What made more sense today?', 'What are you curious about now?', 'What would you tell a friend who’s stuck on this?']
+};
+
+/* ============================================================
+   2. PACKS: one for each subject. Other subjects use this same shape as a .json file.
+      Never reuse an id: progress is tied to it. effort: 1 easier, 2 medium, 3 harder.
+      "code" and the pack's "syllabus" are optional. They show how topics match a school syllabus. "think" replaces the four thinking questions.
+      "try" is optional: one small thing to do that day, shown at the end of a set. Topics are suggested in the order listed,
+      but any marked "first": true are suggested until they are solid. Keep those to about six.
+      A question has either "options" (answer must match one) or a typed "answer" (extra spellings go in "accept").
+   ============================================================ */
+const PACK = {
+  "id": "maths-9-10",
+  "name": "Maths",
+  "syllabus": {
+    "name": "NSW Years 9–10 maths",
+    "url": "https://curriculum.nsw.edu.au/learning-areas/mathematics/mathematics-k-10-2022",
+    "note": "All 18 Core outcomes have some practice here, but this is a starting point, not the whole course. Only one of the 23 optional Path outcomes is touched: factorising, part of MA5-EQU-P-01.",
+    "outcomes": [
+      {"code": "MA5-FIN-C-01", "what": "Earning, spending and simple interest", "topic": "m7"},
+      {"code": "MA5-FIN-C-02", "what": "Compound interest and depreciation", "topic": "m7"},
+      {"code": "MA5-MAG-C-01", "what": "Scientific notation and significant figures", "topic": "m12"},
+      {"code": "MA5-IND-C-01", "what": "Index laws", "topic": "m1"},
+      {"code": "MA5-ALG-C-01", "what": "Expanding, and simple algebraic fractions", "topic": "m8"},
+      {"code": "MA5-EQU-C-01", "what": "Linear equations", "topic": "m2"},
+      {"code": "MA5-LIN-C-01", "what": "Gradient, midpoint and length", "topic": "m3", "missing": "drawing lines"},
+      {"code": "MA5-LIN-C-02", "what": "Lines as y = mx + c", "topic": "m3", "missing": "drawing and reading graphs"},
+      {"code": "MA5-NLI-C-01", "what": "Quadratic and exponential rules", "topic": "m9", "missing": "drawing the curves"},
+      {"code": "MA5-NLI-C-02", "what": "Features of parabolas and exponentials", "topic": "m9", "missing": "comparing curves on a graph"},
+      {"code": "MA5-TRG-C-01", "what": "Trigonometry in right-angled triangles", "topic": "m6"},
+      {"code": "MA5-TRG-C-02", "what": "Bearings, elevation and depression", "topic": "m6", "missing": "longer bearing problems, angles of depression"},
+      {"code": "MA5-ARE-C-01", "what": "Surface area", "topic": "m10", "missing": "combined shapes"},
+      {"code": "MA5-VOL-C-01", "what": "Volume of prisms, cylinders and combined shapes", "topic": "m10"},
+      {"code": "MA5-GEO-C-01", "what": "Similar figures and scale", "topic": "m11", "missing": "making scale drawings"},
+      {"code": "MA5-DAT-C-01", "what": "Comparing data sets", "topic": "m13", "missing": "comparing data on graphs"},
+      {"code": "MA5-DAT-C-02", "what": "Data with two variables", "topic": "m13", "missing": "drawing scatter plots"},
+      {"code": "MA5-PRO-C-01", "what": "Chance with more than one step", "topic": "m14", "missing": "simulations"}
+    ]
+  },
+  "items": [
+    {"id": "m5", "name": "Fractions, percentages and negatives", "group": "Number", "effort": 1, "line": "Get these right and everything after gets easier.", "code": "Foundation from earlier years", "first": true,
+     "wonder": "Lots of “hard” algebra mistakes are really a minus sign or a fraction.",
+     "idea": "To add fractions, make the bottom numbers match. To multiply them, go straight across. A percentage is just a fraction out of 100.",
+     "rule": "Percentage of an amount = percentage ÷ 100 × amount. Negative × negative = positive.",
+     "example": {"q": "Work out 1/4 + 2/3", "steps": ["Match the bottoms: 3/12 + 8/12", "Add the tops: 3 + 8 = 11", "Answer: 11/12"]},
+     "questions": [
+      {"id": "1", "q": "Work out 1/2 + 1/3", "answer": "5/6", "hint": "Turn both into sixths. Type it like 3/4.", "why": "3/6 + 2/6 = 5/6."},
+      {"id": "2", "q": "Work out −3 − 5", "answer": "-8", "hint": "Start at −3 and go down 5 more.", "why": "Going down 5 from −3 lands on −8."},
+      {"id": "3", "q": "What is 15% of 80?", "answer": "12", "hint": "Find 10%, then half of that for 5%.", "why": "10% is 8 and 5% is 4. 8 + 4 = 12."},
+      {"id": "4", "q": "Work out −4 × −6", "answer": "24", "hint": "What sign do two negatives make when multiplied?", "why": "Negative × negative is positive, and 4 × 6 = 24."},
+      {"id": "5", "q": "Work out 2/3 × 3/4 as a fraction", "answer": "1/2", "hint": "Multiply the tops, multiply the bottoms, then simplify.", "why": "6/12 = 1/2."},
+      {"id": "6", "q": "A $60 hoodie is 25% off. What do you pay, in dollars?", "answer": "45", "hint": "25% is a quarter. Find it, then take it off.", "why": "A quarter of 60 is 15, and 60 − 15 = 45."}
+     ]},
+    {"id": "m2", "name": "Linear equations", "group": "Algebra", "effort": 1, "line": "Find the number that’s hiding.", "code": "MA5-EQU-C-01", "first": true,
+     "wonder": "“How many weeks until I can afford it?” is a linear equation.",
+     "idea": "An equation is balanced. Do the same thing to both sides and it stays balanced. Undo things until x is alone.",
+     "rule": "Whatever you do to one side, do to the other.",
+     "example": {"q": "Solve 2x + 3 = 11", "steps": ["Take 3 from both sides: 2x = 8", "Divide both sides by 2", "Answer: x = 4"]},
+     "questions": [
+      {"id": "1", "q": "Solve x + 9 = 4", "answer": "-5", "hint": "Take 9 from both sides. It can go below zero.", "why": "4 − 9 = −5."},
+      {"id": "2", "q": "Solve 3x − 4 = 14", "answer": "6", "hint": "Undo the − 4 first.", "why": "3x = 18, so x = 6."},
+      {"id": "3", "q": "Solve 2(x + 3) = 16", "answer": "5", "hint": "Divide both sides by 2 first.", "why": "x + 3 = 8, so x = 5."},
+      {"id": "4", "q": "Solve 5x + 2 = 3x + 10", "answer": "4", "hint": "Take 3x from both sides.", "why": "2x + 2 = 10, so 2x = 8 and x = 4."},
+      {"id": "5", "q": "Solve x/4 − 1 = 2", "answer": "12", "hint": "Add 1 first, then undo the ÷ 4.", "why": "x/4 = 3, so x = 12."},
+      {"id": "6", "q": "A climbing gym costs $20 to join, then $8 a visit. Ella has paid $76. How many visits has she had?", "answer": "7", "accept": ["7 visits"], "hint": "Write 20 + 8v = 76.", "why": "8v = 56, so v = 7."}
+     ]},
+    {"id": "m13", "name": "Making sense of data", "group": "Statistics and probability", "effort": 1, "code": "MA5-DAT-C-01, MA5-DAT-C-02", "line": "Spot what numbers really say, and when they mislead.", "first": true,
+     "wonder": "Averages can describe someone who doesn’t exist, like a family with 1.8 kids.",
+     "idea": "The mean shares everything out equally. The median is the middle value once they’re in order. The interquartile range (IQR) shows how spread out the middle half is. A scatter plot shows whether two things change together.",
+     "rule": "Mean = total ÷ how many. IQR = Q3 − Q1. Changing together doesn’t prove one causes the other.",
+     "example": {"q": "Find the median of 7, 2, 9, 4, 5", "steps": ["In order: 2, 4, 5, 7, 9", "The middle one is 5", "Answer: 5"]},
+     "questions": [
+      {"id": "1", "q": "Find the mean of 4, 6, 8, 10, 12", "answer": "8", "hint": "Add them, then divide by how many there are.", "why": "40 ÷ 5 = 8."},
+      {"id": "2", "q": "Find the median of 3, 9, 1, 7", "answer": "5", "hint": "Put them in order. There are two in the middle.", "why": "1, 3, 7, 9. Halfway between 3 and 7 is 5."},
+      {"id": "3", "q": "Q1 is 12 and Q3 is 20. What is the interquartile range?", "answer": "8", "hint": "Subtract.", "why": "20 − 12 = 8."},
+      {"id": "4", "q": "A billionaire moves into a street. Which measure of the street’s incomes changes least?", "options": ["Mean", "Median", "Range"], "answer": "Median", "hint": "Which one only looks at the middle?", "why": "One huge value pulls the mean and range a lot, but barely moves the middle."},
+      {"id": "5", "q": "As the temperature goes up, hot chocolate sales go down. What kind of relationship is this?", "options": ["Positive", "No relationship", "Negative"], "answer": "Negative", "hint": "One goes up while the other goes down.", "why": "They move in opposite directions, so it’s negative."},
+      {"id": "6", "q": "Ice cream sales and sunburn both go up in summer. What’s the best conclusion?", "options": ["Ice cream causes sunburn", "Sunny weather could explain both", "Sunburn makes people buy ice cream"], "answer": "Sunny weather could explain both", "hint": "Could something else cause both?", "why": "They change together, but neither has to cause the other."}
+     ]},
+    {"id": "m3", "name": "Straight lines", "group": "Algebra", "effort": 2, "line": "One rule that draws a whole line.", "code": "MA5-LIN-C-01, MA5-LIN-C-02", "first": true,
+     "wonder": "A taxi fare, a phone plan and a wheelchair ramp can all be the same kind of line.",
+     "idea": "In y = mx + c, m is the gradient: how far the line goes up for each step across. c is where it crosses the y-axis.",
+     "rule": "y = mx + c. Gradient m = up ÷ across. Midpoint: average the x’s and average the y’s. Length: use Pythagoras.",
+     "example": {"q": "Find the gradient through (1, 2) and (3, 8)", "steps": ["Up: 8 − 2 = 6", "Across: 3 − 1 = 2", "Gradient = 6 ÷ 2 = 3"]},
+     "questions": [
+      {"id": "1", "q": "What is the gradient of y = 3x − 5?", "answer": "3", "hint": "It’s the number in front of x.", "why": "In y = mx + c, m is 3."},
+      {"id": "2", "q": "Where does y = −2x + 7 cross the y-axis? Give the y-value.", "answer": "7", "accept": ["(0,7)"], "hint": "What is y when x = 0?", "why": "When x = 0, y = 7."},
+      {"id": "3", "q": "Find the gradient through (1, 2) and (3, 10)", "answer": "4", "hint": "Up divided by across.", "why": "(10 − 2) ÷ (3 − 1) = 8 ÷ 2 = 4."},
+      {"id": "4", "q": "If y = 2x + 1, what is y when x = 4?", "answer": "9", "hint": "Swap x for 4.", "why": "2 × 4 + 1 = 9."},
+      {"id": "5", "q": "Which line is parallel to y = 4x + 1?", "options": ["y = −4x + 1", "y = x + 4", "y = 4x − 6", "y = ¼x + 1"], "answer": "y = 4x − 6", "hint": "Parallel lines are equally steep.", "why": "Both have a gradient of 4."},
+      {"id": "6", "q": "Write the equation of the line with gradient 2 that crosses the y-axis at −3", "answer": "y = 2x - 3", "hint": "Start with y = mx + c.", "why": "m = 2 and c = −3, so y = 2x − 3."},
+      {"id": "7", "q": "Find the midpoint of (2, 3) and (6, 9). Type it like (1, 2).", "answer": "(4,6)", "accept": ["4,6"], "hint": "Halfway between the x’s, halfway between the y’s.", "why": "(2 + 6) ÷ 2 = 4 and (3 + 9) ÷ 2 = 6."},
+      {"id": "8", "q": "How long is the line from (1, 2) to (4, 6)?", "answer": "5", "hint": "Go across, then up. That makes a right-angled triangle.", "why": "3 across and 4 up: √(9 + 16) = √25 = 5."}
+     ]},
+    {"id": "m14", "name": "Chance", "group": "Statistics and probability", "effort": 2, "code": "MA5-PRO-C-01", "line": "Work out how likely something is before you bet on it.", "first": true,
+     "wonder": "With 23 people in a room, there’s about a 50% chance that two share a birthday.",
+     "idea": "Probability compares the ways something can happen with all the equally likely ways. For two steps, draw a tree. Multiply along the branches, then add the paths you want.",
+     "rule": "Probability = ways you want ÷ all equally likely ways. Chance of not happening = 1 − chance of happening.",
+     "example": {"q": "You flip two coins. What is the chance of two heads?", "steps": ["First head: 1/2. Second head: 1/2", "Multiply: 1/2 × 1/2", "Answer: 1/4"]},
+     "questions": [
+      {"id": "1", "q": "You roll a normal dice. What is the chance of more than 4? Give a fraction.", "answer": "1/3", "hint": "Which numbers are more than 4?", "why": "5 and 6, so 2/6 = 1/3."},
+      {"id": "2", "q": "You flip two coins. What is the chance of at least one head? Give a fraction.", "answer": "3/4", "hint": "What is the only way to get no heads?", "why": "No heads is 1/4, and 1 − 1/4 = 3/4."},
+      {"id": "3", "q": "The chance of rain is 0.3. What is the chance of no rain?", "answer": "0.7", "accept": ["70%"], "hint": "The two chances add to 1.", "why": "1 − 0.3 = 0.7."},
+      {"id": "4", "q": "A bag has 3 red and 2 blue balls. You take one, put it back, then take another. What is the chance both are red? Give a fraction.", "answer": "9/25", "hint": "The bag is the same both times.", "why": "3/5 × 3/5 = 9/25."},
+      {"id": "5", "q": "A bag has 3 red and 2 blue balls. You take two without putting any back. What is the chance both are red? Give a fraction.", "answer": "3/10", "hint": "After one red, how many are left?", "why": "3/5 × 2/4 = 6/20 = 3/10."},
+      {"id": "6", "q": "You roll two dice. What is the chance the total is 7? Give a fraction.", "answer": "1/6", "hint": "There are 36 outcomes. List the pairs that make 7.", "why": "6 of the 36 make 7, and 6/36 = 1/6."}
+     ]},
+    {"id": "m6", "name": "Right-angled triangles", "group": "Measurement and space", "effort": 2, "line": "Find lengths you can’t reach to measure.", "code": "MA5-TRG-C-01, MA5-TRG-C-02", "first": true,
+     "wonder": "You can work out a tree’s height from the ground with one distance and one angle.",
+     "idea": "Know two sides? Pythagoras finds the third. Know an angle and a side? Use sin, cos or tan. The hypotenuse (H) is the longest side. O is opposite the angle and A is next to it.",
+     "rule": "a² + b² = c² (c is the longest side). sin = O/H, cos = A/H, tan = O/A. Angle of elevation: up from horizontal. Bearings: clockwise from north, with three digits.",
+     "example": {"q": "The two shorter sides are 3 and 4. Find the longest.", "steps": ["3² + 4² = 9 + 16 = 25", "The square root of 25 is 5", "Answer: 5"]},
+     "questions": [
+      {"id": "1", "q": "The two shorter sides are 6 and 8. How long is the longest side?", "answer": "10", "hint": "Square both, add, then take the square root.", "why": "36 + 64 = 100, and √100 = 10."},
+      {"id": "2", "q": "The longest side is 13 and another side is 5. Find the third side.", "answer": "12", "hint": "You have the longest side, so subtract the squares.", "why": "169 − 25 = 144, and √144 = 12."},
+      {"id": "3", "q": "You know the opposite and the adjacent sides. Which one uses both?", "options": ["sin", "cos", "tan"], "answer": "tan", "hint": "Look for O and A together.", "why": "tan = O/A."},
+      {"id": "4", "q": "The side opposite angle θ is 3 and the hypotenuse is 5. What is sin θ?", "answer": "3/5", "hint": "sin = O/H.", "why": "O is 3 and H is 5, so sin θ = 3/5, or 0.6."},
+      {"id": "5", "q": "The hypotenuse is 10 cm and one angle is 30°. How long is the side opposite it, in cm? (sin 30° = 0.5)", "answer": "5", "accept": ["5cm"], "hint": "O = H × sin of the angle.", "why": "10 × 0.5 = 5."},
+      {"id": "6", "q": "A 5 m ladder leans on a wall. Its foot is 3 m from the wall. How high does it reach, in metres?", "answer": "4", "accept": ["4m"], "hint": "Sketch it. The ladder is the longest side.", "why": "25 − 9 = 16, and √16 = 4."},
+      {"id": "7", "q": "You stand 20 m from a tree. From your eyes, the angle of elevation to the top is 45°. How far above eye level is the top, in metres? (tan 45° = 1)", "answer": "20", "accept": ["20m"], "hint": "You know A and want O. Which ratio uses both?", "why": "O = A × tan 45° = 20 × 1 = 20."},
+      {"id": "8", "q": "What is the bearing of due west?", "answer": "270", "accept": ["270°"], "hint": "Start at north and turn clockwise. Each quarter turn is 90°.", "why": "East is 090°, south is 180° and west is 270°."}
+     ]},
+    {"id": "m1", "name": "Index laws", "group": "Number", "effort": 1, "line": "A short way to handle huge and tiny numbers.", "code": "MA5-IND-C-01",
+     "wonder": "If you could fold paper 42 times, the stack would reach past the Moon.",
+     "idea": "A power counts how many times a number is multiplied by itself. With the same base, multiplying adds the powers and dividing subtracts them.",
+     "rule": "xᵃ × xᵇ = xᵃ⁺ᵇ and xᵃ ÷ xᵇ = xᵃ⁻ᵇ. x⁰ = 1 (when x isn’t 0). x⁻ᵃ = 1/xᵃ.",
+     "example": {"q": "Simplify x³ × x⁴", "steps": ["Same base, so add the powers", "3 + 4 = 7", "Answer: x⁷"]},
+     "questions": [
+      {"id": "1", "q": "Simplify x² × x⁵", "options": ["x¹⁰", "x⁷", "2x⁷", "x³"], "answer": "x⁷", "hint": "Same base, multiplying. What happens to the powers?", "why": "Add the powers: 2 + 5 = 7."},
+      {"id": "2", "q": "Simplify y⁹ ÷ y³", "options": ["y³", "y¹²", "1⁶", "y⁶"], "answer": "y⁶", "hint": "Dividing takes some of the y’s away.", "why": "Subtract the powers: 9 − 3 = 6."},
+      {"id": "3", "q": "What is 5⁰?", "answer": "1", "hint": "Think of 5² ÷ 5². What is anything divided by itself?", "why": "5² ÷ 5² = 5⁰, and anything (except 0) divided by itself is 1."},
+      {"id": "4", "q": "Simplify (a³)²", "options": ["a⁶", "a⁵", "a⁹", "2a³"], "answer": "a⁶", "hint": "It means a³ × a³.", "why": "a³ × a³ = a⁶. A power of a power multiplies: 3 × 2 = 6."},
+      {"id": "5", "q": "Write 2⁻³ as a fraction", "answer": "1/8", "hint": "A negative power means 1 over the positive power.", "why": "2⁻³ = 1/2³ = 1/8."},
+      {"id": "6", "q": "Simplify 3x² × 4x³", "options": ["7x⁵", "12x⁶", "12x⁵", "7x⁶"], "answer": "12x⁵", "hint": "Do the numbers first, then the x’s.", "why": "3 × 4 = 12 and x² × x³ = x⁵."}
+     ]},
+    {"id": "m10", "name": "Surface area and volume", "group": "Measurement and space", "effort": 2, "code": "MA5-ARE-C-01, MA5-VOL-C-01", "line": "Work out what covers a shape and what fills it.",
+     "wonder": "Double every side of a box and it holds eight times as much.",
+     "idea": "Surface area adds up every outside face. Volume measures the space inside. A prism or cylinder has the same shape all the way along, so find the area of the end and multiply by the length.",
+     "rule": "Volume = area of the end × length. Circle area = πr². Cylinder volume = πr²h.",
+     "example": {"q": "A box is 2 cm by 3 cm by 4 cm. Find its surface area.", "steps": ["Three different faces: 6, 8 and 12", "6 + 8 + 12 = 26, and there are two of each", "Answer: 52 cm²"]},
+     "questions": [
+      {"id": "1", "q": "A box is 5 cm by 4 cm by 2 cm. What is its volume, in cm³?", "answer": "40", "accept": ["40cm³", "40cm3"], "hint": "Multiply all three.", "why": "5 × 4 × 2 = 40."},
+      {"id": "2", "q": "A cube has sides of 3 cm. What is its surface area, in cm²?", "answer": "54", "accept": ["54cm²", "54cm2"], "hint": "How many faces does a cube have?", "why": "Each face is 9, and 6 × 9 = 54."},
+      {"id": "3", "q": "The triangle at the end of a prism has an area of 6 cm². The prism is 10 cm long. What is its volume, in cm³?", "answer": "60", "accept": ["60cm³", "60cm3"], "hint": "You already have the area of the end.", "why": "6 × 10 = 60."},
+      {"id": "4", "q": "A cylinder has radius 2 cm and height 5 cm. What is its volume, in cm³?", "options": ["10π", "40π", "20π", "100π"], "answer": "20π", "hint": "Find πr² first.", "why": "π × 2² × 5 = 20π."},
+      {"id": "5", "q": "A cube with 2 cm sides is glued on top of a cube with 4 cm sides. What is the total volume, in cm³?", "answer": "72", "accept": ["72cm³", "72cm3"], "hint": "Split it into two shapes, then add.", "why": "64 + 8 = 72."},
+      {"id": "6", "q": "A box is 5 cm by 4 cm by 2 cm. What is its surface area, in cm²?", "answer": "76", "accept": ["76cm²", "76cm2"], "hint": "Find the three different faces, then double.", "why": "20 + 10 + 8 = 38, and 38 × 2 = 76."}
+     ]},
+    {"id": "m8", "name": "Expanding brackets", "group": "Algebra", "effort": 1, "code": "MA5-ALG-C-01", "line": "Open up brackets so you can work with what’s inside.",
+     "wonder": "To do 7 × 98 in your head, do 7 × 100 − 7 × 2. That’s expanding brackets.",
+     "idea": "Multiply everything inside the bracket by what’s outside. For algebra with fractions, match the bottom numbers first, as you would with ordinary fractions.",
+     "rule": "a(b + c) = ab + ac",
+     "example": {"q": "Expand 3(x + 4)", "steps": ["3 × x = 3x", "3 × 4 = 12", "Answer: 3x + 12"]},
+     "questions": [
+      {"id": "1", "q": "Expand 5(x + 2)", "options": ["5x + 2", "5x + 7", "5x + 10", "x + 10"], "answer": "5x + 10", "hint": "The 5 multiplies both parts.", "why": "5 × x = 5x and 5 × 2 = 10."},
+      {"id": "2", "q": "Expand −2(x − 3)", "options": ["−2x + 6", "−2x − 6", "2x + 6", "−2x − 3"], "answer": "−2x + 6", "hint": "What is −2 × −3?", "why": "−2 × x = −2x and −2 × −3 = +6."},
+      {"id": "3", "q": "Expand and simplify 2(x + 3) + 4x", "answer": "6x+6", "accept": ["6+6x", "6(x+1)"], "hint": "Expand first, then collect the x’s.", "why": "2x + 6 + 4x = 6x + 6."},
+      {"id": "4", "q": "Simplify x/2 + x/4", "options": ["2x/6", "3x/4", "x/6", "2x/8"], "answer": "3x/4", "hint": "Turn x/2 into quarters.", "why": "2x/4 + x/4 = 3x/4."},
+      {"id": "5", "q": "Expand x(x + 5)", "options": ["x² + 5", "2x + 5", "6x", "x² + 5x"], "answer": "x² + 5x", "hint": "x × x is x².", "why": "x × x = x² and x × 5 = 5x."},
+      {"id": "6", "q": "Simplify 2x/3 × 6", "answer": "4x", "hint": "6 ÷ 3 = 2.", "why": "2x × 6 ÷ 3 = 12x ÷ 3 = 4x."}
+     ]},
+    {"id": "m7", "name": "Money", "group": "Number", "effort": 2, "code": "MA5-FIN-C-01, MA5-FIN-C-02", "line": "See how money grows, shrinks and gets earned.",
+     "wonder": "Compound interest works for you when you save, and against you when you borrow.",
+     "idea": "Simple interest adds the same amount each year. Compound interest is worked out on the new total, so it speeds up. Depreciation is the same idea, going down.",
+     "rule": "Simple interest: I = Prn. Compound: A = P(1 + r)ⁿ. Depreciation: S = V₀(1 − r)ⁿ. Write the rate r as a decimal.",
+     "example": {"q": "$200 earns 10% a year, compounding. What is it worth after 2 years?", "steps": ["Year 1: 200 × 1.1 = 220", "Year 2: 220 × 1.1 = 242", "Answer: $242"]},
+     "questions": [
+      {"id": "1", "q": "$500 earns 4% simple interest a year. How much interest after 3 years, in dollars?", "answer": "60", "hint": "Find one year’s interest first.", "why": "500 × 0.04 = 20 a year, and 20 × 3 = 60."},
+      {"id": "2", "q": "$1000 earns 10% a year, compounding yearly. What is it worth after 2 years, in dollars?", "answer": "1210", "accept": ["1,210", "$1,210"], "hint": "Multiply by 1.1, then do it again.", "why": "1000 × 1.1 = 1100, and 1100 × 1.1 = 1210."},
+      {"id": "3", "q": "Mia earns $20 an hour, and time and a half on Sundays. What does she earn for 4 hours on a Sunday, in dollars?", "answer": "120", "hint": "Time and a half means × 1.5.", "why": "20 × 1.5 = 30 an hour, and 30 × 4 = 120."},
+      {"id": "4", "q": "An $800 phone loses 25% of its value each year. What is it worth after 2 years, in dollars?", "answer": "450", "hint": "It keeps 75% each year.", "why": "800 × 0.75 = 600, and 600 × 0.75 = 450."},
+      {"id": "5", "q": "You save the same amount at 6% a year for 5 years. Which grows more?", "options": ["Simple interest", "Compound interest", "They grow the same"], "answer": "Compound interest", "hint": "Which one earns interest on its interest?", "why": "Compound interest is worked out on a growing total."},
+      {"id": "6", "q": "Sam works 8 hours at $15 an hour and pays $12 tax. What does he take home, in dollars?", "answer": "108", "hint": "Find his full pay first.", "why": "8 × 15 = 120, and 120 − 12 = 108."}
+     ]},
+    {"id": "m9", "name": "Curves", "group": "Algebra", "effort": 2, "code": "MA5-NLI-C-01, MA5-NLI-C-02", "line": "What happens when things don’t grow in a straight line.",
+     "wonder": "If a post doubles its new viewers at every step, step 10 alone brings over a thousand.",
+     "idea": "y = x² makes a U-shaped curve called a parabola. An exponential such as y = 2ˣ multiplies by the same number at each step, so it climbs faster and faster.",
+     "rule": "y = ax² + c opens up if a is positive and down if a is negative. It crosses the y-axis at c. y = 2ˣ and y = 3ˣ both cross the y-axis at 1.",
+     "example": {"q": "If y = x² + 1, what is y when x = −3?", "steps": ["(−3)² = 9", "9 + 1 = 10", "Answer: 10"]},
+     "questions": [
+      {"id": "1", "q": "If y = x² − 4, what is y when x = −2?", "answer": "0", "hint": "Square first. A negative squared is positive.", "why": "(−2)² = 4, and 4 − 4 = 0."},
+      {"id": "2", "q": "Which way does y = −x² + 3 open?", "options": ["Up", "Down", "Sideways"], "answer": "Down", "hint": "Look at the sign in front of x².", "why": "The number in front of x² is negative, so it opens down."},
+      {"id": "3", "q": "If y = 2ˣ, what is y when x = 5?", "answer": "32", "hint": "Multiply five 2s together.", "why": "2 × 2 × 2 × 2 × 2 = 32."},
+      {"id": "4", "q": "Where does y = 3ˣ cross the y-axis? Give the y-value.", "answer": "1", "accept": ["(0,1)"], "hint": "What is 3⁰?", "why": "When x = 0, y = 3⁰ = 1."},
+      {"id": "5", "q": "Which rule is exponential?", "options": ["y = 3x", "y = x³", "y = x² + 3", "y = 3ˣ"], "answer": "y = 3ˣ", "hint": "Look for x up in the power.", "why": "In an exponential, x is the power."},
+      {"id": "6", "q": "What is the lowest y-value on y = x² + 5?", "answer": "5", "hint": "What is the smallest x² can be?", "why": "x² is never below 0, so the lowest y is 0 + 5 = 5."}
+     ]},
+    {"id": "m11", "name": "Scale and similar shapes", "group": "Measurement and space", "effort": 2, "code": "MA5-GEO-C-01", "line": "Same shape, different size.",
+     "wonder": "Your shadow and a tree’s shadow are enough to work out how tall the tree is.",
+     "idea": "Similar figures have the same shape. Their matching angles are equal, and every side is multiplied by the same number, called the scale factor.",
+     "rule": "Scale factor = new length ÷ original length. On a 1:100 plan, 1 cm stands for 100 cm.",
+     "example": {"q": "Two shapes are similar. A 3 cm side becomes 12 cm. What does a 5 cm side become?", "steps": ["Scale factor: 12 ÷ 3 = 4", "5 × 4 = 20", "Answer: 20 cm"]},
+     "questions": [
+      {"id": "1", "q": "A 4 cm side becomes 10 cm. What is the scale factor?", "answer": "2.5", "hint": "New ÷ original.", "why": "10 ÷ 4 = 2.5."},
+      {"id": "2", "q": "Two triangles are similar. A 3 cm side becomes 9 cm. What does a 5 cm side become, in cm?", "answer": "15", "accept": ["15cm"], "hint": "Find the scale factor first.", "why": "9 ÷ 3 = 3, and 5 × 3 = 15."},
+      {"id": "3", "q": "On a 1:500 plan, a wall is 4 cm long. How long is the real wall, in metres?", "answer": "20", "accept": ["20m"], "hint": "Find it in centimetres, then change to metres.", "why": "4 × 500 = 2000 cm = 20 m."},
+      {"id": "4", "q": "A shape is enlarged to make a similar one. What stays the same?", "options": ["The side lengths", "The area", "The angles", "The perimeter"], "answer": "The angles", "hint": "Think of zooming in on a photo.", "why": "Lengths and area grow, but the angles don’t change."},
+      {"id": "5", "q": "A 2 m pole has a 3 m shadow. At the same time, a tree has a 12 m shadow. How tall is the tree, in metres?", "answer": "8", "accept": ["8m"], "hint": "How many times longer is the tree’s shadow?", "why": "12 ÷ 3 = 4, and 2 × 4 = 8."},
+      {"id": "6", "q": "A car is 5 m long. How long is it on a 1:100 drawing, in cm?", "answer": "5", "accept": ["5cm"], "hint": "Change 5 m to centimetres first.", "why": "500 cm ÷ 100 = 5 cm."}
+     ]},
+    {"id": "m12", "name": "Very big and very small numbers", "group": "Number", "effort": 1, "code": "MA5-MAG-C-01", "line": "Write a number with lots of zeros without the zeros.",
+     "wonder": "Your body has around 30 trillion cells. That’s 3 × 10¹³.",
+     "idea": "Scientific notation puts one non-zero digit before the decimal point, then multiplies by a power of 10. Big numbers get positive powers and small ones get negative powers. Significant figures start at the first digit that isn’t zero.",
+     "rule": "a × 10ⁿ, where a is at least 1 but less than 10.",
+     "example": {"q": "Write 45 000 in scientific notation", "steps": ["Move the point to get 4.5", "It moved 4 places", "Answer: 4.5 × 10⁴"]},
+     "questions": [
+      {"id": "1", "q": "Write 36 000 in scientific notation", "options": ["3.6 × 10³", "36 × 10³", "3.6 × 10⁴", "0.36 × 10⁵"], "answer": "3.6 × 10⁴", "hint": "Only one digit goes before the point.", "why": "36 000 = 3.6 × 10 000 = 3.6 × 10⁴."},
+      {"id": "2", "q": "Write 2.5 × 10³ as an ordinary number", "answer": "2500", "accept": ["2 500"], "hint": "10³ is 1000.", "why": "2.5 × 1000 = 2500."},
+      {"id": "3", "q": "Write 0.0007 in scientific notation", "options": ["7 × 10⁻³", "7 × 10⁻⁴", "7 × 10⁴", "0.7 × 10⁻³"], "answer": "7 × 10⁻⁴", "hint": "Count the places the point moves to reach the 7.", "why": "The point moves 4 places, and the number is small, so the power is −4."},
+      {"id": "4", "q": "Round 0.04562 to 2 significant figures", "answer": "0.046", "hint": "Start counting at the 4, not the zeros.", "why": "4 and 5 are the first two. The next digit is 6, so 5 rounds up to 6."},
+      {"id": "5", "q": "Work out (2 × 10³) × (3 × 10⁴)", "options": ["6 × 10¹²", "5 × 10⁷", "6 × 10¹", "6 × 10⁷"], "answer": "6 × 10⁷", "hint": "Multiply the numbers, then use an index law.", "why": "2 × 3 = 6 and 10³ × 10⁴ = 10⁷."},
+      {"id": "6", "q": "How many significant figures are in 0.0508?", "answer": "3", "hint": "A zero between two other digits counts.", "why": "5, 0 and 8 count. The zeros in front don’t."}
+     ]},
+    {"id": "m4", "name": "Factorising quadratics", "group": "Algebra", "effort": 3, "line": "Work backwards to find what was multiplied.", "code": "Beyond Core: part of MA5-EQU-P-01",
+     "wonder": "A thrown ball follows a quadratic curve. Factorising can show where it lands.",
+     "idea": "To factorise x² + bx + c, find two numbers that multiply to c and add to b.",
+     "rule": "x² + (p + q)x + pq = (x + p)(x + q). If two things multiply to 0, one of them is 0.",
+     "example": {"q": "Factorise x² + 8x + 15", "steps": ["Multiply to 15 and add to 8", "3 × 5 = 15 and 3 + 5 = 8", "Answer: (x + 3)(x + 5)"]},
+     "questions": [
+      {"id": "1", "q": "Two numbers multiply to 12 and add to 7. What is the larger one?", "answer": "4", "hint": "List the pairs that multiply to 12.", "why": "3 × 4 = 12 and 3 + 4 = 7."},
+      {"id": "2", "q": "Factorise x² + 5x + 6", "options": ["(x + 1)(x + 6)", "(x + 2)(x + 3)", "(x + 5)(x + 1)", "(x − 2)(x − 3)"], "answer": "(x + 2)(x + 3)", "hint": "Multiply to 6, add to 5.", "why": "2 × 3 = 6 and 2 + 3 = 5."},
+      {"id": "3", "q": "Factorise x² + 7x + 10", "answer": "(x+2)(x+5)", "accept": ["(x+5)(x+2)"], "hint": "Multiply to 10, add to 7. Type it like (x+1)(x+2).", "why": "2 × 5 = 10 and 2 + 5 = 7, so (x + 2)(x + 5)."},
+      {"id": "4", "q": "Factorise x² + 2x − 15", "options": ["(x − 5)(x + 3)", "(x + 15)(x − 1)", "(x + 5)(x + 3)", "(x + 5)(x − 3)"], "answer": "(x + 5)(x − 3)", "hint": "Multiply to −15, so one number is negative.", "why": "5 × (−3) = −15 and 5 + (−3) = 2."},
+      {"id": "5", "q": "Factorise x² − 9", "options": ["(x + 3)(x − 3)", "(x − 3)²", "(x + 9)(x − 1)", "(x − 9)(x + 1)"], "answer": "(x + 3)(x − 3)", "hint": "Multiply to −9, add to 0.", "why": "3 × (−3) = −9 and 3 + (−3) = 0."},
+      {"id": "6", "q": "Solve x² − 6x + 8 = 0. What is the larger answer?", "answer": "4", "hint": "Factorise first. When is each bracket zero?", "why": "(x − 2)(x − 4) = 0, so x = 2 or x = 4."}
+     ]}
+  ]
+};
+
+const ENGLISH = {
+  "id": "english-9-10",
+  "name": "English",
+  "think": ["What is the question really asking?", "Which words in the text matter most?", "What do they make me think or feel, and why?", "Have I answered the question?"],
+  "syllabus": {
+    "name": "NSW Years 9–10 English",
+    "url": "https://curriculum.nsw.edu.au/learning-areas/english/english-k-10-2022",
+    "note": "All six outcomes have a little practice here. English also needs real reading and writing, which this app can’t mark, so use it to warm up the skills.",
+    "outcomes": [
+      {"code": "EN5-RVL-01", "what": "Reading for meaning", "topic": "e2", "missing": "reading longer, more complex texts"},
+      {"code": "EN5-URA-01", "what": "How language creates meaning", "topic": "e3", "missing": "film, images and whole texts"},
+      {"code": "EN5-URB-01", "what": "Ideas and values in texts", "topic": "e4", "missing": "full novels, plays and films"},
+      {"code": "EN5-URC-01", "what": "How texts connect and are valued", "topic": "e4", "missing": "comparing two full texts"},
+      {"code": "EN5-ECA-01", "what": "Writing for an audience", "topic": "e5", "missing": "writing your own pieces"},
+      {"code": "EN5-ECB-01", "what": "Planning, checking and improving", "topic": "e6", "missing": "redrafting your own work"}
+    ]
+  },
+  "items": [
+    {"id": "e1", "name": "Spot the technique", "group": "Reading", "effort": 1, "code": "EN5-URA-01", "line": "Name what the writer is doing.", "first": true,
+     "wonder": "Ads, songs and speeches use the same techniques as novels.",
+     "idea": "A technique is a choice a writer makes to shape what you think or feel. Once you can name it, you can explain it.",
+     "rule": "Simile: compares using like or as. Metaphor: says one thing is another. Personification: gives things human actions. Alliteration: repeats starting sounds. Hyperbole: exaggerates on purpose.",
+     "example": {"q": "Name the technique: “The wind whispered through the trees.”", "steps": ["Wind can’t really whisper", "Whispering is something people do", "Answer: personification"]},
+     "questions": [
+      {"id": "1", "q": "Name the technique: “Her smile was a lighthouse.”", "options": ["Hyperbole", "Simile", "Metaphor", "Alliteration"], "answer": "Metaphor", "hint": "Is there a “like” or “as”?", "why": "It says her smile is a lighthouse, with no “like” or “as”."},
+      {"id": "2", "q": "Name the technique: “He ran like a startled cat.” Type one word.", "answer": "simile", "hint": "Which comparison uses “like”?", "why": "It compares him to a cat using “like”."},
+      {"id": "3", "q": "Name the technique: “I’ve told you a million times.”", "options": ["Metaphor", "Personification", "Simile", "Hyperbole"], "answer": "Hyperbole", "hint": "Did it really happen a million times?", "why": "It’s an exaggeration, used on purpose."},
+      {"id": "4", "q": "Name the technique: “The old car coughed and gave up.”", "options": ["Alliteration", "Personification", "Hyperbole", "Simile"], "answer": "Personification", "hint": "Who usually coughs and gives up?", "why": "The car is given human actions."},
+      {"id": "5", "q": "Name the technique: “Silent snow settled softly.”", "options": ["Simile", "Hyperbole", "Alliteration", "Metaphor"], "answer": "Alliteration", "hint": "Listen to how the words start.", "why": "The “s” sound repeats at the start of the words."},
+      {"id": "6", "q": "A chapter ends with one word: “Gone.” Why might the writer do that?", "options": ["To make you stop and feel it", "To give more detail", "To save space"], "answer": "To make you stop and feel it", "hint": "How does it feel to read it alone?", "why": "A one-word sentence stands out, so the loss hits harder."}
+     ]},
+    {"id": "e2", "name": "Read between the lines", "group": "Reading", "effort": 1, "code": "EN5-RVL-01", "line": "Work out what the writer doesn’t say.", "first": true,
+     "wonder": "You already do this every time a friend sends a one-word reply.",
+     "idea": "Writers show more than they tell. Join a clue in the text to something you already know, and you have an inference.",
+     "rule": "Clue in the text + what you know = inference. If you can’t point to a clue, it’s only a guess.",
+     "example": {"q": "“Mia checked her phone for the tenth time.” What can you infer?", "steps": ["Clue: she has checked it ten times", "What you know: people do that when they’re waiting", "Answer: she’s anxious to hear from someone"]},
+     "questions": [
+      {"id": "1", "q": "“Jake pushed his dinner around the plate and said he was fine.” What can you infer?", "options": ["He is very hungry", "He is a good cook", "Something is bothering him"], "answer": "Something is bothering him", "hint": "Do his actions match his words?", "why": "He says he’s fine, but he isn’t eating. The actions tell you more."},
+      {"id": "2", "q": "“Sara smiled, but her hands were shaking as she stepped on stage.” Which words show she’s nervous?", "options": ["“stepped on stage”", "“Sara smiled”", "“her hands were shaking”"], "answer": "“her hands were shaking”", "hint": "Look for something her body can’t hide.", "why": "Shaking hands are a sign of nerves, even when she smiles."},
+      {"id": "3", "q": "“The paint was peeling, and dust covered the window display.” What can you infer about the shop?", "options": ["It has just opened", "It is very popular", "Nobody has looked after it"], "answer": "Nobody has looked after it", "hint": "What makes paint peel and dust build up?", "why": "Peeling paint and dust both take time and neglect."},
+      {"id": "4", "q": "“‘Great. Another Monday,’ said Dad, staring into his coffee.” What is his tone?", "options": ["Excited", "Frightened", "Sarcastic"], "answer": "Sarcastic", "hint": "Does he look like he means “great”?", "why": "He says “great”, but staring into his coffee shows the opposite."},
+      {"id": "5", "q": "“The climb was so arduous that even the fittest hikers stopped to rest.” What does “arduous” mean?", "options": ["Very difficult", "Very short", "Very pretty"], "answer": "Very difficult", "hint": "Why would the fittest people need a rest?", "why": "If even fit hikers must stop, the climb is hard."},
+      {"id": "6", "q": "“No one sat next to the new boy. By Friday he’d stopped looking up.” Which inference has the best evidence?", "options": ["He dislikes reading", "He is changing schools", "He feels left out"], "answer": "He feels left out", "hint": "Which one can you point to in the text?", "why": "Nobody sits with him, and he has given up looking for someone."}
+     ]},
+    {"id": "e3", "name": "Explain the effect", "group": "Reading", "effort": 2, "code": "EN5-URA-01", "line": "Go from naming a technique to saying why it works.", "first": true,
+     "wonder": "“It makes the reader want to read on” fits every text ever written. Specific beats safe.",
+     "idea": "Naming a technique is only the start. Say what it makes the reader picture, feel or understand.",
+     "rule": "Technique + short quote + effect + link to the question. Useful verbs: suggests, emphasises, creates, reveals.",
+     "example": {"q": "Explain the effect: “The house swallowed him.”", "steps": ["Technique: personification", "Quote: “swallowed”", "Effect: the house feels alive and dangerous, so we fear for him"]},
+     "questions": [
+      {"id": "1", "q": "The line is “Her words were knives.” Which sentence explains the effect?", "options": ["This is a metaphor.", "The writer uses good words.", "The metaphor suggests her words hurt deeply."], "answer": "The metaphor suggests her words hurt deeply.", "hint": "Which one says what the reader understands?", "why": "It names the technique and says what it suggests."},
+      {"id": "2", "q": "“The clock ticked. And ticked. And ticked.” What is the effect of the repetition?", "options": ["Time seems to drag", "The clock seems broken", "Time seems to fly"], "answer": "Time seems to drag", "hint": "Read it aloud slowly.", "why": "Repeating the word makes you feel each slow second."},
+      {"id": "3", "q": "Which verb fits best? “The dark sky ___ that trouble is coming.”", "options": ["is", "does", "suggests"], "answer": "suggests", "hint": "You want a verb that explains a hint.", "why": "“Suggests” shows the reader is picking up a hint."},
+      {"id": "4", "q": "“The writer uses a simile, ‘like a trapped bird’, to describe her.” What is missing?", "options": ["The effect", "The technique", "The quote"], "answer": "The effect", "hint": "Check it against the rule: technique, quote, then…", "why": "It has the technique and the quote, but doesn’t say what they make us feel."},
+      {"id": "5", "q": "“Run. Hide. Don’t breathe.” What do the short sentences create?", "options": ["Calm", "Tension", "Humour"], "answer": "Tension", "hint": "How fast do you read them?", "why": "Short, sharp sentences feel urgent, like a racing heart."},
+      {"id": "6", "q": "What makes a good quote for your answer?", "options": ["A whole paragraph", "Any words from page one", "A few words that matter most"], "answer": "A few words that matter most", "hint": "You need to explain every word you quote.", "why": "A short quote lets you zoom in on the words doing the work."}
+     ]},
+    {"id": "e4", "name": "Big ideas and comparing", "group": "Reading", "effort": 3, "code": "EN5-URB-01, EN5-URC-01", "line": "Find what a text says about life, and link it to another.", "first": true,
+     "wonder": "Two people can watch the same film and disagree about its message. Evidence decides who has the stronger case.",
+     "idea": "A topic is what a text is about. A theme is what it says about that topic. Texts also show values: what people think matters. Some support common values and others question them.",
+     "rule": "Topic: a word or two. Theme: a full idea. To compare: both texts show…, but one… while the other…",
+     "example": {"q": "A runner loses every race but keeps training. What is the theme?", "steps": ["Topic: sport", "What does the story say about it?", "Answer: effort matters more than winning"]},
+     "questions": [
+      {"id": "1", "q": "Which of these is a theme, not just a topic?", "options": ["War", "Real friends tell you the truth", "Friendship"], "answer": "Real friends tell you the truth", "hint": "Which one is a full idea?", "why": "A theme says something about the topic."},
+      {"id": "2", "q": "A girl gives back a prize because she cheated to win it. Which value does this show?", "options": ["Wealth", "Honesty", "Popularity"], "answer": "Honesty", "hint": "What matters more to her than the prize?", "why": "She chooses the truth over the prize."},
+      {"id": "3", "q": "A film shows rich people who are lonely and a poor family who are happy. Which idea does it question?", "options": ["Families matter", "Money makes you happy", "Loneliness hurts"], "answer": "Money makes you happy", "hint": "Which common belief does the film go against?", "why": "The rich characters have money but not happiness."},
+      {"id": "4", "q": "Which word shows that two texts are different?", "options": ["similarly", "whereas", "also"], "answer": "whereas", "hint": "Which one could you swap for “but”?", "why": "“Whereas” sets up a contrast. The others show a match."},
+      {"id": "5", "q": "Which is the best comparison?", "options": ["Both show courage, but one uses humour while the other uses fear.", "Text A is longer than Text B.", "Text A is good and Text B is bad."], "answer": "Both show courage, but one uses humour while the other uses fear.", "hint": "Look for one shared idea and one difference.", "why": "It links a shared idea to how each text shows it."},
+      {"id": "6", "q": "The winner and the loser each tell the story of the same race. What changes most?", "options": ["The perspective", "The place", "The event"], "answer": "The perspective", "hint": "The race itself is the same. Who’s telling it?", "why": "Each person notices and feels different things."}
+     ]},
+    {"id": "e5", "name": "Build a paragraph", "group": "Writing", "effort": 2, "code": "EN5-ECA-01", "line": "Make one point and prove it.", "first": true,
+     "wonder": "Lawyers, scientists and reviewers all do this: make a claim, then show the proof.",
+     "idea": "A strong paragraph makes one point, proves it with evidence and explains how. Everything in it helps answer the question.",
+     "rule": "Point: answer the question. Evidence: a short quote. Explain: how it proves your point. Link: back to the question.",
+     "example": {"q": "Is the narrator brave?", "steps": ["Point: the narrator is brave", "Evidence: she “stepped into the dark”", "Explain: “stepped” shows she chose to face it", "Link: so she acts even though she’s afraid"]},
+     "questions": [
+      {"id": "1", "q": "What should the first sentence of a paragraph do?", "options": ["Make your point", "Give a long quote", "Retell the story"], "answer": "Make your point", "hint": "What does the reader need to know first?", "why": "Your point tells the reader what you’re about to prove."},
+      {"id": "2", "q": "What should come straight after your evidence?", "options": ["An explanation", "The conclusion", "A new point"], "answer": "An explanation", "hint": "A quote can’t speak for itself.", "why": "You need to say how the evidence proves your point."},
+      {"id": "3", "q": "The question is “How does the writer create fear?” Which is the best opening?", "options": ["This story is about a girl called Ana.", "Fear is a strong emotion.", "The writer creates fear through darkness and silence."], "answer": "The writer creates fear through darkness and silence.", "hint": "Which one answers the question?", "why": "It answers the question directly and names how."},
+      {"id": "4", "q": "A paragraph argues that Sam is loyal. Which sentence doesn’t belong?", "options": ["Sam waits for her in the rain.", "Sam has brown hair.", "Sam defends her in class."], "answer": "Sam has brown hair.", "hint": "Which one doesn’t help prove the point?", "why": "Hair colour says nothing about loyalty."},
+      {"id": "5", "q": "Which one fits the quote in smoothly?", "options": ["“Cracked” is a quote about Tom.", "Tom is scared. “His voice cracked.”", "Tom’s fear shows when his voice “cracked”."], "answer": "Tom’s fear shows when his voice “cracked”.", "hint": "Read each one aloud. Which flows?", "why": "The quote is part of the sentence, so it reads naturally."},
+      {"id": "6", "q": "You have 10 minutes for one paragraph. What should you do first?", "options": ["Write a one-line plan", "Start and hope for the best", "Think of a title"], "answer": "Write a one-line plan", "hint": "What stops you getting lost halfway?", "why": "A minute of planning keeps every sentence on the question."}
+     ]},
+    {"id": "e6", "name": "Clear sentences", "group": "Writing", "effort": 1, "code": "EN5-ECA-01, EN5-ECB-01", "line": "Fix the small slips that hide good ideas.", "first": true,
+     "wonder": "Read your work aloud. Your ears catch mistakes your eyes skip.",
+     "idea": "Each sentence needs a clear end. When you check your work, look for one kind of mistake at a time.",
+     "rule": "A comma alone can’t join two full sentences. Use a full stop or a joining word. It’s = it is. Its = belongs to it.",
+     "example": {"q": "Fix this: “I was late, the bus broke down.”", "steps": ["Those are two full sentences", "A comma alone isn’t enough", "Answer: I was late because the bus broke down."]},
+     "questions": [
+      {"id": "1", "q": "Which one is correct?", "options": ["The dog wagged its tail.", "The dog wagged its’ tail.", "The dog wagged it’s tail."], "answer": "The dog wagged its tail.", "hint": "Try reading it as “it is”.", "why": "“It is tail” makes no sense, so there’s no apostrophe."},
+      {"id": "2", "q": "One friend owns a bag. Which is correct?", "options": ["my friends’ bag", "my friend’s bag", "my friends bag"], "answer": "my friend’s bag", "hint": "How many friends are there?", "why": "One owner means the apostrophe goes before the s."},
+      {"id": "3", "q": "Which one fixes “It rained, we stayed in”?", "options": ["It, rained we stayed in.", "It rained we stayed in.", "It rained, so we stayed in."], "answer": "It rained, so we stayed in.", "hint": "Add a joining word.", "why": "“So” joins the two sentences and shows the reason."},
+      {"id": "4", "q": "Which one suits an essay?", "options": ["The character totally loses it.", "The character is like so mad.", "The character is furious."], "answer": "The character is furious.", "hint": "Which would you read in a newspaper?", "why": "It’s clear, exact and formal."},
+      {"id": "5", "q": "Type the missing word: “They left ___ bags on the bus.” (there, their or they’re)", "answer": "their", "hint": "The bags belong to them.", "why": "“Their” shows belonging. “There” is a place, and “they’re” means they are."},
+      {"id": "6", "q": "You finish your draft with five minutes left. What helps most?", "options": ["Copy it out more neatly", "Add a longer title", "Reread it and fix what’s unclear"], "answer": "Reread it and fix what’s unclear", "hint": "What will the reader struggle with?", "why": "Clear ideas count for more than neat writing or a title."}
+     ]}
+  ]
+};
+const PDHPE = {
+  "id": "pdhpe-9-10",
+  "name": "PDHPE",
+  "think": ["What’s really going on?", "What are my choices?", "What could each one lead to?", "Which one would I be glad about tomorrow?"],
+  "syllabus": {
+    "name": "NSW Years 9–10 PDHPE",
+    "url": "https://curriculum.nsw.edu.au/learning-areas/pdhpe/pdhpe-7-10-2024",
+    "note": "This follows the new syllabus that schools teach from 2027. Six of the eight outcomes have a little practice here. The two movement outcomes need real activity. Sleep and activity advice comes from the Australian 24-hour movement guidelines.",
+    "outcomes": [
+      {"code": "PH5-SHW-01", "what": "What shapes health and wellbeing", "topic": "p1", "missing": "wider influences on health"},
+      {"code": "PH5-SHP-01", "what": "Planning to stay active", "topic": "p2", "missing": "carrying out and reviewing your own plan"},
+      {"code": "PH5-SMI-01", "what": "Managing yourself in tricky situations", "topic": "p3", "missing": "practising with real people"},
+      {"code": "PH5-IPS-01", "what": "Judging health information and support", "topic": "p3", "missing": "comparing services and products"},
+      {"code": "PH5-RRL-01", "what": "Safe and respectful relationships", "topic": "p4", "missing": "topics best covered with a teacher"},
+      {"code": "PH5-IBC-01", "what": "Identity and belonging", "topic": "p4", "missing": "how communities shape identity"},
+      {"code": "PH5-MSS-01", "what": "Movement skills", "topic": "", "missing": "these need real movement, not a quiz"},
+      {"code": "PH5-MSS-02", "what": "Solving movement challenges", "topic": "", "missing": "these need real movement, not a quiz"}
+    ]
+  },
+  "items": [
+    {"id": "p1", "name": "Sleep and energy", "group": "Body", "effort": 1, "code": "PH5-SHW-01", "line": "The cheapest way to think faster and feel better.", "first": true,
+     "wonder": "While you sleep, your brain keeps working on what you learned that day.",
+     "idea": "Sleep helps your body recover and your brain hold on to what you learned. Without enough, it’s harder to focus and stay patient.",
+     "rule": "Ages 14 to 17 need 8 to 10 hours a night. Keep regular times, and put screens away an hour before bed.",
+     "try": "Charge your phone outside your bedroom tonight.",
+     "example": {"q": "You get up at 7:00 am and want 9 hours of sleep. When should you be asleep?", "steps": ["Count back 7 hours to midnight", "Count back 2 more hours", "Answer: 10:00 pm"]},
+     "questions": [
+      {"id": "1", "q": "How much sleep do Australian guidelines suggest at ages 14 to 17?", "options": ["5 to 6 hours", "12 to 14 hours", "8 to 10 hours"], "answer": "8 to 10 hours", "hint": "It’s more than most adults get.", "why": "The guidelines say 8 to 10 hours of unbroken sleep."},
+      {"id": "2", "q": "You get up at 6:30 am and want 9 hours of sleep. When should you be asleep?", "options": ["9:30 pm", "11:30 pm", "10:30 pm"], "answer": "9:30 pm", "hint": "Count back from 6:30 am.", "why": "From 9:30 pm to 6:30 am is 9 hours."},
+      {"id": "3", "q": "It’s an hour before bed. Which choice helps you sleep?", "options": ["Gaming online", "Reading a book", "Scrolling videos"], "answer": "Reading a book", "hint": "Which one has no screen?", "why": "The guidelines suggest no screens in the hour before sleep."},
+      {"id": "4", "q": "It’s 10 pm and you have a test tomorrow. What helps most?", "options": ["Study until 3 am", "Look over your key notes, then sleep", "Learn a whole new topic"], "answer": "Look over your key notes, then sleep", "hint": "What does your brain need by morning?", "why": "A tired brain finds it harder to focus and remember."},
+      {"id": "5", "q": "Which habit helps you sleep well most nights?", "options": ["Going to bed at a similar time", "Having an energy drink after dinner", "Sleeping until noon on Sundays"], "answer": "Going to bed at a similar time", "hint": "Think about what your body can get used to.", "why": "Regular times help your body know when to sleep."},
+      {"id": "6", "q": "A friend has been exhausted for weeks. What’s a good first step?", "options": ["Tell them to toughen up", "Ask how they’re going and suggest talking to an adult", "Joke about it in the group chat"], "answer": "Ask how they’re going and suggest talking to an adult", "hint": "What would you want a friend to do?", "why": "Being tired for weeks can have many causes, so it’s worth getting support."}
+     ]},
+    {"id": "p2", "name": "Moving your body", "group": "Body", "effort": 1, "code": "PH5-SHP-01", "line": "Find a way to move that you’d do for fun.", "first": true,
+     "wonder": "Three 20-minute bursts count just as much towards your day as one long session.",
+     "idea": "Moving is good for your heart, muscles, mood and focus. It doesn’t have to be sport. Dancing, walking the dog and skating all count. If you do less now, start small and build up.",
+     "rule": "Aim for at least 60 minutes a day that gets your heart beating faster. Short bursts add up. Include strength, like climbing or push-ups, at least 3 days a week.",
+     "try": "Take a 10-minute walk with someone, or with your favourite song.",
+     "example": {"q": "How could you turn “I should move more” into a plan?", "steps": ["What: shoot hoops", "When: Tuesday and Thursday after school", "Who with: a friend", "Answer: a plan you can actually picture doing"]},
+     "questions": [
+      {"id": "1", "q": "How many minutes of heart-raising activity a day do the guidelines suggest, at least?", "answer": "60", "hint": "It’s one hour.", "why": "At least 60 minutes a day, and it can be split up."},
+      {"id": "2", "q": "You ride for 20 minutes and play basketball for 25. How many more minutes gets you to 60?", "answer": "15", "hint": "Add them, then take the total from 60.", "why": "20 + 25 = 45, and 60 − 45 = 15."},
+      {"id": "3", "q": "Which activity builds strength?", "options": ["Watching sport", "A slow stroll", "Climbing"], "answer": "Climbing", "hint": "Which one makes your muscles pull or push hard?", "why": "Climbing makes your muscles work against your body weight."},
+      {"id": "4", "q": "Which plan is most likely to last?", "options": ["Walk with a friend after school on Tuesdays", "Exercise more", "Train for three hours every day"], "answer": "Walk with a friend after school on Tuesdays", "hint": "Which one says what, when and with whom?", "why": "It’s clear, realistic and shared with someone."},
+      {"id": "5", "q": "You feel a sharp pain in your knee while running. What should you do?", "options": ["Run faster to finish", "Stop and get it checked", "Push through it"], "answer": "Stop and get it checked", "hint": "Is sharp pain the same as being tired?", "why": "Sharp pain is a warning. Carrying on can make an injury worse."},
+      {"id": "6", "q": "You’ve been sitting at your desk for an hour. What’s a good break?", "options": ["Stay sitting and scroll", "Skip the break", "Get up and move for a few minutes"], "answer": "Get up and move for a few minutes", "hint": "What has your body not done for an hour?", "why": "The guidelines suggest breaking up long sitting as often as you can."}
+     ]},
+    {"id": "p3", "name": "Handling stress", "group": "Mind", "effort": 2, "code": "PH5-SMI-01, PH5-IPS-01", "line": "Know what to do when it all feels like too much.", "first": true,
+     "wonder": "A racing heart before a test is your body getting ready, not proof that you’ll fail.",
+     "idea": "Some stress is normal and can help you prepare. If it lasts, or gets in the way of sleep, school or friends, it’s time to get support. Asking for help is a skill, not a weakness.",
+     "rule": "Notice it. Slow your breathing. Pick one small thing you can control. Talk to someone you trust. Kids Helpline is free, any time: 1800 55 1800. In an emergency, call 000.",
+     "try": "Take five slow breaths before your next set.",
+     "example": {"q": "You have a big test on Friday and feel sick with worry. What can you do?", "steps": ["Notice: “I’m stressed about Friday”", "Breathe slowly for a minute", "Control: choose one topic for tonight", "Talk: tell a parent, teacher or friend"]},
+     "questions": [
+      {"id": "1", "q": "Which of these can you control before an exam?", "options": ["What you study tonight", "Which questions come up", "How others do"], "answer": "What you study tonight", "hint": "Which one is up to you?", "why": "Putting your effort into what you control makes stress easier to handle."},
+      {"id": "2", "q": "What does slow breathing help you do?", "options": ["Remember every fact", "Calm your body", "Make the problem go away"], "answer": "Calm your body", "hint": "What happens to your body when you’re stressed?", "why": "It helps your body settle, so you can think about what to do next."},
+      {"id": "3", "q": "You’ve felt stressed for weeks and can’t sleep. What’s the best step?", "options": ["Keep it to yourself", "Talk to someone you trust", "Wait for the holidays"], "answer": "Talk to someone you trust", "hint": "Do you have to handle it alone?", "why": "When stress lasts or stops you sleeping, support can really help."},
+      {"id": "4", "q": "A friend says, “I can’t cope with everything.” What’s a good first reply?", "options": ["“Other people have it worse.”", "“Just cheer up.”", "“That sounds hard. Want to talk?”"], "answer": "“That sounds hard. Want to talk?”", "hint": "Which one shows you’re listening?", "why": "It takes them seriously and lets them choose to say more."},
+      {"id": "5", "q": "Where would you find the most reliable health information?", "options": ["Comments under a video", "A government health website", "An influencer selling vitamins"], "answer": "A government health website", "hint": "Who gains if you believe it?", "why": "It’s checked by experts and isn’t trying to sell you something."},
+      {"id": "6", "q": "A friend tells you they aren’t safe and asks you to keep it secret. What should you do?", "options": ["Tell an adult you trust straight away", "Wait to see what happens", "Keep the secret"], "answer": "Tell an adult you trust straight away", "hint": "What matters more, the secret or their safety?", "why": "Safety comes before a secret. If someone is in danger right now, call 000."}
+     ]},
+    {"id": "p4", "name": "Friends and speaking up", "group": "People", "effort": 2, "code": "PH5-RRL-01, PH5-IBC-01", "line": "Keep good friends and stay yourself.", "first": true,
+     "wonder": "You influence your friends as much as they influence you.",
+     "idea": "Friends shape what feels normal, in good ways and bad. In a respectful friendship you can say no, be heard and be yourself.",
+     "rule": "Say what you want, stay calm and offer another option if you’d like to. A yes only counts if it’s freely given, and anyone can change their mind.",
+     "try": "Thank someone who’s a good influence on you.",
+     "example": {"q": "A friend wants you to skip study and come out now. What could you say?", "steps": ["Say what you want: “I’d love to come”", "Say your limit: “I’m finishing this first”", "Offer an option: “Meet at five?”"]},
+     "questions": [
+      {"id": "1", "q": "You don’t want to do something. Which reply is clear and respectful?", "options": ["“No thanks, not for me.”", "“You’re so stupid.”", "“Um, I guess so…”"], "answer": "“No thanks, not for me.”", "hint": "Which one is honest without attacking anyone?", "why": "It’s clear, calm and doesn’t put anyone down."},
+      {"id": "2", "q": "Which one is a good influence?", "options": ["A friend who asks you to study with them", "A friend who dares you to steal", "A friend who laughs when you try"], "answer": "A friend who asks you to study with them", "hint": "Who helps you do what matters to you?", "why": "They make a good choice easier."},
+      {"id": "3", "q": "A friend wants to post a photo of you. What’s respectful?", "options": ["They ask you first", "They tag you as a joke", "They post it, then tell you"], "answer": "They ask you first", "hint": "Whose photo is it, really?", "why": "You get to decide before it’s online, because it’s hard to take back."},
+      {"id": "4", "q": "Someone agreed to a plan with you, then changes their mind. What’s respectful?", "options": ["Remind them they said yes", "Keep asking until they give in", "Accept it"], "answer": "Accept it", "hint": "Can a yes be taken back?", "why": "Anyone can change their mind, at any time."},
+      {"id": "5", "q": "A group chat starts making fun of a classmate. What helps most?", "options": ["Add a laughing face", "Share it with others", "Don’t join in, and check on them"], "answer": "Don’t join in, and check on them", "hint": "How would it feel to be that person?", "why": "It takes away the audience and shows they aren’t alone."},
+      {"id": "6", "q": "What’s a sign that you really belong in a group?", "options": ["You can’t ever disagree", "You have to act like them", "You can be yourself"], "answer": "You can be yourself", "hint": "How do you feel when you’re with them?", "why": "Belonging means being accepted as you are, not for pretending."}
+     ]}
+  ]
+};
+// The subjects that come with the app, in order
+const BUILT = [PACK, ENGLISH, PDHPE];
+</script>
+
+<script>
+/* ============================================================
+   3. ENGINE: choose, plan, do, remember. Works with any pack.
+   ============================================================ */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id), C = CONFIG, KEY = C.id + '-v1';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '');
+const day = s => new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8));
+const today = () => iso(new Date());
+const plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const nice = s => isDay(s) ? day(s).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+const monday = () => plus(-((new Date().getDay() + 6) % 7));
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+const arr = v => Array.isArray(v) ? v : [];
+const LEVELS = ['Started', 'Growing', 'Solid', 'Strong'], GAPS = [2, 2, 7, 21]; // Days until a topic comes back
+
+// ---- Packs ----
+function packProblems(p) {
+  const bad = [], ids = {};
+  if (!p.id || !p.name) bad.push('The pack needs an id and a name');
+  if (!arr(p.items).length) bad.push('The pack has no topics');
+  arr(p.items).forEach(x => { x = obj(x);
+    if (!x.id || !x.name || !x.line || !x.idea) bad.push((x.name || x.id || 'A topic') + ' needs id, name, line and idea');
+    if (ids[x.id]) bad.push('Repeated topic id ' + x.id); ids[x.id] = 1;
+    if (arr(x.questions).length < 3) bad.push((x.name || x.id) + ' needs at least 3 questions');
+    const qs = {}; arr(x.questions).forEach(q => { q = obj(q);
+      if (!q.id || !q.q || q.answer === undefined || !q.hint || !q.why) bad.push(`${x.name}, question ${q.id || '?'} needs id, q, answer, hint and why`);
+      if (qs[q.id]) bad.push(`${x.name} repeats question id ${q.id}`); qs[q.id] = 1;
+      if (q.options && !arr(q.options).includes(q.answer)) bad.push(`${x.name}, question ${q.id}: the answer is not one of the options`); }); });
+  return bad;
+}
+let state, tab = 'today', openId = '', skip = 0, addOpen = false, timer;
+const builtIn = id => BUILT.some(p => p.id === id);
+const packs = () => [...BUILT, ...state.packs];
+const pack = () => packs().find(p => p.id === state.pack) || PACK;
+const items = p => p.items.map(x => ({ ...x, key: p.id + '/' + x.id, subject: p.name }));
+const find = key => packs().flatMap(items).find(x => x.key === key);
+const topic = key => state.topics[key] || null;
+
+// ---- State: only what the student adds is saved ----
+const fresh = () => ({ app: C.id, pack: PACK.id, packs: [], topics: {}, seen: {}, sets: [], why: '', per: 3, moves: {}, last: null, rewards: null, spent: [], goal: null, goals: [], session: null, exam: null });
+function hydrate(raw) {
+  const s = obj(raw), b = fresh();
+  state = { ...b, pack: String(s.pack || b.pack), packs: arr(s.packs).filter(p => p && !builtIn(p.id) && !packProblems(p).length), topics: {}, seen: obj(s.seen), sets: arr(s.sets).filter(x => x && isDay(x.date)).map(x => ({ ...x, muscles: arr(x.muscles) })), why: String(s.why || ''), per: Math.min(7, Math.max(1, +s.per || 3)), moves: obj(s.moves), last: s.last ? obj(s.last) : null, plan: String(s.plan || ''), rewards: Array.isArray(s.rewards) ? s.rewards.filter(x => x && x.name && +x.cost > 0) : null, spent: arr(s.spent).filter(x => x && +x.cost > 0), goals: arr(s.goals).filter(x => x && x.text) };
+  const g = obj(s.goal); if (g.text && isDay(g.start) && isDay(g.end)) state.goal = g;
+  Object.entries(obj(s.topics)).forEach(([k, t]) => { t = obj(t); if (isDay(t.due) && isDay(t.last)) state.topics[k] = { level: Math.min(3, Math.max(0, +t.level || 0)), due: t.due, last: t.last }; });
+  if (!packs().some(p => p.id === state.pack)) state.pack = PACK.id;
+  const x = s.session && find(s.session.key); if (x && arr(s.session.qs).every(id => x.questions.some(q => q.id === id))) state.session = s.session;
+  if (state.session && state.session.step === 'reward') state.session.step = 'pull'; // From an older version
+  const e = s.exam; if (e && arr(e.qs).length && e.qs.every(quiz)) state.exam = e;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { } }
+function toast(msg, undo) {
+  const el = $('toast'); clearTimeout(timer); el.textContent = msg; el.hidden = false;
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); el.hidden = true; }; el.append(b); }
+  timer = setTimeout(() => el.hidden = true, undo ? 7000 : 3000);
+}
+function change(msg, fn) { const before = JSON.stringify(state); fn(); save(); draw(); toast(msg, () => { hydrate(JSON.parse(before)); save(); draw(); }); }
+
+const quiz = z => { const x = z && find(z.k); return x && x.questions.find(q => q.id === z.id); };
+
+// ---- Suggest: topics due for review, then new ones in order, then whatever comes back soonest ----
+const due = x => { const t = topic(x.key); return t && t.due <= today(); };
+const solid = x => { const t = topic(x.key); return !!t && t.level >= 2; };
+const ranked = () => { // Reviews, then the key topics until they are solid, then the rest
+  const all = items(pack()), ago = x => state.sets.findIndex(s => s.name === x.name && s.subject === x.subject), late = l => l.filter(x => topic(x.key)).sort((a, b) => topic(a.key).due.localeCompare(topic(b.key).due) || ago(b) - ago(a)), fresh = l => l.filter(x => !topic(x.key)), wait = all.filter(x => !due(x)), key = wait.filter(x => x.first && !solid(x)), rest = wait.filter(x => !key.includes(x));
+  return [...all.filter(due), ...fresh(key), ...late(key), ...fresh(rest), ...late(rest)]; };
+const areas = () => { const g = new Map(); items(pack()).forEach(x => { const k = x.first ? 'Master these first' : x.group || ''; g.set(k, [...(g.get(k) || []), x]); }); return [...g]; };
+const week = () => state.sets.filter(s => s.date >= monday() && s.date <= today()).length;
+const pts = s => s.points ?? s.n * C.points.question; // Sets from before points existed count too
+const balance = () => state.sets.reduce((a, s) => a + pts(s) + (s.bonus || 0), 0) - state.spent.reduce((a, s) => a + s.cost, 0);
+const rewards = () => state.rewards || C.rewards;
+const points = n => n + (n === 1 ? ' point' : ' points');
+function addSet(set) { // Reaching the weekly goal pays a bonus, once a week
+  const paid = state.sets.some(s => s.bonus && s.date >= monday()); state.sets.unshift(set);
+  if (!paid && week() >= state.per) set.bonus = C.points.week;
+  return `${points(set.points)} earned${set.bonus ? `, plus ${set.bonus} for reaching your week` : ''}.`;
+}
+const EFFORT = ['', 'Easier', 'Medium', 'Harder'];
+const status = x => { const t = topic(x.key); return !t ? 'New' : due(x) ? 'Ready to review' : LEVELS[t.level]; };
+const cols = o => o.every(t => t.length < 19) ? 'opts two' : 'opts';
+const btn = (act, label, cls = '', id = '', more = '') => `<button class="btn ${cls}" data-do="${act}" data-id="${esc(id)}" ${more}>${esc(label)}</button>`;
+
+function barbell(done, per) { // One pair of plates for each set this week
+  let s = ''; const gap = 26;
+  for (let i = 0; i < per; i++) { const h = 104 - i * 9, on = i < done, a = on ? 'fill="#D4F04A"' : 'fill="none" stroke="#9CC3E4" stroke-width="2" stroke-dasharray="5 5"';
+    [138 - i * gap - 20, 382 + i * gap - 18 + 20].forEach(x => s += `<rect x="${x}" y="${65 - h / 2}" width="20" height="${h}" rx="6" ${a}/>`); }
+  return `<svg viewBox="-70 0 660 130" role="img" aria-label="${done} of ${per} sets this week"><rect x="-60" y="60" width="640" height="10" rx="5" fill="#D5E6F5"/><rect x="142" y="50" width="12" height="30" rx="3" fill="#fff"/><rect x="368" y="50" width="12" height="30" rx="3" fill="#fff"/>${s}</svg>`;
+}
+function drawCard() {
+  $('card').hidden = tab !== 'today' || !!state.session || !!state.exam; if ($('card').hidden) return $('card').replaceChildren();
+  const keys = items(pack()).filter(y => y.first), list = ranked(), x = list[skip % list.length], n = week(), t = topic(x.key), elsewhere = state.sets.length && !state.sets.some(s => s.subject === pack().name);
+  $('card').innerHTML = `<div class="wrap stack">${packs().length > 1 ? `<div class="row" role="group" aria-label="Subject">${packs().map(p => btn('pack', p.name, p.id === pack().id ? 'on' : '', p.id, `aria-pressed="${p.id === pack().id}"`)).join('')}</div>` : ''}${barbell(n, state.per)}<div class="row between" style="flex-wrap:nowrap"><strong>${n >= state.per ? 'That’s your week done. Anything more is a bonus.' : `${n} of ${state.per} sets this week`}</strong> ${btn('points', points(balance()), 'quiet', '', 'style="flex:none"')}</div>
+  <h2>${elsewhere ? `New subject, same good habits. Start with ${esc(x.name)}?` : t && due(x) ? `Still got ${esc(x.name)}?` : `How about ${esc(x.name)}?`}</h2><p>${esc(x.line)}<br><small>${x.first ? 'Key topic' : (EFFORT[x.effort] || 'Medium') + ' topic'}${keys.length ? `. ${keys.filter(solid).length} of ${keys.length} key topics solid` : ''}</small></p>
+  <div class="row">${btn('begin', 'Let’s do it', 'go', x.key)}${btn('skip', 'Show me another', 'quiet')}</div></div>`;
+}
+
+// ---- One set, one question at a time ----
+const norm = s => String(s).toLowerCase().replace(/[−–—]/g, '-').replace(/²/g, '^2').replace(/³/g, '^3').replace(/\s+/g, '').replace(/^[a-z]=/, '').replace(/^\$/, '').replace(/\.$/, '');
+const num = s => { const m = /^(-?\d*\.?\d+)(?:\/(-?\d*\.?\d+))?$/.exec(s); return m ? +m[1] / (m[2] ? +m[2] : 1) : NaN; };
+const right = (q, v) => [q.answer, ...arr(q.accept)].some(a => { const x = norm(a), y = norm(v); return x === y || Math.abs(num(x) - num(y)) < 1e-9; });
+const sizeOf = s => C.sizes.find(z => z.id === s.size) || C.sizes[0];
+const pullOf = s => C.pulls.find(p => p.id === s.pull) || C.pulls[C.pulls.length - 1];
+const head = t => `<h2 tabindex="-1" id="head">${esc(t)}</h2>`;
+const rule = x => x.rule ? `<div><h3>Worth remembering</h3><p>${esc(x.rule)}</p></div>` : '';
+const foot = `<div class="row">${btn('back', 'Back', 'quiet')}</div>`;
+
+const steps = {
+  size(s, x) { const l = state.last; return `<small>${esc(x.name)}</small>${head('How much today?')}<div class="opts two">${C.sizes.map(z => `<button class="btn" data-do="size" data-id="${z.id}">${esc(z.name)}<small>${Math.min(z.n, x.questions.length)} questions</small></button>`).join('')}</div>
+    ${l ? `<div class="row">${btn('same', 'Same plan as last time', 'quiet')}</div>` : ''}<div class="row">${btn('quit', 'Not now', 'quiet')}</div>`; },
+  pull(s) { const p = s.pull && pullOf(s); return `${head('What might pull you away?')}<p>Everyone gets pulled. Picking your move first makes it easier to stay with it.</p><div class="opts two">${C.pulls.map(q => `<button class="btn ${s.pull === q.id ? 'on' : ''}" data-do="pull" data-id="${q.id}" aria-pressed="${s.pull === q.id}">${esc(q.name)}</button>`).join('')}</div>
+    ${p && p.moves.length ? `<h3 id="moves" tabindex="-1">What’s your move?</h3><div class="opts">${p.moves.map(m => `<button class="btn" data-do="move" data-id="${esc(m)}">${esc(m)}${state.moves[p.id] === m ? '<small>Worked last time</small>' : ''}</button>`).join('')}</div>` : ''}${foot}`; },
+  idea(s, x) { return `${x.wonder ? `<p class="say">${esc(x.wonder)}</p>` : ''}${head(x.name)}<p>${esc(x.idea)}</p>${rule(x)}${x.example ? `<div class="panel stack"><h3>${esc(x.example.q)}</h3><ol>${arr(x.example.steps).map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}<div class="row">${btn('ask', 'I’m ready', 'main')}</div>`; },
+  ask(s, x) {
+    const q = x.questions.find(y => y.id === s.qs[s.i]), over = s.res === 'yes' || s.res === 'no';
+    const say = s.res === 'yes' ? `<div class="say" role="status"><strong>${s.tries ? 'You stuck with it. Yes!' : 'Yes!'}</strong><br>${esc(q.why)}</div>` : s.res === 'no' ? `<div class="panel" role="status"><strong>It’s ${esc(q.answer)}</strong><br>${esc(q.why)}<br><small>This one will come back first next time.</small></div>` : s.hint ? `<div class="panel" role="status"><strong>${s.tries ? 'Not yet. Here’s a hint.' : 'Here’s a hint.'}</strong><br>${esc(q.hint)}</div>` : '';
+    const field = over ? '' : q.options ? `<div class="${cols(q.options)}">${q.options.map(o => btn('answer', o, '', o, o === s.miss ? 'disabled' : '')).join('')}</div>` : `<form data-form="answer" class="stack"><input id="answer" aria-label="Your answer" placeholder="Your answer" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.typed || '')}" required><div class="row"><button class="btn main">Check</button></div></form>`;
+    return `<div class="row between"><small>Question ${s.i + 1} of ${s.qs.length}</small>${s.move ? `<small>Your move: ${esc(s.move)}</small>` : ''}</div><div class="track"><i style="width:${(s.i + (over ? 1 : 0)) / s.qs.length * 100}%"></i></div><p class="q" tabindex="-1" id="head">${esc(q.q)}</p>${field}${say}
+    <div class="row">${over ? btn('next', s.i + 1 < s.qs.length ? 'Next' : 'Finish the set', 'main') : (s.hint ? '' : btn('hint', 'Give me a hint', 'quiet')) + btn('peek', s.peek ? 'Hide this' : 'Help me think', 'quiet') + btn('stop', 'Stop here', 'quiet')}</div>${s.peek && !over ? `<div class="panel stack"><h3>Four questions for any problem</h3><ol>${(packs().find(p => p.id === s.key.split('/')[0]).think || C.think).map(t => `<li>${esc(t)}</li>`).join('')}</ol>${rule(x)}</div>` : ''}`;
+  },
+  end(s, x) {
+    const n = s.log.length, first = s.log.filter(l => l.first).length, p = pullOf(s);
+    return `${head('Set done')}<p>${first} of ${n} right on the first go. ${first === n ? 'Try a harder topic if you want a stretch.' : 'The misses will come back first next time.'}</p>
+    ${x.try ? `<div class="say"><strong>Try it today</strong><br>${esc(x.try)}</div>` : ''}
+    ${s.move ? `<div class="stack"><h3>Did your move work?</h3><p><small>${esc(p.name)}: ${esc(s.move)}</small></p><div class="row">${btn('steer', 'Yes, I stayed with it', s.steer === 'yes' ? 'on' : '', 'yes')}${btn('steer', 'Not this time', s.steer === 'no' ? 'on' : '', 'no')}</div>${s.steer === 'no' ? '<p>Good to know. Try a different move next time.</p>' : ''}</div>` : ''}
+    <div><label for="note">${esc(s.prompt)}</label><textarea id="note" rows="2" placeholder="Just for you. Skip it if you like.">${esc(s.note)}</textarea></div><div class="row">${btn('finish', `Collect ${points(n * C.points.question)}`, 'go')}</div>`;
+  }
+};
+
+// ---- Invite a friend: the student sees and edits the message, then sends it themselves ----
+let editing = false;
+const rewardPanel = () => { const have = balance(); return `<h2 id="points" tabindex="-1">${points(have)}</h2><p>Effort pays twice. You get points to enjoy now, and you get better at school and at learning anything.</p>
+  <div class="panel stack"><div class="row between"><h3>Use them on</h3>${btn('editrewards', editing ? 'Done' : 'Change', 'quiet')}</div>${rewards().map(x => `<div class="row between" style="flex-wrap:nowrap"><span>${esc(x.name)}<br><small>${points(x.cost)}${x.cost > have ? `, ${x.cost - have} to go` : ''}</small></span>${editing ? btn('droprew', 'Remove', '', x.id, `aria-label="Remove ${esc(x.name)}"`) : x.cost > have ? '' : btn('spend', 'Use', '', x.id, `aria-label="Use points on ${esc(x.name)}"`)}</div>`).join('') || '<p>No rewards yet. Add one you’d really enjoy.</p>'}
+  ${editing ? `<form data-form="newreward" class="stack"><div><label for="rname">Add your own</label><input id="rname" maxlength="60" placeholder="Something you’d enjoy" required></div><div><label for="rcost">Points</label><input id="rcost" type="number" inputmode="numeric" min="1" max="999" value="30" required></div><div class="row"><button class="btn main">Add</button></div></form><small>Agree on screen time with whoever sets the rules at home.</small>` : ''}</div>
+  <small>${C.points.question} points for every question you work through, right or wrong. ${C.points.week} more when you reach your week. One point is about a minute of fun.</small>`; };
+
+// ---- A four-week goal: set it, work on it, look back, set the next one ----
+let goalEdit = false, draft = {};
+const goalSets = g => state.sets.filter(x => x.date >= g.start && x.date <= (g.closed || today())).length;
+const setsWord = n => n + (n === 1 ? ' set' : ' sets');
+function goalPanel() {
+  const g = state.goal, last = state.goals[0];
+  if (!g || goalEdit) return `<form data-form="goal" class="panel stack"><h3>${g ? 'Change your goal' : last ? 'What’s your next goal?' : 'Set a goal for four weeks'}</h3>${!g && last && last.keep ? `<p>Last time you said: “${esc(last.keep)}”</p>` : ''}
+    <div><label for="gtext">What do you want to be able to do?</label><input id="gtext" maxlength="120" placeholder="Like: feel ready for my algebra test" value="${esc(draft.gtext ?? (g ? g.text : ''))}" required></div>
+    <div><label for="gwhy">Why does it matter to you, even if nobody else ever saw?</label><input id="gwhy" maxlength="140" placeholder="One line is plenty" value="${esc(draft.gwhy ?? state.why)}"></div><div class="row"><button class="btn main">${g ? 'Save' : 'Set my goal'}</button>${g ? btn('goaledit', 'Cancel', 'quiet') : ''}</div></form>`;
+  const n = goalSets(g), over = g.end <= today();
+  if (g.review || over) return `<div class="panel stack"><h3 id="look" tabindex="-1">Look back at your goal</h3><p>${esc(g.text)}</p><p>You did ${setsWord(n)} towards it.</p>
+    <h3>How did it go?</h3><div class="row">${[['yes', 'I got there'], ['part', 'Part of the way'], ['no', 'Not yet']].map(([k, l]) => btn('goalset', l, g.result === k ? 'on' : '', 'result|' + k, `aria-pressed="${g.result === k}"`)).join('')}</div>
+    ${g.result ? `<h3>${g.result === 'yes' ? 'What helped most?' : 'What helped, even a little?'}</h3><div class="row">${C.muscles.map(m => btn('goalset', m.name, g.helped === m.id ? 'on' : '', 'helped|' + m.id, `aria-pressed="${g.helped === m.id}"`)).join('')}</div><div><label for="gkeep">What will you do for your next goal, in any part of life?</label><input id="gkeep" maxlength="140" placeholder="Like: do a little on most days" value="${esc(g.keep || '')}"></div><div class="row">${btn('goaldone', 'Finish and set the next one', 'main')}</div>` : ''}
+    <div class="row">${over ? btn('goalmore', 'Give me one more week', 'quiet') : btn('goalback', 'Not yet, go back', 'quiet')}</div></div>`;
+  const w = Math.min(Math.floor((day(today()) - day(g.start)) / 6048e5) + 1, Math.ceil((day(g.end) - day(g.start)) / 6048e5));
+  return `<div class="panel stack"><div><small>Your goal, week ${w} of ${Math.round((day(g.end) - day(g.start)) / 6048e5)}</small><p class="q">${esc(g.text)}</p>${state.why ? `<p>${esc(state.why)}</p>` : ''}</div><p><strong>${setsWord(n)} so far.</strong> Look back on ${esc(nice(g.end))}.</p><div class="row">${btn('goalreview', 'I’ve reached it')}${btn('goaledit', 'Change', 'quiet')}</div></div>`;
+}
+const RESULT = { yes: 'Got there', part: 'Part of the way', no: 'Not yet' };
+const pastGoals = () => state.goals.length ? `<h3>Goals you’ve worked on</h3>${state.goals.slice(0, 10).map(g => `<div><strong>${esc(g.text)}</strong><p>${esc(RESULT[g.result] || '')}, ${setsWord(g.sets)}.${g.helped ? ` Helped most: ${esc((C.muscles.find(m => m.id === g.helped) || {}).name || '')}.` : ''}${g.keep ? ` Next time: ${esc(g.keep)}` : ''}</p><small>${esc(nice(g.closed))}</small></div>`).join('')}` : '';
+
+// Invites
+let invite = null;
+const wa = () => 'https://wa.me/?text=' + encodeURIComponent(invite);
+function writeInvite() {
+  const n = week(), from = started().length ? started() : ranked().slice(0, 1), qs = from.flatMap(x => x.questions.filter(q => !q.options)), q = qs[Math.floor(Math.random() * qs.length)];
+  return `${n ? `I’ve done ${n} short ${pack().name} ${n === 1 ? 'set' : 'sets'} this week.` : `I’m starting some short ${pack().name} sets.`} Want to do one with me?${q ? ` Try this: ${/[.?)]$/.test(q.q) ? q.q : q.q + '.'} Send me your answer and I’ll send mine.` : ''}${C.link ? ' ' + C.link : ''}`;
+}
+const invitePanel = () => invite === null ? `<div class="row">${btn('invite', 'Do it with a friend')}</div>` : `<div class="panel stack"><div><label for="invite">Your message. Change anything you like.</label><textarea id="invite" rows="5">${esc(invite)}</textarea></div><div class="row"><a class="btn main" id="wa" style="color:#fff;text-decoration:none;display:inline-flex;align-items:center" target="_blank" rel="noopener noreferrer" href="${esc(wa())}">Open WhatsApp</a>${btn('copyinvite', 'Copy it')}${btn('invite', 'Close', 'quiet')}</div><small>You choose who gets it. Your scores and notes aren’t included.</small></div>`;
+
+// ---- Timed test: no hints, any order, and a strategy picked first ----
+const started = () => items(pack()).filter(x => topic(x.key));
+const clock = ms => { const n = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+const testPanel = () => `<div class="panel stack"><div><h3>Practise under time</h3><p>${started().length < 2 ? 'Do a set in two topics and timed tests open here.' : 'Exams need a different skill. Try one on topics you’ve started.'}</p></div>${started().length < 2 ? '' : `<div class="opts two">${C.tests.map(t => `<button class="btn" data-do="test" data-id="${t.id}">${esc(t.name)}<small>${t.n} questions, ${t.mins} minutes</small></button>`).join('')}</div>`}</div>`;
+function testQuestions(n) { // Share the questions across started topics
+  const mix = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), piles = mix(started()).map(x => mix(x.questions).map(q => ({ k: x.key, id: q.id }))), out = [];
+  for (let r = 0; out.length < n && piles.some(p => p[r]); r++) piles.forEach(p => { if (p[r] && out.length < n) out.push(p[r]); });
+  return mix(out);
+}
+function examView() {
+  const e = state.exam, n = e.qs.length, blank = e.qs.filter((z, i) => !e.ans[i]).length;
+  if (e.over) {
+    const old = state.sets.filter(s => s.test && s.size === e.size && s.subject === e.subject)[1];
+    return `${head(`${e.right} of ${n} right`)}<p>${blank ? blank + ' blank. ' : ''}Time used: ${clock(e.used)}. ${e.got ? esc(e.got) : ''}${old ? ` Last time: ${old.right} of ${old.n}.` : ''}</p><p>${blank ? 'Next time, put your best guess in every box before the end.' : e.right < n && e.mins * 6e4 - e.used > 6e4 ? 'You had time left. Next time, use it to check.' : e.right === n ? 'Calm and accurate. That’s the skill.' : 'The topics you missed are ready to review.'}</p>
+    <div class="stack"><h3>Did your strategy help?</h3><p><small>${esc(e.plan)}</small></p><div class="row">${btn('helped', 'Yes', e.helped === 'yes' ? 'on' : '', 'yes')}${btn('helped', 'Try another next time', e.helped === 'no' ? 'on' : '', 'no')}</div></div><div class="row">${btn('closetest', 'Done', 'go')}</div>
+    <h3>Your answers</h3>${e.qs.map((z, i) => { const q = quiz(z), ok = e.ans[i] && right(q, e.ans[i]); return `<div class="panel"><strong>${esc(q.q)}</strong><p>${ok ? 'Right: ' + esc(e.ans[i]) : `${e.ans[i] ? 'You put ' + esc(e.ans[i]) : 'Left blank'}. It’s ${esc(q.answer)}.`}</p>${ok ? '' : `<small>${esc(q.why)}</small>`}</div>`; }).join('')}`;
+  }
+  if (!e.end) return `<small>${n} questions, ${e.mins} minutes, no hints</small>${head('What’s your strategy?')}<p>The clock starts when you choose. You can skip and come back.</p><div class="opts">${C.plans.map(p => `<button class="btn" data-do="plan" data-id="${esc(p)}">${esc(p)}${state.plan === p ? '<small>Helped last time</small>' : ''}</button>`).join('')}</div><div class="row">${btn('quittest', 'Not now', 'quiet')}</div>`;
+  const q = quiz(e.qs[e.i]), v = e.ans[e.i] || '';
+  return `<div class="row between"><strong id="clock" style="font-size:1.5rem;font-variant-numeric:tabular-nums" ${e.hide ? 'hidden' : ''}>${clock(e.end - Date.now())}</strong>${btn('clock', e.hide ? 'Show the clock' : 'Hide the clock', 'quiet')}</div>
+    <div class="nums">${e.qs.map((z, i) => `<button class="btn ${i === e.i ? 'on' : e.ans[i] ? 'has' : ''}" data-do="jump" data-id="${i}" aria-label="Question ${i + 1}${e.ans[i] ? ', answered' : ', blank'}" ${i === e.i ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>
+    <p class="q" tabindex="-1" id="head">${esc(q.q)}</p>${q.options ? `<div class="${cols(q.options)}">${q.options.map(o => btn('mark', o, o === v ? 'on' : '', o, `aria-pressed="${o === v}"`)).join('')}</div>` : `<form data-form="test"><input id="testanswer" aria-label="Your answer" placeholder="Your answer" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(v)}"></form>`}
+    <div class="row">${e.i + 1 < n ? btn('ahead', 'Next', 'main') : ''}${btn('hand', e.sure && blank ? `${blank} blank. Hand in anyway?` : 'Hand it in', e.i + 1 < n ? 'quiet' : 'main')}</div>`;
+}
+function endTest(late) {
+  const e = state.exam, at = Math.min(Date.now(), e.end), date = iso(new Date(at));
+  if (!e.ans.some(Boolean)) { state.exam = null; save(); draw(); return toast('No answers, so this one doesn’t count. Try again any time.'); }
+  e.over = true; e.used = e.mins * 6e4 - (e.end - at); e.right = 0;
+  e.qs.forEach((z, i) => { const ok = !!e.ans[i] && right(quiz(z), e.ans[i]); if (ok) e.right++; state.seen[z.k + '#' + z.id] = { ok, at }; const t = topic(z.k); if (!ok && t && t.due > date) t.due = date; }); // Missed topics are ready to review
+  e.got = addSet({ date, name: 'Timed test', subject: e.subject, size: e.size, n: e.qs.length, right: e.right, test: true, points: e.ans.filter(Boolean).length * C.points.question, muscles: ['start', 'pace'], note: '' });
+  save(); if (late) tab = 'today'; draw('head'); toast(late ? 'Time’s up. Well done for finishing.' : 'Handed in.');
+}
+let warned = 0;
+setInterval(() => { const e = state.exam; if (!e || !e.end || e.over) return; const left = e.end - Date.now(); if (left <= 0) return endTest(true); if ($('clock')) $('clock').textContent = clock(left); if (left < 6e4 && warned !== e.end) { warned = e.end; toast('One minute left.'); } }, 500);
+
+function finishSet() {
+  const s = state.session, x = find(s.key), n = s.log.length, share = s.log.filter(l => l.first).length / n, old = topic(s.key), date = s.date;
+  const good = share >= .75, ready = !old || old.due <= date; let level = old ? old.level : 0;
+  if (good && ready) level = Math.min(3, level + 1); else if (share < .5 && ready) level = Math.max(0, level - 1);
+  const d = day(date); d.setDate(d.getDate() + (good ? GAPS[level] : 1)); // A shaky topic comes back tomorrow
+  state.topics[s.key] = { level, last: date, due: good && !ready ? old.due : iso(d) };
+  const muscles = ['start', ...(s.log.some(l => l.retried) ? ['stick'] : []), ...(s.steer === 'yes' ? ['steer'] : [])];
+  if (s.steer === 'yes') state.moves[s.pull] = s.move; else if (s.steer === 'no' && state.moves[s.pull] === s.move) delete state.moves[s.pull];
+  const got = addSet({ date, name: x.name, subject: x.subject, n, points: n * C.points.question, muscles, note: s.note.trim() });
+  state.last = { size: s.size, pull: s.pull, move: s.move }; state.session = null; skip = 0;
+  return got;
+}
+
+// ---- Tabs ----
+function syllabus() { // Closed until someone wants it
+  const p = pack(), y = obj(p.syllabus), link = /^https:\/\//.test(y.url || ''); if (!y.name) return '';
+  return `<details><summary>How this matches ${esc(y.name)}</summary><div class="stack" style="padding-top:8px"><p>${esc(y.note)}</p>${link ? `<p><a href="${esc(y.url)}" target="_blank" rel="noopener noreferrer">See the official syllabus</a></p>` : ''}<ul class="stack" style="list-style:none;padding:0;gap:10px">${arr(y.outcomes).map(o => { const x = p.items.find(i => i.id === o.topic); return `<li><strong>${esc(o.what)}</strong><br>${x ? 'Topic: ' + esc(x.name) : 'Not here yet'}${o.missing ? `<br>Not practised yet: ${esc(o.missing)}` : ''}<br><small>${esc(o.code)}</small></li>`; }).join('')}</ul></div></details>`;
+}
+const views = {
+  today() { const s = state.session; if (state.exam) return examView(); if (s) return steps[s.step](s, find(s.key));
+    return goalPanel() + testPanel() + invitePanel(); },
+  topics() {
+    return `<h2>Pick any topic</h2>
+    ${packs().length > 1 ? `<div class="row">${packs().map(p => btn('pack', p.name, p.id === pack().id ? 'on' : '', p.id)).join('')}</div>` : ''}
+    ${areas().map(([g, list]) => `${g ? `<div class="row between" style="margin-top:10px"><h3>${esc(g)}</h3><small>${list.filter(solid).length} of ${list.length} solid</small></div>` : ''}${list.map(x => { const o = openId === x.key, t = topic(x.key); return `<div class="panel stack"><button class="topic" data-do="open" data-id="${esc(x.key)}" aria-expanded="${o}"><span><h3>${esc(x.name)}</h3><span>${esc(x.line)}</span></span><span class="pill">${status(x)}</span></button>${o ? `<p>${esc(x.idea)}</p>${rule(x)}<small>${EFFORT[x.effort] || 'Medium'} topic${t ? '. ' + (due(x) ? 'Ready to review now' : 'Comes back ' + nice(t.due)) : ''}${x.code ? `<br>${esc(x.code)}` : ''}</small><div class="row">${btn('begin', 'Start a set', 'main', x.key)}</div>` : ''}</div>`; }).join('')}`).join('')}
+    ${syllabus()}
+    ${!builtIn(state.pack) ? `<div class="row">${btn('drop', `Remove ${pack().name}`, 'quiet')}</div>` : ''}`;
+  },
+  me() {
+    const count = id => state.sets.filter(s => s.muscles.includes(id)), notes = state.sets.filter(s => s.note);
+    return `${rewardPanel()}<h2>Habits you’re building</h2><p>You practise these here, then use them in any subject.</p>${C.muscles.map(m => { const c = count(m.id), subs = [...new Set(c.map(s => s.subject))]; return `<div class="panel stack" style="gap:4px"><div class="row between"><h3>${esc(m.name)}</h3><strong>${c.length} ${c.length === 1 ? 'time' : 'times'}</strong></div><p>${esc(m.how)}</p><p><strong>Use it elsewhere:</strong> ${esc(m.any)}</p>${subs.length > 1 ? `<small>Practised in ${esc(subs.join(', '))}</small>` : ''}</div>`; }).join('')}
+    <div><h3 style="margin-bottom:8px">Sets a week. Your call.</h3><div class="row">${[1, 2, 3, 4, 5].map(n => btn('per', n, state.per === n ? 'on' : '', n)).join('')}</div></div>
+    <div><label for="why">Why this matters to you, even if nobody else ever saw</label><input id="why" maxlength="140" value="${esc(state.why)}"></div>
+    ${pastGoals()}
+    ${notes.length ? `<h3>What you noticed</h3>${notes.slice(0, 30).map(s => `<div><small>${esc(nice(s.date))}, ${esc(s.name)}</small><p>${esc(s.note)}</p></div>`).join('')}` : ''}
+    <div class="panel stack"><p>Everything stays on this device. To keep a copy, paste a backup somewhere safe.</p><div class="row">${btn('backup', 'Copy a backup')}</div><textarea id="dump" rows="3" aria-label="Backup text" readonly hidden></textarea></div>
+    <div class="row">${btn('add', 'Add a subject or restore a backup', 'quiet')}</div>${addOpen ? `<div class="panel stack"><div><label for="file">Choose a subject pack (.json)</label><input id="file" type="file" accept=".json,application/json"></div><form data-form="paste" class="stack"><div><label for="paste">Or paste a pack or a backup</label><textarea id="paste" rows="3" required></textarea></div><div class="row"><button class="btn main">Add</button></div></form></div>` : ''}`;
+  }
+};
+function draw(focus) {
+  $('nav').innerHTML = [['today', state.exam ? 'Your test' : state.session ? 'Your set' : 'Today'], ['topics', 'Topics'], ['me', 'Me']].map(([k, l]) => `<button data-do="tab" data-id="${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
+  drawCard(); $('view').innerHTML = views[tab]();
+  if (focus) { const el = $(focus) || $('head'); if (el) el.focus({ preventScroll: focus === 'head' }); if (focus === 'head') scrollTo(0, 0); }
+}
+const step = (name, focus = 'head') => { state.session.step = name; save(); draw(focus); };
+const clear = s => Object.assign(s, { tries: 0, res: '', hint: false, miss: '', typed: '', peek: false });
+function start() { step(topic(state.session.key) ? 'ask' : 'idea'); } // Seen it before? Try to remember it first
+function pickQuestions(x, n) { // Missed ones, then unseen, then the oldest
+  const rank = q => { const r = state.seen[x.key + '#' + q.id]; return !r ? 1 : r.ok ? 2 + r.at / 1e14 : 0; };
+  return [...x.questions].sort((a, b) => rank(a) - rank(b)).slice(0, n).map(q => q.id);
+}
+function answer(v) {
+  const s = state.session, x = find(s.key), q = x.questions.find(y => y.id === s.qs[s.i]); if (s.res) return;
+  const ok = right(q, v), first = ok && !s.tries && !s.hint;
+  if (!ok && !s.tries) { s.tries = 1; s.hint = true; s.miss = v; s.typed = ''; save(); return draw(q.options ? 'head' : 'answer'); }
+  s.res = ok ? 'yes' : 'no'; s.date = today(); s.log.push({ id: q.id, first, retried: s.tries > 0 }); state.seen[x.key + '#' + q.id] = { ok: first, at: Date.now() };
+  save(); draw(); const b = document.querySelector('[data-do=next]'); if (b) b.focus();
+}
+
+// ---- Every button in one place ----
+const act = {
+  tab(t) { tab = t; draw(); scrollTo(0, 0); },
+  skip() { skip++; drawCard(); document.querySelector('[data-do=skip]').focus(); },
+  begin(k) { tab = 'today'; if (state.exam) { draw('head'); return toast('Finish your test first.'); } if (state.session && state.session.log.length) { draw('head'); return toast('Finish this set first, or stop here.'); } state.session = clear({ key: k, step: 'size', size: '', pull: '', move: '', qs: [], i: 0, log: [], note: '', steer: '', prompt: C.reflect[state.sets.length % C.reflect.length] }); step('size'); },
+  quit() { state.session = null; save(); draw(); },
+  size(id) { const s = state.session, x = find(s.key); s.size = id; s.qs = pickQuestions(x, sizeOf(s).n); step('pull'); },
+  same() { const s = state.session, l = state.last; Object.assign(s, { size: l.size, pull: l.pull, move: l.move }); s.qs = pickQuestions(find(s.key), sizeOf(s).n); start(); },
+  pull(id) { const s = state.session; s.pull = id; s.move = ''; if (!pullOf(s).moves.length) return start(); step('pull', 'moves'); },
+  move(m) { state.session.move = m; start(); },
+  back() { step('size'); },
+  ask() { step('ask'); },
+  answer, hint() { state.session.hint = true; step('ask', 'answer'); }, peek() { const s = state.session; s.peek = !s.peek; save(); draw(); },
+  next() { const s = state.session; if (s.i + 1 >= s.qs.length) return step('end'); s.i++; clear(s); step('ask', 'answer'); if (!$('answer')) $('head').focus(); scrollTo(0, 0); },
+  stop() { const s = state.session; if (s.log.length) return step('end'); change('Stopped. Come back any time.', () => { state.session = null; }); },
+  test(id) { const t = C.tests.find(y => y.id === id); state.exam = { size: id, mins: t.mins, subject: pack().name, plan: '', qs: testQuestions(t.n), ans: [], i: 0, end: 0 }; save(); draw('head'); },
+  invite() { invite = invite === null ? writeInvite() : null; draw(); if ($('invite')) $('invite').focus({ preventScroll: true }); },
+  copyinvite() { const fail = () => { $('invite').focus(); $('invite').select(); toast('Copy the selected text.'); }; try { navigator.clipboard.writeText(invite).then(() => toast('Copied. Paste it in any chat.'), fail); } catch { fail(); } },
+  goaledit() { goalEdit = !goalEdit; draft = {}; draw(); if (goalEdit) $('gtext').focus(); },
+  goalreview() { state.goal.review = true; save(); draw('look'); }, goalback() { state.goal.review = false; save(); draw(); },
+  goalset(v) { const [k, x] = v.split('|'); state.goal[k] = x; save(); draw(); },
+  goalmore() { state.goal.end = plus(7); state.goal.review = false; save(); draw(); toast('One more week. Keep going.'); },
+  goaldone() { change('Goal saved. It’s on the Me page.', () => { const g = state.goal; state.goals.unshift({ text: g.text, start: g.start, closed: today(), result: g.result, helped: g.helped || '', keep: (g.keep || '').trim(), sets: goalSets(g) }); state.goal = null; draft = {}; }); },
+  points() { tab = 'me'; draw('points'); scrollTo(0, 0); },
+  spend(id) { const x = rewards().find(y => y.id === id); if (!x || x.cost > balance()) return; change('Enjoy it. You earned it.', () => { state.spent.unshift({ date: today(), name: x.name, cost: x.cost }); }); },
+  editrewards() { editing = !editing; draw(); },
+  droprew(id) { change('Removed.', () => { state.rewards = rewards().filter(y => y.id !== id); }); },
+  quittest() { state.exam = null; save(); draw(); },
+  plan(p) { const e = state.exam; e.plan = p; e.end = Date.now() + e.mins * 6e4; save(); draw('head'); if ($('testanswer')) $('testanswer').focus(); },
+  jump(i) { const e = state.exam; e.i = +i; e.sure = false; save(); draw('head'); if ($('testanswer')) $('testanswer').focus(); }, ahead() { act.jump(state.exam.i + 1); },
+  mark(o) { const e = state.exam; e.ans[e.i] = e.ans[e.i] === o ? '' : o; e.sure = false; save(); draw(); },
+  clock() { const e = state.exam; e.hide = !e.hide; save(); draw(); },
+  hand() { const e = state.exam; if (!e.sure && e.qs.some((z, i) => !e.ans[i])) { e.sure = true; save(); draw(); return document.querySelector('[data-do=hand]').focus(); } endTest(); },
+  helped(v) { state.exam.helped = v; if (v === 'yes') state.plan = state.exam.plan; else if (state.plan === state.exam.plan) state.plan = ''; save(); draw(); },
+  closetest() { state.exam = null; skip = 0; save(); draw(); scrollTo(0, 0); },
+  steer(v) { state.session.steer = v; save(); draw(); },
+  finish() { const got = finishSet(); save(); draw(); scrollTo(0, 0); toast(got); },
+  open(k) { openId = openId === k ? '' : k; draw(); }, add() { addOpen = !addOpen; draw(); },
+  pack(id) { state.pack = id; skip = 0; save(); draw(); },
+  drop() { const p = pack(); change(p.name + ' removed. Your progress is kept.', () => { if (state.session && state.session.key.startsWith(p.id + '/')) state.session = null; if (state.exam && state.exam.qs.some(z => z.k.startsWith(p.id + '/'))) state.exam = null; state.packs = state.packs.filter(y => y.id !== p.id); state.pack = PACK.id; skip = 0; }); },
+  per(n) { state.per = +n; save(); draw(); },
+  backup() { const txt = JSON.stringify(state), show = () => { const d = $('dump'); d.hidden = false; d.value = txt; d.focus(); d.select(); toast('Copy the selected text.'); }; try { navigator.clipboard.writeText(txt).then(() => toast('Backup copied.'), show); } catch { show(); } }
+};
+function bring(txt) {
+  let d; try { d = JSON.parse(txt); } catch { return toast('That isn’t valid JSON.'); }
+  d = obj(d); if (d.app) return d.app === C.id ? change('Backup restored.', () => { hydrate(d); addOpen = false; }) : toast('That backup is from another app.');
+  if (builtIn(d.id)) return toast('That subject is already built in.');
+  const bad = packProblems(d); if (bad.length) return toast(bad[0]);
+  change(d.name + ' added.', () => { const s = state.session; if (s && s.key.startsWith(d.id + '/')) state.session = null; if (state.exam && state.exam.qs.some(z => z.k.startsWith(d.id + '/'))) state.exam = null; state.packs = [...state.packs.filter(p => p.id !== d.id), d]; state.pack = d.id; skip = 0; addOpen = false; tab = 'topics'; });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) act[b.dataset.do](b.dataset.id); });
+document.addEventListener('input', e => { const v = e.target.value, s = state.session; if (e.target.id === 'gtext' || e.target.id === 'gwhy') { draft[e.target.id] = v; return; } if (e.target.id === 'gkeep') { state.goal.keep = v; save(); return; } if (e.target.id === 'invite') { invite = v; $('wa').href = wa(); return; } if (e.target.id === 'note') s.note = v; else if (e.target.id === 'answer') s.typed = v; else if (e.target.id === 'testanswer') { const x = state.exam; x.ans[x.i] = v.trim(); x.sure = false; } else if (e.target.id === 'why') state.why = v.trim(); else return; save(); });
+document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) e.target.files[0].text().then(bring); });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.form === 'test') return state.exam.i + 1 < state.exam.qs.length ? act.ahead() : act.hand(); const v = e.target.querySelector('input,textarea').value.trim(), k = e.target.dataset.form; if (!v) return;
+  if (k === 'answer') answer(v); if (k === 'newreward') { const cost = Math.round(+$('rcost').value); if (cost > 0) change('Added.', () => { state.rewards = [...rewards(), { id: 'o' + Date.now(), name: v, cost }]; }); } if (k === 'goal') { const g = state.goal; state.why = $('gwhy').value.trim(); if (g) g.text = v; else state.goal = { text: v, start: today(), end: plus(28) }; goalEdit = false; draft = {}; save(); draw(); } if (k === 'paste') bring(v); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.session && !state.exam && !document.activeElement.matches('input,textarea')) draw(); });
+
+// ---- Start. Open with #check at the end of the address to test the built-in pack ----
+$('name').textContent = C.name; $('tagline').textContent = C.tagline;
+let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { }
+const hot = window.claude && window.claude.hot;
+hydrate(raw || (hot && hot.data && hot.data.app ? hot.data : null)); draw();
+if (hot && hot.snapshot) hot.snapshot(() => state);
+if (location.hash === '#check') { const bad = BUILT.flatMap(packProblems); toast(bad.length ? bad.length + ' to fix: ' + bad[0] : 'All checks passed.'); }
+})();
+</script>
+</body>
+</html>
