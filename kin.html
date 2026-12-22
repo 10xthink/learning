@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kin family app</title>
+<meta name="claude:search" content="A small app for running a calmer home. You say how much energy you have, and it suggests one real action for the house, chores, children, partner, time, leadership, traditions or your own energy, with words to use. An illustrated house at dusk lights a room for each area you look after that week. Also a chore agreement tool, a family values goal and short guides to major cultural traditions. Similar to a habit tracker, mental load planner or parenting coach.">
+<style>
+/* Colours come from here only. main carries white text, accent carries dark text. */
+:root{color-scheme:light dark;--main:#5A2350;--accent:#FFD84D;--dark:#2B1027;--sky:light-dark(#F7B5A3,#3A1A3C);--onsky:light-dark(#2B1027,#FCEBF3);--page:light-dark(#FFFFFF,#1B0D1A);--panel:light-dark(#F8EFF5,#2D182B);--field:light-dark(#FFFFFF,#1B0D1A);--ink:light-dark(#2B1027,#F8EAF3);--soft:light-dark(#70506A,#CDAEC6);--line:light-dark(#DCC5D6,#5E3F5A);--brand:light-dark(#5A2350,#F3B3DF)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:88px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}h2:focus{outline:0}
+h1,h2,h3,p,ul,ol{margin:0}ul,ol{padding-left:22px}h2{font-size:clamp(1.6rem,5vw,2.1rem);line-height:1.12;letter-spacing:-.02em;text-wrap:balance}h3{font-size:1.12rem;line-height:1.3}small{color:var(--soft);font-size:.9rem}
+.wrap{max-width:680px;margin:auto;padding-inline:18px}.stack{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.between{justify-content:space-between}
+main{padding-block:24px}label{font-weight:700;display:block;margin-bottom:6px}
+input,textarea{width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--field)}
+.btn{border:2px solid var(--line);background:var(--field);color:var(--ink);border-radius:14px;min-height:48px;padding:8px 18px;font-weight:700;text-align:center}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--dark)}.btn.main,.btn.on{background:var(--main);border-color:var(--main);color:#fff}.btn.quiet{border-color:transparent;background:none;text-decoration:underline;padding-inline:8px}
+.opts{display:grid;gap:10px}.opts .btn{text-align:left;min-height:56px}.opts small{display:block;font-weight:500}.opts .on small{color:#F6E3F0}
+.panel{background:var(--panel);border-radius:18px;padding:18px}
+.say{background:var(--accent);color:var(--dark);border-radius:16px;padding:14px 16px}.say small{color:var(--dark)}
+.big{font-size:1.3rem;font-weight:700;line-height:1.35}
+.open{width:100%;text-align:left;border:0;background:none;padding:0;display:flex;justify-content:space-between;gap:12px;min-height:48px}.pill{flex:none;font-size:.88rem;font-weight:700;color:var(--brand)}
+summary{cursor:pointer;font-weight:700;min-height:48px;padding-block:11px}
+nav{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}nav button{border:0;background:none;min-height:50px;border-radius:12px;font-weight:700;color:var(--soft)}nav [aria-current]{background:var(--main);color:#fff}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:9;background:var(--dark);color:#fff;border:1px solid #8C6785;border-radius:12px;padding:10px 16px;font-weight:700;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}#toast button{border:0;border-radius:8px;min-height:44px;padding:0 14px;font-weight:800;color:var(--dark);background:#fff}
+/* The house */
+#sky{background:var(--sky);color:var(--onsky)}#sky header{display:flex;align-items:baseline;gap:10px;padding-block:14px 4px}h1{font-size:1.5rem;font-weight:900}#sky header small{color:var(--onsky)}
+#house{max-width:600px;margin:auto}#house>svg{display:block;width:100%;height:auto}
+#rooms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:#40193A;padding:8px 8px 0;margin-inline:5.5%}
+.room{border:0;border-radius:6px 6px 0 0;padding:6px 2px 5px;background:#75466B;color:#FBE9F5;font-size:.84rem;font-weight:700;--o:#A57A9B;--p:#C39ABA;min-height:76px}
+.room.lit{background:#FFE28A;color:var(--dark);--o:#5A2350;--p:#E4573D}.room svg{display:block;width:100%;max-width:92px;margin:auto}
+#ground{height:14px;background:var(--main)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="sky"><div class="wrap"><header><h1 id="name"></h1><small id="tagline"></small></header>
+<div id="house"><svg viewBox="0 0 600 92" aria-hidden="true"><rect x="438" y="8" width="42" height="62" fill="#40193A"/><rect x="432" y="4" width="54" height="10" rx="2" fill="#5A2350"/><path d="M300 6 588 92H12z" fill="#A83A35"/><path d="M300 6 588 92H300z" fill="#8C2C2E"/><circle cx="300" cy="58" r="15" fill="#FFE28A"/><path d="M300 43v30M285 58h30" stroke="#40193A" stroke-width="3"/></svg><div id="rooms"></div></div></div><div id="ground"></div></div>
+<main class="wrap stack" id="view"></main>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ============================================================
+   1. CONFIG: words, rooms and choices. Ids are saved, so never change or reuse one.
+   ============================================================ */
+const CONFIG = {
+  id: 'kin', name: 'Kin', tagline: 'Small moves. Calmer home.',
+  energy: [{ id: 'low', name: 'Running low' }, { id: 'some', name: 'Some' }, { id: 'full', name: 'Plenty' }],
+  // art is drawn in an 80 by 44 box. --o is the object, --p the bright part.
+  rooms: [
+    { id: 'home', name: 'Home', about: 'Own less, and give what stays a place.', art: '<path d="M12 14h56v4H12zM12 36h56v4H12z" fill="var(--o)"/><path d="M16 4h18v4H16zM16 9h18v4H16zM44 26h20v4H44zM44 31h20v4H44z" fill="var(--p)"/><path d="M48 2h12v12H48zM18 24h14v12H18z" fill="var(--o)"/>' },
+    { id: 'chores', name: 'Chores', about: 'Say it, share it, then stop thinking about it.', art: '<path d="M8 28h64v14H8z" fill="var(--o)"/><path d="M54 28V14a6 6 0 0 1 12 0h-4a2 2 0 0 0-4 0v14z" fill="var(--o)"/><circle cx="24" cy="18" r="10" fill="var(--p)"/><circle cx="38" cy="18" r="10" fill="var(--p)" stroke="var(--o)" stroke-width="2"/>' },
+    { id: 'kids', name: 'Children', about: 'Teach the habit, then step back.', art: '<path d="M10 26h16v16H10zM28 26h16v16H28z" fill="var(--o)"/><path d="M19 9h16v16H19z" fill="var(--p)"/><circle cx="60" cy="32" r="10" fill="var(--p)"/><path d="M50 32h20" stroke="var(--o)" stroke-width="3"/>' },
+    { id: 'love', name: 'Love', about: 'Small kindnesses, said out loud.', art: '<path d="M14 18h20v18a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5zM46 18h20v18a5 5 0 0 1-5 5H51a5 5 0 0 1-5-5z" fill="var(--o)"/><path d="M40 16c-9-6-6-13-2-12q2 1 2 3 0-2 2-3c4-1 7 6-2 12z" fill="var(--p)"/>' },
+    { id: 'time', name: 'Time', about: 'Choose what matters before the day does.', art: '<circle cx="40" cy="22" r="19" fill="var(--o)"/><circle cx="40" cy="22" r="14" fill="var(--p)"/><path d="M40 13v9l7 5" stroke="var(--o)" stroke-width="3.5" fill="none"/>' },
+    { id: 'lead', name: 'Leading', about: 'Go first, listen well, find a fair deal.', art: '<path d="M10 20h60v6H10zM36 26h8v16h-8z" fill="var(--o)"/><circle cx="22" cy="10" r="6" fill="var(--p)"/><circle cx="40" cy="10" r="6" fill="var(--p)"/><circle cx="58" cy="10" r="6" fill="var(--p)"/>' },
+    { id: 'roots', name: 'Roots', about: 'Keep what matters and let it fit your life.', art: '<path d="M16 22h48c0 12-8 20-24 20S16 34 16 22z" fill="var(--o)"/><path d="M29 17c-5-6 5-8 0-14M40 17c-5-6 5-8 0-14M51 17c-5-6 5-8 0-14" stroke="var(--p)" stroke-width="3.5" fill="none"/>' },
+    { id: 'energy', name: 'Energy', about: 'Look after the person who looks after things.', art: '<path d="M8 10h5v32H8zM67 24h5v18h-5zM13 28h54v9H13z" fill="var(--o)"/><path d="M15 19h16v9H15z" fill="var(--o)"/><path d="M33 20h34v10H33z" fill="var(--p)"/>' }
+  ],
+  // Who lives there decides which reps and jobs appear
+  people: [{ id: 'partner', name: 'My partner' }, { id: 'young', name: 'Children 3 to 12' }, { id: 'teen', name: 'Teenagers' }, { id: 'elder', name: 'Parents or grandparents' }, { id: 'two', name: 'Children in two homes' }],
+  whens: ['Right now', 'After school or work', 'Around dinner', 'Before bed', 'This weekend'],
+  snags: [
+    { id: 'tired', name: 'I’m tired', moves: ['Do the tiny version', 'Do it sitting down'] },
+    { id: 'rush', name: 'We’re in a rush', moves: ['Stop after five minutes, finished or not', 'Do only the first step'] },
+    { id: 'resist', name: 'Someone won’t want to', moves: ['Do my part and let them watch', 'Ask what would make it easier'] },
+    { id: 'forget', name: 'I’ll forget', moves: ['Set an alarm for it now', 'Put something where I’ll trip over it'] },
+    { id: 'none', name: 'Nothing', moves: [] }
+  ],
+  // The first four are the qualities named for Noël Janis-Norton's programme. Families add their own.
+  values: [{ id: 'coop', name: 'Cooperation' }, { id: 'conf', name: 'Confidence' }, { id: 'self', name: 'Self-reliance' }, { id: 'care', name: 'Consideration' }, { id: 'resi', name: 'Resilience' }],
+  friction: [
+    { id: 'drop', name: 'Let it go', ask: 'Would anyone really mind if it stopped?', next: 'Tell everyone it’s off the list, so nobody feels guilty.', rep: ['e1'] },
+    { id: 'prep', name: 'Prepare for it', ask: 'Does it go wrong at the same moment every time?', next: 'Settle it earlier, when everyone is calm.', rep: ['k2', 't5'] },
+    { id: 'hand', name: 'Hand it over', ask: 'Is one person carrying all of it?', next: 'Give someone the whole job, including the remembering.', rep: ['c2'] },
+    { id: 'grow', name: 'Grow through it', ask: 'Is it hard because someone is learning?', next: 'Keep going, but slower. This friction is worth it.', rep: ['c5', 'd1'] }
+  ],
+  reflect: ['What made it easier?', 'What did you notice in them?', 'What would you do the same next time?']
+};
+
+/* ============================================================
+   2. PACK: reps, household jobs and traditions. Never reuse an id: progress is tied to it.
+      need: shown only if one of these people is in the home. effort: 1 lighter, 2 fuller.
+      small is the tiny version, full is the longer one, say is words to use,
+      show is what others learn by watching.
+   ============================================================ */
+const PACK = { id: 'kin-starter', name: 'Kin starter', items: [
+  { id: 'h1', room: 'home', effort: 2, val: 'self', name: 'Sort one kind of thing', line: 'You see how much you own when it’s all in one pile.', small: 'Sort only your own T-shirts. Keep the ones you’re glad to wear.', full: 'Put all your clothes in one pile. Keep what you’re glad to wear, thank the rest and give it away. Do books, papers, odds and ends, then keepsakes on other days.', show: 'You start with your own mess, not theirs.', from: 'KonMari' },
+  { id: 'h2', room: 'home', effort: 1, val: 'self', name: 'Give it one home', line: 'Most tidying is really deciding where things live.', small: 'Pick the thing you lose most. Choose its one spot and put it there.', full: 'Find homes for the five things that land on the floor or bench. Put each home where the thing gets dropped now.', say: 'Where would this be easiest for you to put back?', show: 'A place for things beats a reminder about things.', from: 'KonMari' },
+  { id: 'h3', room: 'home', effort: 1, val: 'coop', name: 'Picture the home you want', line: 'It’s easier to let things go when you know what for.', small: 'Finish this line: “When I walk in, I want to feel…”', full: 'Ask everyone for one word about how home should feel. Write the words where you’ll all see them.', say: 'What’s one word for how you want home to feel?', show: 'Everyone gets a say in the home, whatever their age.', from: 'KonMari' },
+  { id: 'h4', room: 'home', effort: 1, val: 'coop', name: 'Reset to one song', line: 'A short tidy together beats a long one alone.', small: 'Clear one surface while one song plays.', full: 'Everyone resets one room for ten minutes at the same time each evening. Stop when the music stops.', say: 'One song, then we’re done.', show: 'Everyone who lives here looks after it.' },
+  { id: 'h5', room: 'home', effort: 2, val: 'conf', need: ['young', 'teen'], name: 'Let them choose what stays', line: 'Children learn to let go when the choice is really theirs.', small: 'Ask them to pick five favourites from one box.', full: 'Sort one kind of their things together. They hold, choose and thank. Whatever they decide, stands.', say: 'You decide. Which ones are you glad to have?', show: 'You trust them with real decisions.', from: 'KonMari' },
+
+  { id: 'c1', room: 'chores', effort: 1, val: 'care', name: 'Say one unspoken job', line: 'Nobody can share a job they can’t see.', small: 'Name one job you do that nobody has noticed, without blame.', full: 'Open the House tab together and agree on three jobs.', say: 'There’s a job I do that we’ve never talked about. Can we look at it?', show: 'You ask plainly instead of hoping someone notices.' },
+  { id: 'c2', room: 'chores', effort: 2, val: 'self', name: 'Hand over a whole job', line: 'Help still leaves you in charge. Ownership doesn’t.', small: 'Choose one job to hand over. Say what it includes.', full: 'Hand over the noticing, the planning and the doing. Then don’t remind, check or redo it for two weeks.', say: 'Could this be all yours, including remembering it?', show: 'You trust people to do things their way.', from: 'Fair Play' },
+  { id: 'c3', room: 'chores', effort: 1, val: 'coop', name: 'Agree what done means', line: 'Many chore arguments are about two different finish lines.', small: 'Pick one job. Each say what “done” looks like to you.', full: 'Choose the job you argue about most. Agree on a finish line you can both live with and write it in the House tab.', say: 'What does done look like to you?', show: 'You settle the standard before the argument.', from: 'Fair Play' },
+  { id: 'c4', room: 'chores', effort: 1, val: 'self', name: 'Hook it to something', line: 'A job that follows a habit needs no reminder.', small: 'Finish this: “After we ___, I ___.” Do it once today.', full: 'Hook three daily jobs to things that already happen, like dinner, showers or school drop-off.', say: 'After dinner, plates go straight in the dishwasher.', show: 'You rely on a rhythm, not on nagging.' },
+  { id: 'c5', room: 'chores', effort: 2, val: 'self', need: ['young', 'teen'], name: 'Teach it, then step back', line: 'What we always do for them, they never learn to do.', small: 'Pick one thing they could do alone. Show them once, slowly.', full: 'Show them, do it together, watch them, then leave the room. Don’t fix it afterwards.', say: 'I’ll watch this time. Tomorrow it’s yours.', show: 'You believe they can.', from: 'Janis-Norton' },
+
+  { id: 'k1', room: 'kids', effort: 1, val: 'conf', need: ['young', 'teen'], name: 'Say exactly what you saw', line: '“Good job” fades. A detail sticks.', small: 'Notice one small right thing and describe it.', full: 'Do it five times today. Skip “amazing” and “good”. Just say what they did.', say: 'You put your shoes away and nobody asked you.', show: 'You look for what’s going right.', from: 'Janis-Norton' },
+  { id: 'k2', room: 'kids', effort: 1, val: 'coop', need: ['young', 'teen'], name: 'Let them tell you the plan', line: 'They remember what they said, not what you said.', small: 'Before one tricky moment, ask what they’ll do. Let them do the talking.', full: 'Choose your hardest time of day. For a week, talk it through at a calm moment. They describe each step.', say: 'When the timer goes off, what will you do first?', show: 'You prepare instead of reacting.', from: 'Janis-Norton' },
+  { id: 'k3', room: 'kids', effort: 1, val: 'resi', need: ['young', 'teen'], name: 'Name the feeling first', line: 'Feeling understood comes before calming down.', small: 'Next time they’re upset, guess the feeling before you fix anything.', full: 'Stop, look at them, guess the feeling and wait. Give in to the feeling, not to the demand.', say: 'It sounds like you’re really disappointed.', show: 'Feelings can be big and still be safe.', from: 'Janis-Norton' },
+  { id: 'k4', room: 'kids', effort: 2, val: 'coop', need: ['young'], name: 'Ask once, up close', line: 'Calling from the kitchen teaches them to wait for the third call.', small: 'Go to them. Wait until they look up, then ask once.', full: 'Walk over, show interest in what they’re doing, wait for their eyes, ask once, then stay and wait. Describe the first thing they do right.', say: 'It’s time to put the blocks away now.', show: 'You mean what you say, calmly.', from: 'Janis-Norton' },
+  { id: 'k5', room: 'kids', effort: 1, val: 'conf', need: ['young', 'teen'], name: 'Ten minutes, one child', line: 'Attention given early is asked for less later.', small: 'Sit near one child for ten minutes. No phone, no advice.', full: 'Give each child their own regular time this week. They choose what you do.', say: 'I’ve got ten minutes just for you. What shall we do?', show: 'People come before tasks.', from: 'Janis-Norton' },
+  { id: 'k6', room: 'kids', effort: 2, val: 'self', need: ['teen'], name: 'Agree it with your teenager', line: 'They keep rules they helped to make.', small: 'Ask for their idea on one rule before you give yours.', full: 'Take one rule you argue about. Each say what matters, agree on a trial, and pick a day to review it.', say: 'I need to know you’re safe. What would work for you?', show: 'You can hold a limit and still listen.' },
+  { id: 'k7', room: 'kids', effort: 2, val: 'coop', need: ['young', 'teen'], name: 'Follow through, kindly', line: 'Small and certain works better than big and maybe.', small: 'Pick one small consequence you’d really carry out.', full: 'Explain it at a calm time. When it’s needed, do it once, without a lecture, then start fresh.', say: 'The tablet goes away for today. We try again tomorrow.', show: 'You keep your word, and you don’t hold grudges.', from: 'Janis-Norton' },
+
+  { id: 'l1', room: 'love', effort: 1, val: 'care', name: 'Answer the small hello', line: '“Look at that bird” often means “Be with me”.', small: 'Next time someone says something small, look up and answer.', full: 'For one evening, turn towards every small comment, sigh or joke.', say: 'Tell me more.', show: 'The people here matter more than the screen.', from: 'Gottman' },
+  { id: 'l2', room: 'love', effort: 2, val: 'care', need: ['partner'], name: 'Start gently', line: 'How a hard talk starts often decides how it ends.', small: 'Rewrite one complaint as “I feel… about… and I need…”', full: 'Pick a calm time. Raise one thing only, and start with how you feel and what you need.', say: 'I feel stretched about mornings, and I need us to split them.', show: 'You can be honest and kind in one sentence.', from: 'Gottman' },
+  { id: 'l3', room: 'love', effort: 1, val: 'care', name: 'Repair it out loud', line: 'Good families argue too. They also make up.', small: 'Say sorry for one thing you did. Leave out “but”.', full: 'Say what you did, how it may have felt and what you’ll do differently. If children saw the row, let them see the repair.', say: 'I snapped at you. That wasn’t fair. I’m sorry.', show: 'Strong people own their mistakes.', from: 'Gottman' },
+  { id: 'l4', room: 'love', effort: 2, val: 'care', need: ['partner'], name: 'The talk you keep having', line: 'Some differences stay. You can still be kind about them.', small: 'Ask one question about their side of an old disagreement.', full: 'Take turns for ten minutes each. Try to understand what it means to them. Don’t solve it today.', say: 'What does this mean to you? Where did it start?', show: 'People can disagree and stay close.', from: 'Gottman' },
+  { id: 'l5', room: 'love', effort: 2, val: 'care', need: ['partner'], name: 'Twenty minutes, no logistics', line: 'You were a couple before you were a roster.', small: 'Have one cup of tea together. No talk of jobs or kids.', full: 'Set aside twenty minutes this week. Ask about hopes, memories or something funny.', say: 'What are you looking forward to?', show: 'Love is something you make time for.' },
+  { id: 'l6', room: 'love', effort: 1, val: 'care', name: 'Thank them for one real thing', line: 'Work that gets seen feels lighter.', small: 'Thank someone for a job they always do.', full: 'Thank each person at home for one specific thing today.', say: 'You did the lunches again. It made my morning easier.', show: 'Nothing here is taken for granted.' },
+
+  { id: 't1', room: 'time', effort: 1, val: 'self', name: 'Choose three things', line: 'If everything matters today, nothing does.', small: 'Write the one thing that would make today enough.', full: 'Write three things for today. Move the rest to another day, or cross them off.', say: 'These three are enough today.', show: 'You choose. You don’t just react.' },
+  { id: 't2', room: 'time', effort: 2, val: 'coop', name: 'Look at the week together', line: 'Ten minutes on Sunday saves a scramble on Wednesday.', small: 'Find the hardest day this week. Decide one thing for it now.', full: 'Look at everyone’s week together. Find the clashes, choose who does what and leave one evening empty.', say: 'Which day looks hardest? What would help?', show: 'Planning is something the family does together.' },
+  { id: 't3', room: 'time', effort: 1, val: 'resi', name: 'Shrink the goal', line: 'A goal gets done when the first step is easy.', small: 'Take one goal and write a first step under ten minutes.', full: 'Write the goal, why it matters, the first step and when you’ll do it. Tell someone.', say: 'My goal is ___. The first bit is ___.', show: 'Big things start small.' },
+  { id: 't4', room: 'time', effort: 1, val: 'care', name: 'One thing at a time', line: 'Half your attention makes everything take longer.', small: 'Put your phone in another room for one meal or one task.', full: 'Choose one hour each evening when all phones rest, yours first.', say: 'My phone’s away. I’m all here.', show: 'You keep the rule before you set it.' },
+  { id: 't5', room: 'time', effort: 1, val: 'self', name: 'Set up tomorrow tonight', line: 'Calm mornings are made the night before.', small: 'Put tomorrow’s bag, keys and shoes by the door.', full: 'Everyone sets out their clothes and bag, and checks tomorrow. Aim to leave ten minutes early.', say: 'What will you need tomorrow?', show: 'You look after your future self.', from: 'Janis-Norton' },
+
+  { id: 'd1', room: 'lead', effort: 2, val: 'self', name: 'Go first', line: 'They copy what you do, long after they forget what you said.', small: 'Do one thing today that you keep asking others to do.', full: 'Pick one habit you want in your home. Do it yourself for three days, without mentioning it.', show: 'Exactly the thing you hope to see.' },
+  { id: 'd2', room: 'lead', effort: 2, val: 'coop', name: 'Hold a ten-minute meeting', line: 'A small regular talk stops small things piling up.', small: 'Ask one question at dinner: “What went well this week?”', full: 'Ask three questions: What went well? What was hard? What’s one thing to try? Let a child run it next time.', say: 'What’s one thing we could try this week?', show: 'Everyone’s voice counts.' },
+  { id: 'd3', room: 'lead', effort: 1, val: 'conf', name: 'Ask before you solve', line: 'A good question builds more than a good answer.', small: 'When someone brings you a problem, ask one question first.', full: 'For a whole day, ask “What have you tried?” or “What do you think?” before you offer advice.', say: 'What do you think you could do?', show: 'You believe people can think for themselves.' },
+  { id: 'd4', room: 'lead', effort: 2, val: 'coop', name: 'Find a fair deal', line: 'You argue about answers. The needs often fit together.', small: 'Before you answer, say what you think they need.', full: 'Each say what you need, not what you want done. List three options, choose one and try it for a week.', say: 'I need quiet by nine. What do you need?', show: 'Nobody has to lose.' },
+  { id: 'd5', room: 'lead', effort: 1, val: 'conf', name: 'Say a kind no', line: 'Each yes uses time that belonged to something else.', small: 'Turn down one small request this week.', full: 'Look at what you’ve agreed to this month. Step back from one thing, politely and early.', say: 'Thanks for asking. I can’t this time.', show: 'Limits can be warm.' },
+
+  { id: 'r1', room: 'roots', effort: 2, val: 'care', name: 'Keep it, change it or rest it', line: 'A tradition lasts when it fits the people doing it.', small: 'Pick one tradition. Say what it protects.', full: 'Choose one that takes a lot of energy. Decide together whether to keep it, make it simpler or rest it this year.', say: 'What would we miss most if we stopped this?', show: 'You honour the reason, not only the routine.' },
+  { id: 'r2', room: 'roots', effort: 1, val: 'care', name: 'Ask for the story', line: 'Some stories live in only one person.', small: 'Ask an older relative one question about their childhood.', full: 'Call or visit with a child. Ask how a family custom began. Write down or record the answer if they’re happy for you to.', say: 'What was dinner like when you were little?', show: 'Older people are worth listening to.' },
+  { id: 'r3', room: 'roots', effort: 1, val: 'care', name: 'Make one small ritual', line: 'It only takes a minute, if you do it every time.', small: 'Choose a one-minute ritual: a candle, a thank you, a song.', full: 'Do it at the same meal every week for a month. Give each person a part.', say: 'Before we eat, one good thing from today.', show: 'Some moments are worth slowing down for.' },
+  { id: 'r4', room: 'roots', effort: 2, val: 'coop', name: 'Two ways at one table', line: 'Mixed families don’t have to choose a winner.', small: 'Name one thing you love from each side.', full: 'Plan one meal or day that has something from each side. Whoever knows it best teaches the others.', say: 'Teach me how your family does it.', show: 'Different can sit side by side.' },
+  { id: 'r5', room: 'roots', effort: 2, val: 'conf', need: ['young', 'teen'], name: 'Pass one thing on', line: 'A dish, a phrase or a song is easy to carry through life.', small: 'Teach a child one word or phrase from your family.', full: 'Cook one family dish together. They do the work and you tell the story.', say: 'My grandmother always did it like this.', show: 'They’re part of something longer.' },
+  { id: 'r6', room: 'roots', effort: 2, val: 'care', need: ['elder', 'partner'], name: 'Change it with respect', line: 'Elders often mind the silence more than the change.', small: 'Thank an elder for one tradition you’re keeping.', full: 'Tell them early and in person what’s staying, what’s changing and why. Offer them a part in the new way.', say: 'We’re keeping the gathering. We’d like to make it simpler.', show: 'You can change something and still honour it.' },
+
+  { id: 'e1', room: 'energy', effort: 1, val: 'resi', name: 'Shrink one thing', line: 'The easiest job is one that didn’t need doing.', small: 'Cancel, delay or halve one thing today.', full: 'Look at this week. Drop one thing, simplify one thing and leave the gap empty.', say: 'We’re having toast for dinner, and that’s fine.', show: 'Rest doesn’t have to be earned.' },
+  { id: 'e2', room: 'energy', effort: 1, val: 'care', name: 'Say your battery level', line: 'People guess, and usually guess it’s about them.', small: 'Tell one person how much you have left, out of ten.', full: 'Everyone says their number at dinner. Whoever has the most takes the hardest job tonight.', say: 'I’m at two out of ten. It isn’t about you.', show: 'Needs can be said, not guessed.' },
+  { id: 'e3', room: 'energy', effort: 1, val: 'resi', name: 'Breathe before you answer', line: 'Three slow breaths can save an hour of making up.', small: 'Take three slow breaths before your next reply.', full: 'Choose your hardest moment of the day. Pause before every reply in it, and say that you’re doing it.', say: 'I need a minute. I’ll come back to this.', show: 'You can be angry and still choose.' },
+  { id: 'e4', room: 'energy', effort: 1, val: 'coop', name: 'Ask for help out loud', line: 'A clear request is easier to say yes to than a sigh.', small: 'Ask one person for one exact thing.', full: 'List three things others could do. Ask three people, including one outside your home.', say: 'Could you do bath time tonight, please?', show: 'Asking for help is normal.' },
+  { id: 'e5', room: 'energy', effort: 2, val: 'resi', name: 'Remember what got you through', line: 'Your family has already done hard things.', small: 'Name one hard time you got through, and one thing that helped.', full: 'Tell the story together at dinner. Ask what each person did that helped.', say: 'Remember when that went wrong? What helped us?', show: 'Hard things pass, and we help each other.' },
+  { id: 'e6', room: 'energy', effort: 2, val: 'self', name: 'Protect one rest', line: 'Rest that isn’t planned gets taken by something else.', small: 'Take ten minutes with nothing to do.', full: 'Give each adult one protected hour this week. The other covers, or trade with a friend.', say: 'Saturday at ten is yours. I’ve got the rest.', show: 'Looking after yourself is part of the job.' }
+],
+// Jobs that often go unspoken. done is a suggested finish line that people can change.
+jobs: [
+  { id: 'dinner', name: 'Dinner', done: 'Planned, cooked and on the table', when: 'Around dinner' },
+  { id: 'dishes', name: 'Dishes', done: 'Bench and sink clear before bed', when: 'After dinner' },
+  { id: 'food', name: 'Food shopping', done: 'List kept, bought and put away', when: 'Once a week' },
+  { id: 'wash', name: 'Washing', done: 'Washed, dried, folded and put away', when: 'Set days' },
+  { id: 'bath', name: 'Bathroom', done: 'Toilet, sink and shower wiped', when: 'Once a week' },
+  { id: 'floor', name: 'Floors', done: 'Clear and vacuumed', when: 'Once a week' },
+  { id: 'bins', name: 'Rubbish and recycling', done: 'Out the night before, back in after', when: 'Once a week' },
+  { id: 'lunch', name: 'School lunches', done: 'Packed the night before, food included', when: 'Before bed', need: ['young', 'teen'] },
+  { id: 'school', name: 'School messages', done: 'Read, answered and in the calendar', when: 'Every day', need: ['young', 'teen'] },
+  { id: 'drive', name: 'Getting children places', done: 'Booked, packed and on time', when: 'Set days', need: ['young', 'teen'] },
+  { id: 'bed', name: 'Bedtime', done: 'Teeth, story and lights out', when: 'Every day', need: ['young'] },
+  { id: 'swap', name: 'Moving between homes', done: 'Bag packed and plans shared with the other home', when: 'Set days', need: ['two'] },
+  { id: 'health', name: 'Health appointments', done: 'Booked, attended and followed up', when: 'As needed' },
+  { id: 'bills', name: 'Bills and budget', done: 'Paid on time, both know the balance', when: 'Once a month' },
+  { id: 'gifts', name: 'Birthdays and gifts', done: 'Remembered, bought and sent', when: 'Once a month' },
+  { id: 'fam', name: 'Family calls and visits', done: 'Everyone who matters has heard from us', when: 'Once a week' },
+  { id: 'fest', name: 'Festivals and gatherings', done: 'Invited, planned and cleaned up after', when: 'As needed' },
+  { id: 'care', name: 'Caring for a parent', done: 'Visits, medicines and paperwork covered', when: 'Set days', need: ['elder'] },
+  { id: 'fix', name: 'Repairs, car and garden', done: 'Noticed, booked and finished', when: 'As needed' }
+],
+jobWhens: ['Every day', 'Around dinner', 'After dinner', 'Before bed', 'Set days', 'Once a week', 'Once a month', 'As needed'],
+// Short starting points, not rules. common ids are used to show what chosen traditions share.
+common: { meal: 'eating together', elder: 'respecting elders', give: 'giving to others', quiet: 'prayer or quiet time', story: 'passing on stories' },
+traditions: [
+  { id: 'first', name: 'Aboriginal and Torres Strait Islander', heart: 'Family, Country, community and stories, with deep respect for Elders.', days: 'National Reconciliation Week and NAIDOC Week.', small: 'Find out whose Country you live on and learn to say its name.', full: 'Go to a local community event with your family, or learn from a book by a local author.', ask: 'Learn from local people. Some stories and practices aren’t for everyone to share.', common: ['elder', 'story', 'meal'] },
+  { id: 'budd', name: 'Buddhist', heart: 'Kindness, paying attention and not clinging to things.', days: 'Vesak. Other days vary by country.', small: 'Sit quietly together for one minute.', full: 'At one meal, eat the first five minutes in silence, then each wish someone well.', ask: 'How does your family mark Vesak?', common: ['quiet', 'give', 'story'] },
+  { id: 'chin', name: 'Chinese, Korean and Vietnamese', heart: 'Family meals, honouring elders and remembering ancestors.', days: 'Lunar New Year and the mid-autumn festivals. Names and customs differ.', small: 'Serve the oldest person first tonight.', full: 'Make dumplings or another family dish together. Tell a story about someone who came before you.', ask: 'What do you call the new year, and what do you eat?', common: ['meal', 'elder', 'story'] },
+  { id: 'chri', name: 'Christian', heart: 'Love, forgiveness, thanks and service.', days: 'Christmas and Easter. Orthodox dates often differ.', small: 'Say grace or a simple thank you before a meal.', full: 'Do something kind for a neighbour together, then share a meal.', ask: 'Which parts of Christmas or Easter matter most to you?', common: ['meal', 'give', 'quiet', 'story'] },
+  { id: 'hind', name: 'Hindu', heart: 'Duty, devotion, respect for elders and welcoming guests.', days: 'Diwali, Holi and Navaratri. Customs vary by region.', small: 'Light a lamp together and each say one hope.', full: 'Clean and decorate one corner of the home, then share something sweet with a neighbour.', ask: 'How does your family celebrate Diwali?', common: ['meal', 'elder', 'give', 'quiet', 'story'] },
+  { id: 'jewi', name: 'Jewish', heart: 'Rest, learning, family and repairing the world.', days: 'Shabbat each week, Rosh Hashanah, Yom Kippur, Passover and Hanukkah.', small: 'Put work and phones away for one meal.', full: 'Plan one unhurried Friday dinner. Give everyone a turn to talk about their week.', ask: 'What does rest look like in your family?', common: ['meal', 'give', 'quiet', 'story', 'elder'] },
+  { id: 'musl', name: 'Muslim', heart: 'Prayer, generosity, honouring parents and hospitality.', days: 'Ramadan, Eid al-Fitr and Eid al-Adha.', small: 'Greet everyone at home warmly when you walk in.', full: 'Choose somewhere to give together, then share food with someone outside your home.', ask: 'What does your family do for Eid?', common: ['meal', 'elder', 'give', 'quiet', 'story'] },
+  { id: 'pasi', name: 'Māori and Pacific', heart: 'Extended family, service, respect and singing together.', days: 'Matariki for Māori. Each island nation has its own days.', small: 'Sing one song together.', full: 'Share a meal with relatives or close friends where every person has a job.', ask: 'Which island or iwi is your family from?', common: ['meal', 'elder', 'give', 'story'] },
+  { id: 'sikh', name: 'Sikh', heart: 'Equality, honest work, sharing and selfless service.', days: 'Vaisakhi, Bandi Chhor Divas and the Gurpurabs.', small: 'Do one helpful thing without saying you did it.', full: 'Cook extra and share it, or volunteer together. Many gurdwaras welcome visitors to langar, the free meal.', ask: 'What does seva, or service, mean to you?', common: ['meal', 'give', 'quiet', 'story', 'elder'] },
+  { id: 'secu', name: 'Not religious', heart: 'The people you love, honesty and customs you choose yourselves.', days: 'Birthdays, New Year and any day you decide to keep.', small: 'Each name one good thing from today.', full: 'Invent a family day. Choose a meal, a song and one thing you always do.', ask: 'What did your family do every year?', common: ['meal', 'story', 'give'] }
+] };
+</script>
+
+<script>
+/* ============================================================
+   3. ENGINE: choose, plan, do, remember.
+   ============================================================ */
+{
+'use strict';
+const $ = id => document.getElementById(id), C = CONFIG, KEY = C.id + '-v1';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '');
+const day = s => new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8));
+const plus = (n, from) => { const d = from ? day(from) : new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const today = () => iso(new Date()), monday = () => plus(-((new Date().getDay() + 6) % 7));
+const nice = s => isDay(s) ? day(s).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [];
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+
+// ---- State: only what people add is saved. ui is for this visit ----
+let state, ui = { tab: 'today', room: '', open: '', job: '', skip: 0, draft: {} }, timer;
+const fresh = () => ({ app: C.id, energy: { day: '', id: 'some' }, people: null, active: null, log: [], jobs: {}, ownJobs: [], ownReps: [], friction: [], traditions: [], customs: [], goal: null, goals: [], ownValues: [] });
+function hydrate(raw) {
+  const s = obj(raw), b = fresh();
+  state = { ...b, energy: { ...b.energy, ...obj(s.energy) }, people: Array.isArray(s.people) ? s.people.map(String) : null, log: arr(s.log).filter(x => x && isDay(x.date) && x.id), jobs: obj(s.jobs), ownJobs: arr(s.ownJobs).filter(x => x && x.id && x.name), ownReps: arr(s.ownReps).filter(x => x && x.id && x.name && C.rooms.some(r => r.id === x.room)), friction: arr(s.friction).filter(x => x && x.text), traditions: arr(s.traditions).filter(id => PACK.traditions.some(t => t.id === id)), customs: arr(s.customs).filter(x => x && x.name), goals: arr(s.goals).filter(x => x && x.text), ownValues: arr(s.ownValues).filter(x => x && x.id && x.name) };
+  const g = obj(s.goal); if (g.text && isDay(g.start) && isDay(g.end)) state.goal = g;
+  const a = s.active; if (a && rep(a.id) && steps[a.step]) state.active = a;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { } }
+function toast(msg, undo) {
+  const el = $('toast'); clearTimeout(timer); el.textContent = msg; el.hidden = false;
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); el.hidden = true; }; el.append(b); }
+  timer = setTimeout(() => el.hidden = true, undo ? 7000 : 3500);
+}
+function change(msg, fn) { const before = JSON.stringify(state); fn(); save(); draw(); toast(msg, () => { hydrate(JSON.parse(before)); save(); draw(); }); }
+
+// ---- Reps ----
+const home = () => state.people || [];
+const fits = x => !x.need || !state.people || x.need.some(n => home().includes(n));
+const tradReps = () => PACK.traditions.map(t => ({ id: 'tr-' + t.id, trad: t.id, room: 'roots', effort: 1, val: 'care', name: t.name, line: t.heart, small: t.small, full: t.full, say: t.ask, show: 'You’re curious about how other families live.' }));
+const all = () => [...PACK.items, ...tradReps(), ...state.ownReps];
+const rep = id => all().find(x => x.id === id);
+const roomOf = id => C.rooms.find(r => r.id === id);
+const values = () => [...C.values, ...state.ownValues];
+const valName = id => (values().find(v => v.id === id) || {}).name || '';
+const energy = () => state.energy.day === today() ? state.energy.id : 'some';
+const lastOf = id => state.log.find(l => l.id === id);
+const GAP = { lighter: 7, same: 14, harder: 4 };
+const lit = room => state.log.some(l => l.room === room && l.date >= monday() && l.date <= today());
+function ranked() { // Rooms still dark this week first, then your value, then what suits today's energy
+  const e = energy(), g = state.goal;
+  const score = (x, i) => { const l = lastOf(x.id), wait = l && plus(GAP[l.felt] || 7, l.date) > today(); return (wait ? -20 : 0) + (lit(x.room) ? 0 : 4) + (g && g.val === x.val ? 3 : 0) + (e === 'full' ? (x.effort === 2 ? 2 : 0) : (x.effort === 1 ? 2 : 0)) + (e === 'low' && x.room === 'energy' ? 3 : 0) + (l && l.felt === 'lighter' ? 1 : 0) - i * .3; };
+  const seen = {}; return all().filter(x => fits(x) && (!x.trad || state.traditions.includes(x.trad))).map(x => { const i = seen[x.room] = (seen[x.room] ?? -1) + 1; return [score(x, i), x]; }).sort((a, b) => b[0] - a[0]).map(v => v[1]);
+}
+const sizeFor = x => { const l = lastOf(x.id); return energy() === 'low' || !x.full || (l && l.felt === 'harder' && !l.grow) ? 'small' : 'full'; };
+
+const btn = (act, label, cls = '', id = '', more = '') => `<button class="btn ${cls}" data-do="${act}" data-id="${esc(id)}" ${more}>${esc(label)}</button>`;
+const pick = (act, label, on, id, note = '') => `<button class="btn ${on ? 'on' : ''}" data-do="${act}" data-id="${esc(id)}" aria-pressed="${!!on}">${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</button>`;
+const val = (id, or = '') => esc(ui.draft[id] ?? or);
+const head = t => `<h2 tabindex="-1" id="head">${esc(t)}</h2>`;
+const clearDraft = (...ids) => ids.forEach(i => delete ui.draft[i]);
+
+function drawRooms() {
+  $('rooms').innerHTML = C.rooms.map(r => `<button class="room ${lit(r.id) ? 'lit' : ''}" data-do="room" data-id="${r.id}" aria-label="${esc(r.name)}, ${lit(r.id) ? 'light on this week' : 'dark this week'}"><svg viewBox="0 0 80 44" aria-hidden="true">${r.art}</svg>${esc(r.name)}</button>`).join('');
+}
+
+// ---- One rep: when, what might get in the way, do it, remember it ----
+const text = (a, x) => a.size === 'full' && x.full ? x.full : x.small;
+const steps = {
+  when(a, x) { return `<small>${esc(x.name)}</small>${head('When will you do it?')}<div class="opts">${C.whens.map(w => btn('when', w, '', w)).join('')}</div><div class="row">${btn('quit', 'Not now', 'quiet')}</div>`; },
+  snag(a, x) { const s = C.snags.find(y => y.id === a.snag); return `<small>${esc(x.name)}. ${esc(a.when)}</small>${head('What might get in the way?')}<div class="opts">${C.snags.map(y => pick('snag', y.name, a.snag === y.id, y.id)).join('')}</div>${s && s.moves.length ? `<h3 id="moves" tabindex="-1">What’s your move?</h3><div class="opts">${s.moves.map(m => btn('move', m, '', m)).join('')}</div>` : ''}<div class="row">${btn('step', 'Back', 'quiet', 'when')}</div>`; },
+  do(a, x) { return `<small>${esc(roomOf(x.room).name)}. ${esc(a.when)}</small>${head(x.name)}<p class="big">${esc(text(a, x))}</p>${x.say ? `<div class="say"><small>${x.trad ? 'Something to ask' : 'You could say'}</small><p class="big">“${esc(x.say)}”</p></div>` : ''}${a.move ? `<p><strong>If it gets hard:</strong> ${esc(a.move)}</p>` : ''}${x.show ? `<p><strong>What they learn by watching:</strong> ${esc(x.show)}</p>` : ''}<p><small>Put the phone down and come back after. This will wait.</small></p><div class="row">${btn('step', 'I did it', 'go', 'felt')}${x.full ? btn('size', a.size === 'full' ? 'Make it smaller' : 'Do the longer one', '') : ''}${btn('quit', 'Not today', 'quiet')}</div>`; },
+  felt(a, x) {
+    return `<small>${esc(x.name)}</small>${head('How did it feel?')}<div class="opts">${pick('felt', 'Lighter', a.felt === 'lighter', 'lighter')}${pick('felt', 'About the same', a.felt === 'same', 'same')}${pick('felt', 'Harder', a.felt === 'harder', 'harder')}</div>
+    ${a.felt === 'harder' ? `<h3 id="more" tabindex="-1">Was it a good kind of hard?</h3><div class="opts">${pick('grow', 'Yes, someone is learning', a.grow === true, 'yes', 'It comes back as it is')}${pick('grow', 'No, it was too much', a.grow === false, 'no', 'It comes back smaller')}</div>${x.room === 'love' ? `<p>If someone at home makes you feel afraid or controlled, that isn’t a skill to practise. ${btn('help', 'See who can help', 'quiet')}</p>` : ''}` : ''}
+    ${a.felt && (a.felt !== 'harder' || a.grow !== undefined) ? `<h3 id="more2" tabindex="-1">What did you show them?</h3><div class="row">${values().map(v => pick('val', v.name, a.val === v.id, v.id)).join('')}</div><div><label for="note">${esc(C.reflect[state.log.length % C.reflect.length])}</label><textarea id="note" rows="2" placeholder="Skip it if you like">${val('note')}</textarea></div><div class="row">${btn('finish', `Light up ${roomOf(x.room).name}`, 'go')}</div>` : ''}<div class="row">${btn('step', 'Back', 'quiet', 'do')}</div>`;
+  }
+};
+
+// ---- Four-week goal: the value you'll model ----
+const RESULT = { yes: 'We got there', part: 'Part of the way', no: 'Not yet' };
+const times = n => n + (n === 1 ? ' rep' : ' reps');
+const goalCount = g => state.log.filter(l => l.date >= g.start && l.date <= (g.closed || today()) && l.val === g.val).length;
+function goalPanel() {
+  const g = state.goal;
+  if (!g) return `<form data-form="goal" class="panel stack"><h3>What do you want them to learn from watching you?</h3><div class="row">${values().map(v => pick('gval', v.name, ui.gval === v.id, v.id)).join('')}</div><div><label for="gtext">What would you see at home in four weeks?</label><input id="gtext" maxlength="120" placeholder="Like: we leave the house without shouting" value="${val('gtext')}" required></div><div class="row"><button class="btn main">Set this for four weeks</button></div></form>`;
+  const n = goalCount(g), over = g.end <= today(), look = over || ui.review;
+  return `<div class="panel stack"><div><small>${over ? 'Time to look back' : 'Modelling until ' + esc(nice(g.end))}</small><p class="big">${esc(g.text)}</p><p>By showing <strong>${esc(valName(g.val).toLowerCase())}</strong>. ${times(n)} so far.</p></div>${look ? `<h3>How did it go?</h3><div class="row">${Object.entries(RESULT).map(([k, l]) => btn('goaldone', l, '', k)).join('')}</div>` : ''}<div class="row">${over ? '' : btn('review', look ? 'Keep going' : 'Look back now', 'quiet')}${btn('goaldrop', 'Remove', 'quiet')}</div></div>`;
+}
+const peoplePanel = () => `<div class="panel stack"><h3>Who’s at home with you?</h3><p>Pick everyone who applies. If it’s just you, leave them blank.</p><div class="row">${C.people.map(p => pick('person', p.name, (ui.people || home()).includes(p.id), p.id)).join('')}</div>${ui.tab === 'today' ? `<div class="row">${btn('peopledone', 'Show what fits us', 'main')}</div>` : ''}</div>`;
+
+// ---- House: jobs said out loud, and things that keep going wrong ----
+const jobs = () => [...PACK.jobs.filter(fits), ...state.ownJobs].map(j => ({ ...j, ...obj(state.jobs[j.id]) }));
+const jobLine = j => `${j.name}: ${j.owner}. ${j.when}. Done means: ${j.done}`;
+function jobPanel(j) {
+  const o = ui.job === j.id, names = [...new Set(jobs().map(x => x.owner).filter(Boolean))].slice(0, 6), when = ui.jwhen || j.when || PACK.jobWhens[0];
+  return `<div class="panel stack"><button class="open" data-do="job" data-id="${esc(j.id)}" aria-expanded="${o}"><span><h3>${esc(j.name)}</h3><span>${j.state === 'agreed' ? `${esc(j.owner)}. ${esc(j.when)}` : j.state === 'dropped' ? 'We let this one go' : esc(j.done || 'Not talked about yet')}</span></span><span class="pill">${j.state === 'agreed' ? 'Agreed' : j.state === 'dropped' ? 'Let go' : 'Unspoken'}</span></button>
+  ${o ? `<form data-form="job" class="stack"><div><label for="jowner">Who owns all of it, including remembering?</label><input id="jowner" maxlength="40" placeholder="One name works best" value="${val('jowner', j.owner)}" autocomplete="off" required>${names.length ? `<div class="row" style="margin-top:8px">${names.map(n => btn('owner', n, '', n)).join('')}</div>` : ''}</div><div><h3 style="margin-bottom:8px">When does it happen?</h3><div class="row">${PACK.jobWhens.map(w => pick('jwhen', w, when === w, w)).join('')}</div></div><div><label for="jdone">What does done mean?</label><input id="jdone" maxlength="120" value="${val('jdone', j.done)}" required></div><small>Agree it out loud first. It isn’t agreed if only one of you knows.</small><div class="row"><button class="btn main">${j.state === 'agreed' ? 'Save the change' : 'We’ve agreed'}</button>${j.state !== 'dropped' ? btn('drop', 'We can let this go', 'quiet', j.id) : ''}${j.own ? btn('jobdel', 'Remove', 'quiet', j.id) : ''}</div></form>` : ''}</div>`;
+}
+const planText = () => 'How we run our home\n\n' + jobs().filter(j => j.state === 'agreed').map(jobLine).join('\n') + (jobs().some(j => j.state === 'dropped') ? '\n\nWe let these go: ' + jobs().filter(j => j.state === 'dropped').map(j => j.name).join(', ') : '');
+const stuckPanel = () => `<div class="panel stack"><div><h3>What keeps going wrong?</h3><p>Name it, then choose the answer that fits best.</p></div><input id="stuck" aria-label="What keeps going wrong" maxlength="100" placeholder="Like: school bags in the hallway" value="${val('stuck')}"><div class="opts">${C.friction.map(f => pick('friction', f.name, false, f.id, f.ask)).join('')}</div></div>
+  ${state.friction.slice(0, 8).map((f, i) => { const k = C.friction.find(y => y.id === f.kind) || C.friction[0], x = k.rep.map(rep).find(y => y && fits(y)); return `<div class="panel stack"><div><h3>${esc(f.text)}</h3><p><strong>${esc(k.name)}.</strong> ${esc(k.next)}</p></div><div class="row">${x ? btn('begin', x.name, '', x.id) : ''}${btn('sorted', 'It’s sorted', 'quiet', i)}</div></div>`; }).join('')}`;
+
+// ---- Traditions ----
+function tradPanel() {
+  const on = PACK.traditions.filter(t => state.traditions.includes(t.id)), both = on.length > 1 ? Object.keys(PACK.common).filter(k => on.every(t => t.common.includes(k))) : [];
+  return `<h2 id="roots">Our traditions</h2><p>Pick yours, mix them, or open any to learn. Every family does it differently, so treat these as a starting point.</p><div class="row">${PACK.traditions.map(t => pick('trad', t.name, state.traditions.includes(t.id), t.id)).join('')}</div>
+  ${both.length ? `<div class="say"><strong>What yours share</strong><br>${esc(list(both.map(k => PACK.common[k])).replace(/^./, c => c.toUpperCase()))}. Start there, then take turns teaching the rest.</div>` : ''}
+  ${on.map(t => `<div class="panel stack"><div><h3>${esc(t.name)}</h3><p>${esc(t.heart)}</p></div><p><strong>Days to know:</strong> ${esc(t.days)}</p><p><strong>Try:</strong> ${esc(t.small)}</p><p><strong>${t.id === 'first' ? 'Good to know:' : 'Ask:'}</strong> ${esc(t.ask)}</p><div class="row">${btn('begin', 'Try it together', '', 'tr-' + t.id, `aria-label="Try ${esc(t.name)} together"`)}</div></div>`).join('')}
+  ${state.customs.map((c, i) => `<div class="panel stack"><div><h3>${esc(c.name)}</h3>${c.why ? `<p>It protects: ${esc(c.why)}</p>` : ''}</div><div class="row">${[['keep', 'Keep it'], ['adapt', 'Change it'], ['rest', 'Rest it']].map(([k, l]) => pick('custom', l, c.state === k, i + '|' + k)).join('')}${btn('customdel', 'Remove', 'quiet', i)}</div></div>`).join('')}
+  <details id="addcustom" ${ui.addcustom ? 'open' : ''}><summary>Add something only your family does</summary><form data-form="custom" class="panel stack"><div><label for="cname">What is it?</label><input id="cname" maxlength="60" placeholder="Like: Friday night curry" value="${val('cname')}" required></div><div><label for="cwhy">What does it protect?</label><input id="cwhy" maxlength="100" placeholder="Like: time with Nani" value="${val('cwhy')}"></div><div class="row"><button class="btn main">Add it</button></div></form></details>`;
+}
+
+// ---- Tabs ----
+const views = {
+  today() {
+    const a = state.active; if (a) return steps[a.step](a, rep(a.id));
+    const r = ranked(), x = r[ui.skip % r.length], size = sizeFor(x), g = state.goal, n = C.rooms.filter(y => lit(y.id)).length;
+    return `${head('How much have you got today?')}<div class="row">${C.energy.map(e => pick('energy', e.name, energy() === e.id, e.id)).join('')}</div>
+    <div class="panel stack"><div><small>${esc(roomOf(x.room).name)}${g && g.val === x.val ? `. Shows ${esc(valName(x.val).toLowerCase())}` : ''}</small><h2>${esc(x.name)}</h2><p>${esc(x.line)}</p></div><p class="big">${esc(text({ size }, x))}</p><div class="row">${btn('begin', 'Let’s do this', 'go', x.id)}${btn('skip', 'Show me another', 'quiet')}</div></div>
+    ${state.people ? '' : peoplePanel()}<p><strong>${n === 0 ? 'Each rep lights a room for the week.' : n === 8 ? 'Every room is lit. Enjoy it.' : `${n} of 8 rooms lit this week.`}</strong> One is plenty. They all go dark on Monday so you can start fresh.</p>${goalPanel()}`;
+  },
+  reps() {
+    const show = all().filter(x => (!ui.room || x.room === ui.room) && fits(x));
+    return `<h2>${ui.room ? esc(roomOf(ui.room).name) : 'All reps'}</h2>${ui.room ? `<p>${esc(roomOf(ui.room).about)}</p>` : ''}<div class="row">${pick('filter', 'All', !ui.room, '')}${C.rooms.map(r => pick('filter', r.name, ui.room === r.id, r.id)).join('')}</div>
+    ${show.map(x => { const o = ui.open === x.id, l = lastOf(x.id); return `<div class="panel stack"><button class="open" data-do="open" data-id="${esc(x.id)}" aria-expanded="${o}"><span><h3>${esc(x.name)}</h3><span>${esc(x.line)}</span></span><span class="pill">${l ? 'Done ' + esc(nice(l.date)) : ''}</span></button>${o ? `<p><strong>Tiny:</strong> ${esc(x.small)}</p>${x.full ? `<p><strong>Longer:</strong> ${esc(x.full)}</p>` : ''}${x.say ? `<p><strong>${x.trad ? 'Ask' : 'Say'}:</strong> “${esc(x.say)}”</p>` : ''}<small>${x.from ? `Based on ${esc({ KonMari: 'Marie Kondo’s KonMari Method', 'Fair Play': 'Fair Play by Eve Rodsky', 'Janis-Norton': 'Calmer, Easier, Happier Parenting by Noël Janis-Norton', Gottman: 'John and Julie Gottman’s work with couples' }[x.from])}. ` : ''}${x.val ? `Shows ${esc(valName(x.val).toLowerCase())}.` : ''}</small><div class="row">${btn('begin', 'Do this one', 'main', x.id)}${x.own ? btn('repdel', 'Remove', 'quiet', x.id) : ''}</div>` : ''}</div>`; }).join('') || '<p>Nothing here fits the people you picked. Change them on the Us tab.</p>'}
+    <details id="addrep" ${ui.addrep ? 'open' : ''}><summary>Add your own rep</summary><form data-form="rep" class="panel stack"><div><label for="rname">Name</label><input id="rname" maxlength="60" placeholder="Like: Walk to school on Fridays" value="${val('rname')}" required></div><div><label for="rdo">What exactly will you do?</label><input id="rdo" maxlength="160" value="${val('rdo')}" required></div><div class="row">${C.rooms.map(r => pick('rroom', r.name, (ui.rroom || ui.room || 'home') === r.id, r.id)).join('')}</div><div class="row"><button class="btn main">Add it</button></div></form></details>`;
+  },
+  house() {
+    const j = jobs(), n = j.filter(x => x.state).length;
+    return `<h2>${n === j.length ? 'Nothing left unspoken' : n ? `${n} of ${j.length} jobs settled` : 'Get the jobs out of your head'}</h2><p>One job, one owner, one finish line. Do two or three at a time, not all at once.</p>
+    ${j.some(x => x.state) ? `<div class="row">${btn('copyplan', 'Copy our plan to share', 'go')}</div><textarea id="plan" rows="5" aria-label="Our plan" readonly hidden></textarea>` : ''}${j.map(jobPanel).join('')}
+    <form data-form="newjob" class="row" style="flex-wrap:nowrap"><input id="newjob" aria-label="Add another job" maxlength="50" placeholder="Another job" value="${val('newjob')}" required><button class="btn">Add</button></form>${stuckPanel()}`;
+  },
+  us() {
+    const shown = values().map(v => [v, state.log.filter(l => l.val === v.id).length]), notes = state.log.filter(l => l.note);
+    return `<h2>What you’ve been showing</h2><p>People learn values from what they see. This counts what you showed, not how well you did.</p><div class="panel stack">${shown.map(([v, n]) => `<div class="row between" style="flex-wrap:nowrap"><strong>${esc(v.name)}</strong><span>${n ? times(n) : 'Not yet'}${v.own ? ' ' + btn('valdel', 'Remove', 'quiet', v.id, `aria-label="Remove ${esc(v.name)}"`) : ''}</span></div>`).join('')}<form data-form="value" class="row" style="flex-wrap:nowrap"><input id="vname" aria-label="Add a value of your own" maxlength="30" placeholder="A value of your own" value="${val('vname')}" required><button class="btn">Add</button></form></div>
+    ${tradPanel()}<h2>Our home</h2>${peoplePanel()}
+    ${state.goals.length ? `<h3>Looking back</h3>${state.goals.slice(0, 8).map(g => `<div><strong>${esc(g.text)}</strong><p>${esc(RESULT[g.result] || '')}. ${times(g.n || 0)} showing ${esc(valName(g.val).toLowerCase() || 'it')}.</p><small>${esc(nice(g.closed))}</small></div>`).join('')}` : ''}
+    ${notes.length ? `<h3>What you noticed</h3>${notes.slice(0, 20).map(l => `<div><small>${esc(nice(l.date))}, ${esc(l.name)}</small><p>${esc(l.note)}</p></div>`).join('')}` : ''}
+    <div class="panel stack" id="help" tabindex="-1"><h3>When you need more than an app</h3><p>If someone makes you feel afraid, controlled or unsafe, you don’t have to fix it by communicating better.</p><ul><li><strong>In danger now:</strong> 000</li><li><strong>1800RESPECT</strong>, family and domestic violence, 24 hours: 1800 737 732, or text 0458 737 732</li><li><strong>Lifeline</strong>, crisis support, 24 hours: 13 11 14</li><li><strong>Parent Line NSW</strong>, for parents and carers: 1300 1300 52</li><li><strong>Kids Helpline</strong>, 24 hours: 1800 55 1800</li></ul><small>These numbers are for Australia. Anyone who uses this device can read what you write in Kin.</small></div>
+    <div class="panel stack"><p>Everything stays on this device. Copy a backup and keep it somewhere safe.</p><div class="row">${btn('backup', 'Copy a backup')}</div><textarea id="dump" rows="3" aria-label="Backup text" readonly hidden></textarea><details id="restore" ${ui.restore ? 'open' : ''}><summary>Restore a backup</summary><form data-form="restore" class="stack"><textarea id="paste" rows="3" aria-label="Paste a backup" placeholder="Paste it here" required>${val('paste')}</textarea><div class="row"><button class="btn main">Restore</button></div></form></details></div>`;
+  }
+};
+function draw(focus) {
+  const was = document.activeElement, k = was && was.dataset ? was.dataset.do : '', kid = k ? was.dataset.id : '';
+  $('nav').innerHTML = [['today', state.active ? 'Your rep' : 'Today'], ['reps', 'Reps'], ['house', 'House'], ['us', 'Us']].map(([i, l]) => `<button data-do="tab" data-id="${i}" ${i === ui.tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
+  $('house').hidden = ui.tab !== 'today' || !!state.active; $('house').parentNode.style.paddingBottom = $('house').hidden ? '10px' : '';
+  drawRooms(); $('view').innerHTML = views[ui.tab]();
+  if (focus) { const el = $(focus) || $('head'); if (el) el.focus({ preventScroll: focus === 'head' }); if (focus === 'head') scrollTo(0, 0); }
+  else if (k) { const b = [...document.querySelectorAll('[data-do]')].find(e => e.dataset.do === k && e.dataset.id === kid); if (b) b.focus({ preventScroll: true }); }
+}
+const go = (step, focus = 'head') => { state.active.step = step; save(); draw(focus); };
+const copy = (txt, box, msg) => { const show = () => { const d = $(box); d.hidden = false; d.value = txt; d.focus(); d.select(); toast('Copy the selected text.'); }; try { navigator.clipboard.writeText(txt).then(() => toast(msg), show); } catch { show(); } };
+
+// ---- Every button in one place ----
+const act = {
+  tab(t) { ui.tab = t; draw(); scrollTo(0, 0); }, room(r) { ui.tab = 'reps'; ui.room = r; ui.open = ''; draw(); scrollTo(0, 0); }, filter(r) { ui.room = r; ui.open = ''; draw(); }, open(id) { ui.open = ui.open === id ? '' : id; draw(); },
+  energy(id) { state.energy = { day: today(), id }; ui.skip = 0; save(); draw(); }, skip() { ui.skip++; draw(); },
+  person(id) { const now = ui.people || home(), next = now.includes(id) ? now.filter(p => p !== id) : [...now, id]; if (state.people) { state.people = next; save(); } else ui.people = next; draw(); },
+  peopledone() { state.people = ui.people || []; ui.people = null; ui.skip = 0; save(); draw('head'); toast('Done. You can change this on the Us tab.'); },
+  begin(id) { ui.tab = 'today'; if (state.active && state.active.id !== id) { draw('head'); return toast('Finish this one first, or choose “Not now”.'); } if (!state.active) state.active = { id, size: sizeFor(rep(id)), step: 'when', when: '', snag: '', move: '' }; save(); draw('head'); },
+  quit() { change('That’s fine. It’ll come around again.', () => { state.active = null; }); clearDraft('note'); scrollTo(0, 0); },
+  step(s) { go(s); }, when(w) { state.active.when = w; go('snag'); },
+  snag(id) { const a = state.active; a.snag = id; a.move = ''; if (id === 'none') return go('do'); go('snag', 'moves'); },
+  move(m) { const a = state.active; a.move = m; if (m === C.snags[0].moves[0]) a.size = 'small'; go('do'); },
+  size() { const a = state.active; a.size = a.size === 'full' ? 'small' : 'full'; go('do'); },
+  felt(v) { const a = state.active; a.felt = v; delete a.grow; if (!a.val) a.val = rep(a.id).val || ''; go('felt', v === 'harder' ? 'more' : 'more2'); }, grow(v) { state.active.grow = v === 'yes'; go('felt', 'more2'); },
+  val(v) { const a = state.active; a.val = a.val === v ? '' : v; save(); draw(); },
+  finish() { const a = state.active, x = rep(a.id), r = roomOf(x.room), had = lit(x.room); state.log.unshift({ date: today(), id: x.id, name: x.name, room: x.room, size: a.size, felt: a.felt, grow: !!a.grow, val: a.val || '', note: (ui.draft.note || '').trim() }); state.active = null; clearDraft('note'); ui.skip = 0; save(); draw('head'); toast(had ? `${r.name} was already lit. That’s extra warmth.` : `${r.name} is lit. Well done.`); },
+  gval(v) { ui.gval = v; draw(); }, review() { ui.review = !ui.review; draw(); },
+  goaldone(k) { change('Saved on the Us tab. Choose what’s next.', () => { const g = state.goal; state.goals.unshift({ text: g.text, val: g.val, start: g.start, closed: today(), result: k, n: goalCount(g) }); state.goal = null; ui.review = false; }); },
+  goaldrop() { change('Removed.', () => { state.goal = null; ui.review = false; }); },
+  job(id) { ui.job = ui.job === id ? '' : id; ui.jwhen = ''; clearDraft('jowner', 'jdone'); draw(); }, jwhen(w) { ui.jwhen = w; draw(); }, owner(n) { ui.draft.jowner = n; draw(); },
+  drop(id) { change('Off the list. One less thing.', () => { state.jobs[id] = { ...obj(state.jobs[id]), state: 'dropped' }; ui.job = ''; clearDraft('jowner', 'jdone'); }); }, jobdel(id) { change('Removed.', () => { state.ownJobs = state.ownJobs.filter(j => j.id !== id); delete state.jobs[id]; ui.job = ''; }); },
+  copyplan() { copy(planText(), 'plan', 'Copied. Paste it in your family chat.'); },
+  friction(k) { const t = (ui.draft.stuck || '').trim(); if (!t) { $('stuck').focus(); return toast('Say what keeps going wrong first.'); } change('Saved below, with a next step.', () => { state.friction.unshift({ text: t, kind: k, date: today() }); clearDraft('stuck'); }); }, sorted(i) { change('Sorted. Well done.', () => { state.friction.splice(+i, 1); }); },
+  trad(id) { state.traditions = state.traditions.includes(id) ? state.traditions.filter(t => t !== id) : [...state.traditions, id]; save(); draw(); },
+  custom(v) { const [i, k] = v.split('|'); state.customs[+i].state = k; save(); draw(); }, customdel(i) { change('Removed.', () => { state.customs.splice(+i, 1); }); },
+  rroom(r) { ui.rroom = r; draw(); }, repdel(id) { change('Removed.', () => { if (state.active && state.active.id === id) state.active = null; state.ownReps = state.ownReps.filter(r => r.id !== id); }); },
+  valdel(id) { change('Removed.', () => { state.ownValues = state.ownValues.filter(v => v.id !== id); if (state.goal && state.goal.val === id) state.goal.val = 'coop'; }); },
+  help() { ui.tab = 'us'; draw(); $('help').focus(); $('help').scrollIntoView(); }, backup() { copy(JSON.stringify(state), 'dump', 'Backup copied.'); }
+};
+const forms = {
+  goal() { const text = $('gtext').value.trim(); if (!ui.gval) return toast('Pick what you want to show first.'); state.goal = { text, val: ui.gval, start: today(), end: plus(28) }; clearDraft('gtext'); save(); draw(); toast('Set. Kin will suggest reps that show it.'); },
+  job() { const id = ui.job, owner = $('jowner').value.trim(), done = $('jdone').value.trim(), j = jobs().find(x => x.id === id); change(`${j.name} is settled.`, () => { state.jobs[id] = { owner, done, when: ui.jwhen || j.when || PACK.jobWhens[0], state: 'agreed' }; ui.job = ''; ui.jwhen = ''; clearDraft('jowner', 'jdone'); }); },
+  newjob() { const name = $('newjob').value.trim(), id = 'o' + Date.now(); state.ownJobs.push({ id, name, own: true, done: '', when: 'Once a week' }); clearDraft('newjob'); ui.job = id; save(); draw('jowner'); },
+  rep() { const x = { id: 'o' + Date.now(), own: true, room: ui.rroom || ui.room || 'home', effort: 1, name: $('rname').value.trim(), line: 'One of your own.', small: $('rdo').value.trim() }; change('Added.', () => { state.ownReps.push(x); clearDraft('rname', 'rdo'); ui.addrep = false; ui.room = x.room; ui.open = x.id; }); },
+  value() { change('Added.', () => { state.ownValues.push({ id: 'o' + Date.now(), own: true, name: $('vname').value.trim() }); clearDraft('vname'); }); },
+  custom() { change('Added.', () => { state.customs.push({ name: $('cname').value.trim(), why: $('cwhy').value.trim(), state: 'keep' }); clearDraft('cname', 'cwhy'); ui.addcustom = false; }); },
+  restore() { let d; try { d = obj(JSON.parse($('paste').value)); } catch { return toast('That isn’t a backup. Copy all of it and try again.'); } if (d.app !== C.id) return toast('That backup is from another app.'); change('Backup restored.', () => { hydrate(d); clearDraft('paste'); ui.restore = false; }); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) act[b.dataset.do](b.dataset.id); });
+document.addEventListener('input', e => { if (e.target.id) ui.draft[e.target.id] = e.target.value; });
+document.addEventListener('toggle', e => { if (e.target.id) ui[e.target.id] = e.target.open; }, true);
+document.addEventListener('submit', e => { e.preventDefault(); if ([...e.target.querySelectorAll('[required]')].every(f => f.value.trim())) forms[e.target.dataset.form](); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea')) draw(); });
+
+// Open with #check at the end of the address to test the built-in list
+function check() {
+  const bad = [], ids = {}; all().forEach(x => { if (ids[x.id]) bad.push('Repeated id ' + x.id); ids[x.id] = 1; if (!x.name || !x.line || !x.small || !roomOf(x.room)) bad.push(x.id + ' is missing something'); if (!x.trad && x.line.length > 70) bad.push(x.id + ' has a long line'); if (x.val && !valName(x.val)) bad.push(x.id + ' has an unknown value'); });
+  C.friction.forEach(f => f.rep.forEach(r => { if (!rep(r)) bad.push('No rep ' + r); })); PACK.traditions.forEach(t => t.common.forEach(k => { if (!PACK.common[k]) bad.push(t.id + ' shares ' + k); })); return bad;
+}
+$('name').textContent = C.name; $('tagline').textContent = C.tagline;
+const hot = window.claude && window.claude.hot;
+function boot(d) { d = obj(d); let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { } hydrate(raw || d.state); if (d.ui && views[d.ui.tab]) ui = { ...ui, ...d.ui, draft: obj(d.ui.draft) }; draw(); if (location.hash === '#check') { const b = check(); toast(b.length ? b.length + ' to fix: ' + b[0] : 'All checks passed.'); } }
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+if (hot && hot.snapshot) hot.snapshot(() => ({ state, ui }));
+}
+</script>
+</body>
+</html>
