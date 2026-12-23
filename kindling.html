@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kindling start app</title>
+<meta name="claude:search" content="A small app for starting things instead of thinking about them. You type what is on your mind, say what is in the way, and get one tiny first move and a short timer. An illustrated campfire at dusk grows while you work, and finished things become stars. It keeps the next move ready, parks stray thoughts for later and can pick between two options. Similar to a focus timer, to-do list or procrastination helper.">
+<style>
+/* main carries white text, accent carries dark text. */
+:root{color-scheme:light dark;--main:#0B5F63;--accent:#FFB03A;--dark:#0A2A2E;--page:light-dark(#FFFFFF,#0B1F22);--panel:light-dark(#E3F3F1,#143438);--field:light-dark(#FFFFFF,#0B1F22);--ink:light-dark(#0A2A2E,#E8F6F3);--soft:light-dark(#45666A,#A3C6C5);--line:light-dark(#A5CCC9,#37605F);--brand:light-dark(#0B5F63,#FFB03A);--sky:light-dark(#0F5C63,#082C34);--sky2:light-dark(#2B8A84,#0E4349);--glow:light-dark(#F7C67C,#A65F3C);--far:light-dark(#1B6E6C,#0A353B);--near:light-dark(#0B4348,#061E23);--ground:light-dark(#0A3338,#04161A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:150px}
+button,textarea,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}h2:focus{outline:0}a{color:var(--brand)}
+h1,h2,h3,p,ul{margin:0}h2{font-size:clamp(1.45rem,4.5vw,1.8rem);line-height:1.15;letter-spacing:-.02em;text-wrap:balance}h3{font-size:1.12rem;line-height:1.3}small{color:var(--soft);font-size:.9rem}
+.wrap{max-width:680px;margin:auto;padding-inline:18px}.stack{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+main{padding-block:20px 24px}label,legend{font-weight:700;display:block;margin-bottom:6px;padding:0}
+textarea,input:not([type=checkbox]){display:block;width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--field)}
+textarea.move{font-size:1.25rem;font-weight:700;line-height:1.3}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--main);flex:none;margin:0}.tick{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;font-weight:500}
+.btn{border:2px solid var(--line);background:var(--field);color:var(--ink);border-radius:14px;min-height:48px;padding:8px 18px;font-weight:600;overflow-wrap:anywhere}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--dark)}.btn.on{background:var(--main);border-color:var(--main);color:#fff}.btn.quiet{border-color:transparent;background:none;text-decoration:underline;padding-inline:8px}.btn.wide{width:100%;min-height:60px;font-size:1.2rem;font-weight:800}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.two .btn,.four .btn{padding:8px 6px;line-height:1.25}
+.panel{background:var(--panel);border-radius:18px;padding:18px}.big{font-size:1.4rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.num{font-size:clamp(3rem,17vw,4.6rem);font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--brand);font-variant-numeric:tabular-nums}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.lines{list-style:none;padding:0}.lines li{border-top:1px solid var(--line);padding-block:12px;display:grid;gap:8px}.lines li:first-child{border:0}.lines p{overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:700;min-height:48px;padding-block:11px}
+nav{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}nav button{border:0;background:none;min-height:50px;border-radius:12px;font-weight:700;color:var(--soft);padding:0}nav [aria-current]{background:var(--main);color:#fff}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:9;background:var(--dark);color:#fff;border:1px solid #6BA5A3;border-radius:12px;padding:10px 16px;font-weight:700;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}#toast button{flex:none;border:0;border-radius:8px;min-height:44px;padding:0 14px;font-weight:800;color:var(--dark);background:#fff}
+#top{background:var(--sky);color:#fff}#top header{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding-block:14px 4px}h1{font-size:1.4rem;font-weight:800}#top small{color:inherit}#version{margin-left:auto}
+#scene{overflow:clip}#scene svg{display:block;width:100%;max-width:620px;margin:auto;overflow:visible}
+#flame,#light{transform-box:view-box;transform-origin:240px 196px;transition:transform 1.2s ease-out}
+.lick{transform-box:fill-box;transform-origin:50% 100%;animation:lick 1.1s ease-in-out infinite alternate}.lick.b{animation-duration:.8s}.lick.c{animation-duration:.6s}@keyframes lick{from{transform:scale(1,.93) skewX(-3deg)}to{transform:scale(.95,1.06) skewX(3deg)}}
+.spark{animation:rise 3s linear infinite}.spark:nth-child(2){animation-delay:1s}.spark:nth-child(3){animation-delay:2.1s}@keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-90px);opacity:0}}
+.pop{animation:pop 1.4s ease-out}@keyframes pop{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="top"><div class="wrap"><header><h1 id="name">Kindling</h1><small id="tagline"></small><small id="version"></small></header></div><div id="scene"></div></div>
+<main class="wrap stack" id="view"></main>
+<div class="wrap"><textarea id="dump" rows="4" aria-label="Text to copy" readonly hidden></textarea></div>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ============================================================
+   1. CONFIG: words and version. Ids are saved, so never change or reuse one.
+      Every release: raise version, add a line to the top of changes, save as a new file.
+   ============================================================ */
+const CONFIG = {
+  id: 'kindling', name: 'Kindling', tagline: 'What can I start right now?', version: '0.1',
+  changes: [{ v: '0.1', date: '24 December 2026', what: 'First version. Name a thing, get a first move, start a short timer, and leave the next move ready.' }],
+  idea: ['Nobody lights a log with a match. You start with a small stick, and the log catches later.', 'Most things we put off are logs. Thinking about them longer doesn’t make them easier to light. One small move often does, because the next step is easier to see once you’ve begun.', 'So Kindling asks what’s on your mind, finds one small move, and gets out of the way. When you stop, it keeps the next move for you, like embers under ash. Starting again takes one tap.', 'Thinking still has its place. If something costs a lot or can’t be undone, slow down. Even then, there’s a first move: write down what you know, or ask one person.'],
+  // What's in the way. mins: the timer it suggests. from: which move is offered first (0 is the smallest)
+  ways: [
+    { id: 'ready', name: 'Nothing, I’m ready', mins: 15, from: 1, note: 'Go now, while you feel like it.' },
+    { id: 'big', name: 'It’s too big', mins: 5, from: 0, note: 'Only this part. The rest can wait.' },
+    { id: 'dread', name: 'I don’t feel like it', mins: 2, from: 0, note: 'Two minutes, and you’re allowed to stop after that.' },
+    { id: 'choose', name: 'I can’t choose', mins: 5, from: 0, note: 'You’ve chosen. Now one small move.' }
+  ],
+  mins: [2, 5, 15, 25],
+  stuck: ['Do it badly on purpose. You can fix it afterwards.', 'Do half of that move. Then half again if you need to.', 'Say aloud what you’re trying to do, as if a friend had asked.', 'Skip the hard bit. Leave a gap and do the part after it.', 'What’s missing: a tool, a fact or a person? Go and get that one thing.', 'Stand up, take one slow breath, sit down and touch the work.'],
+  // Checked 24 December 2026. Check again before each release.
+  help: { name: 'Beyond Blue', phone: '1300 22 4636', link: 'https://www.beyondblue.org.au/' }
+};
+
+/* ============================================================
+   2. PACK: first moves, smallest first. Ids are never reused.
+      doing: words that settle the kind straight away.  about: words used only if no doing word fits.  say: words to use (optional)
+   ============================================================ */
+const PACK = { id: 'kindling-starter', name: 'Starter', kinds: [
+  { id: 'call', doing: 'call|phone|ring', about: '', say: 'Hi, I’m calling about ___. Who can help me with that?', moves: ['Find the number and put it on your screen', 'Write the first sentence you’ll say, then press call', 'Call, and ask just one question'] },
+  { id: 'message', doing: 'email|e-mail|message|reply|text|respond|dm', about: 'inbox|emails|messages', say: 'Sorry this took me a while. The short answer is ___.', moves: ['Open the message and type one plain line', 'Write the whole reply in three sentences, and send it', 'Answer the easiest one first'] },
+  { id: 'talk', doing: 'talk|tell|ask|apologise|apologize|say sorry|break up|confront|discuss', about: 'conversation|chat', say: 'Have you got ten minutes today? There’s something I’d like to talk about.', moves: ['Write the one thing you most want them to know', 'Send a message asking for ten minutes', 'Say the first sentence aloud, on your own'] },
+  { id: 'write', doing: 'write|draft|edit|proofread', about: 'essay|report|assignment|resume|cv|blog|thesis|letter|presentation|slides|speech|proposal|novel', moves: ['Open a page and write the worst first line you can', 'Write three headings, with nothing under them', 'Say it aloud, then type what you said'] },
+  { id: 'learn', doing: 'study|learn|read|revise|practise|practice', about: 'exam|course|homework|guitar|piano|language|book', moves: ['Open it at the exact place you’ll start', 'Do the first question, or read the first page', 'Do one small part, then explain it without looking'] },
+  { id: 'move', doing: 'exercise|walk|stretch|swim|jog|work out|workout|go for a run', about: 'gym|yoga|run|bike|fitness', moves: ['Put your shoes on', 'Go to the end of the street, then decide', 'Do one easy stretch where you are'] },
+  { id: 'tidy', doing: 'clean|tidy|declutter|sort|organise|organize|wash|vacuum|mop|unpack|pack|fold|iron', about: 'dishes|laundry|washing|garage|bathroom|kitchen|bedroom|room|wardrobe|desk|house', moves: ['Put one thing back where it lives', 'Clear one spot the size of a tray', 'Get a bag and walk around once, filling it'] },
+  { id: 'fix', doing: 'fix|repair|mend|install|hang|paint|assemble|build a|replace', about: 'tap|shelf|fence|garden|lawn|car', moves: ['Take a clear photo of what needs doing', 'Put the tools beside it', 'Do the first step only. Leave gas and mains power to a licensed person'] },
+  { id: 'paper', doing: 'apply|renew|claim|register|lodge|pay|cancel', about: 'tax|form|forms|bill|bills|insurance|licence|license|passport|visa|paperwork|application|bank|budget|my will', moves: ['Find the page or paper and open it', 'Fill in your name and the parts you already know', 'Find the due date and the one thing you’re missing'] },
+  { id: 'book', doing: 'book|buy|order|find a|choose|return (?:the|a|an|this|that|these|those)', about: 'appointment|dentist|doctor|gp|flight|flights|hotel|ticket|tickets|gift|gifts|present|presents|holiday|trip', moves: ['Open one website or find one number', 'Write two dates, or two things it must have', 'Look at three options, and pick the first that’s good enough'] },
+  { id: 'make', doing: 'start|launch|create|make|design|plan|finish|build', about: 'business|website|app|project|podcast|wedding|party|idea|music|art|dinner', moves: ['Write what you’d show someone first', 'Make a rough version on one piece of paper', 'List three pieces, circle the easiest and begin it'] },
+  { id: 'any', doing: '', about: '', moves: ['Put the thing you need in front of you', 'Do the part you could finish before a kettle boils', 'Write three small pieces, and start the easiest'] }
+],
+// For "I can't think of anything": [what, first move]
+near: [['One small tidy', 'Clear the nearest surface'], ['A message I owe someone', 'Open your messages and answer the oldest easy one'], ['Some fresh air', 'Put your shoes on and step outside'], ['Dishes', 'Wash one cup, then see'], ['A lighter phone', 'Delete ten photos you don’t need'], ['Tomorrow morning', 'Put one thing you’ll need by the door'], ['A drink of water', 'Fill a glass, and water a plant on the way'], ['Something half finished', 'Pick up the closest half-done thing'], ['A kind word', 'Tell one person something good they did'], ['The rubbish', 'Take one bag out'], ['An old email', 'Unsubscribe from one thing you never read'], ['My shoulders', 'Stand up and stretch both arms overhead']]
+};
+</script>
+
+<script>
+/* ============================================================
+   3. ENGINE: name it, get one move, start, leave the next move ready.
+   ============================================================ */
+{
+'use strict';
+const $ = id => document.getElementById(id), C = CONFIG, KEY = C.id + '-v1'; // KEY is the shape of saved data, not the app version
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [], str = v => typeof v === 'string' ? v.slice(0, 200) : '';
+const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && !isNaN(Date.parse(s));
+
+// ---- State: only what people type or do is saved ----
+let state, timer, audio, lock, ui = { tab: 'now', flow: null, name: '', later: '', next: '', paste: '', adder: false, tip: -1 };
+function hydrate(raw) {
+  const s = obj(raw), r = obj(s.run), things = arr(s.things).filter(t => str(t.id) && str(t.name)).map(t => ({ id: str(t.id), name: str(t.name), move: str(t.move) })), has = id => things.some(t => t.id === id);
+  state = { app: C.id, version: C.version, things, later: arr(s.later).filter(t => str(t.id) && str(t.name)).map(t => ({ id: str(t.id), name: str(t.name) })), done: arr(s.done).filter(t => str(t.name) && isDay(t.date)).map(t => ({ name: str(t.name), date: t.date })),
+    starts: Math.max(0, Math.floor(+s.starts) || 0), sound: s.sound !== false, land: has(s.land) ? s.land : '',
+    run: has(r.id) && +r.start > 0 && +r.end > +r.start ? { id: r.id, move: str(r.move), mins: +r.mins || 5, start: +r.start, end: +r.end, rang: r.rang === true } : null };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { } }
+function toast(msg, undo) {
+  const el = $('toast'); clearTimeout(timer); el.textContent = msg; el.hidden = false;
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); el.hidden = true; }; el.append(b); }
+  timer = setTimeout(() => el.hidden = true, undo ? 7000 : 3500);
+}
+function change(msg, fn) { const before = JSON.stringify(state); fn(); save(); draw(); toast(msg, () => { hydrate(JSON.parse(before)); save(); draw(); }); }
+const pad = n => String(n).padStart(2, '0'), newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+const nice = d => new Date(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+const thing = id => state.things.find(t => t.id === id), minutes = n => `${n} ${n === 1 ? 'minute' : 'minutes'}`;
+
+// ---- What kind of thing is it? The earliest doing word wins, then any about word ----
+function kindOf(name) {
+  const t = name.toLowerCase(), first = key => { let best = null, at = Infinity; PACK.kinds.forEach(k => { if (!k[key]) return; const i = t.search(new RegExp(`\\b(${k[key]})\\b`)); if (i >= 0 && i < at) { at = i; best = k; } }); return best; };
+  return first('doing') || first('about') || PACK.kinds.find(k => k.id === 'any');
+}
+
+// ---- The fire. It grows while someone is doing something. Starts add stones, finished things become stars. Nothing is ever taken away ----
+const left = () => state.run ? Math.max(0, state.run.end - Date.now()) : 0;
+const heat = () => state.run ? .5 + .6 * (1 - left() / (state.run.end - state.run.start)) : state.things.length ? .22 : .12;
+let shown = null;
+function scene() {
+  const stars = Math.min(40, state.done.length), stones = Math.min(11, state.starts), was = shown || { stars, stones }; shown = { stars, stones };
+  const star = i => { const x = 18 + (i * 173 + 67) % 446, y = 10 + (i * 59 + 20) % 82, r = 3 + i % 3; return `<path ${i >= was.stars ? 'class="pop"' : ''} d="M${x} ${y - r * 1.6}L${x + r * .4} ${y - r * .4} ${x + r * 1.6} ${y} ${x + r * .4} ${y + r * .4} ${x} ${y + r * 1.6} ${x - r * .4} ${y + r * .4} ${x - r * 1.6} ${y} ${x - r * .4} ${y - r * .4}z" fill="${i % 4 ? '#fff' : '#FFD98A'}"/>`; };
+  const stone = i => { const a = Math.PI * (i * 4 % 11) / 10, x = 240 + 49 * Math.cos(a), y = 201 + 15 * Math.sin(a); return `<ellipse ${i >= was.stones ? 'class="pop"' : ''} cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="9" ry="6.5" fill="${['#8FA9A6', '#B9CBC6', '#6F8C8B'][i % 3]}"/>`; };
+  const gum = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" fill="var(--near)"><path d="M-5 0Q2-46-6-84L-28-112l5-3 21 20 4-34h6l-1 40 24-24 4 4-26 34Q2-40 8 0z"/><ellipse cx="-32" cy="-116" rx="26" ry="15"/><ellipse cx="4" cy="-136" rx="32" ry="18"/><ellipse cx="36" cy="-112" rx="26" ry="14"/><ellipse cx="-12" cy="-122" rx="22" ry="12"/></g>`;
+  $('scene').innerHTML = `<svg viewBox="0 0 480 236" role="img" aria-label="Someone sitting by a campfire at dusk. ${state.run ? 'The fire is burning.' : 'The embers are glowing.'}${stars ? ' There are stars in the sky.' : ''}">
+  <defs><radialGradient id="warm"><stop offset="0" stop-color="#FFB03A" stop-opacity=".6"/><stop offset="1" stop-color="#FFB03A" stop-opacity="0"/></radialGradient></defs>
+  <path d="M-700 74Q-300 58 240 74T1180 66V240H-700z" fill="var(--sky2)"/><path d="M-700 122Q-200 108 240 120T1180 114V240H-700z" fill="var(--glow)"/>
+  ${Array.from({ length: stars }, (_, i) => star(i)).join('')}
+  <path d="M-700 150L-520 118-380 146-210 110-60 144 60 122 170 146 300 116 420 144 560 112 720 146 900 116 1180 150V240H-700z" fill="var(--far)"/>
+  <path d="M-700 160H1180V240H-700z" fill="var(--sky2)"/><path d="M196 166h90M206 172h68M160 169h22M306 171h30" stroke="var(--glow)" stroke-width="2.500" stroke-linecap="round"/>
+  ${gum(-190, 188, 1.1)}${gum(-70, 186, .9)}${gum(30, 190, 1.05)}${gum(448, 188, 1.15)}${gum(560, 186, .85)}${gum(690, 190, 1.1)}
+  <path d="M-700 182Q-300 172 0 182T480 180 1180 178V400H-700z" fill="var(--ground)"/>
+  <g id="light"><ellipse cx="240" cy="186" rx="170" ry="92" fill="url(#warm)"/></g>
+  <path d="M330 206h66" stroke="#7A4F35" stroke-width="15" stroke-linecap="round"/><ellipse cx="397" cy="206" rx="5" ry="7.500" fill="#C9946A"/>
+  <path d="M356 198l-24 2-4 20" stroke="#1D3F66" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M328 221h-9" stroke="#E8F6F3" stroke-width="7" stroke-linecap="round"/>
+  <path d="M346 202q-3-34 14-37 17 2 15 37z" fill="#E4573D"/><path d="M357 176l-16 14-16-4" stroke="#C5432C" stroke-width="7.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="324" cy="186" r="4.500" fill="#9A6242"/><path d="M322 187l-34 6" stroke="#B98A5E" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="357" cy="153" r="11" fill="#9A6242"/><path d="M345 150q1-13 13-13 13 1 12 17-1 6-5 6-1-9-20-10z" fill="#241712"/>
+  <path d="M212 204l54-13M268 204l-54-13M240 206v-18" stroke="#8A5A3A" stroke-width="8" stroke-linecap="round"/><path d="M222 201h36" stroke="#FF6A2B" stroke-width="6" stroke-linecap="round"/>
+  <g id="flame"><path class="lick" d="M240 98q34 40 30 72-3 26-30 27-28-1-30-27-1-20 15-36 3 12 9 14 9-22 6-50z" fill="#F2542D"/><path class="lick b" d="M242 130q23 26 18 48-4 18-20 18-18 0-20-19 0-13 9-22 3 8 7 9 6-14 6-34z" fill="#FF9A2E"/><path class="lick c" d="M241 160q12 14 9 25-2 10-10 10-9 0-11-10 0-8 6-13 2 4 4 4 3-7 2-16z" fill="#FFE27A"/></g>
+  ${state.run ? '<g fill="#FFD98A"><circle class="spark" cx="226" cy="120" r="2.200"/><circle class="spark" cx="252" cy="112" r="1.800"/><circle class="spark" cx="240" cy="104" r="2"/></g>' : ''}
+  ${Array.from({ length: stones }, (_, i) => stone(i)).join('')}
+  </svg>`;
+  warm();
+}
+function warm() { const h = heat(), f = $('flame'); if (!f) return; f.style.transform = `scale(${h.toFixed(3)})`; $('light').style.transform = `scale(${(.45 + h * .6).toFixed(3)})`; }
+
+// ---- Time. The clock is worked out from when it started, so a locked phone doesn't lose any ----
+const clock = () => { const s = Math.ceil(left() / 1000); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+function chime() { if (!state.sound || !audio) return; try { [523, 784].forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .35; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .04); g.gain.exponentialRampToValueAtTime(.0001, t + 1.2); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 1.3); }); } catch { } }
+async function awake() { try { if (state.run && left() && !document.hidden) { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } else if (lock) { await lock.release(); lock = null; } } catch { } }
+function tick() {
+  const r = state.run; if (!r) return;
+  if (!left() && !r.rang) { r.rang = true; save(); chime(); awake(); draw(); return; }
+  const c = $('clock'); if (c) c.textContent = clock(); if (ui.tab === 'now') warm();
+}
+
+const btn = (act, label, cls = '', id = '') => `<button type="button" class="btn ${cls}" data-do="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
+const laterForm = label => `<form id="park"><label for="later">${label}</label><div class="add"><input id="later" maxlength="140" autocomplete="off" value="${esc(ui.later)}"><button class="btn">Keep it</button></div></form>`;
+
+// ---- Now: only one of these shows at a time ----
+function runView() {
+  const r = state.run, t = thing(r.id), over = !left();
+  if (over) return `<h2 id="head" tabindex="-1">That’s your ${minutes(r.mins)}</h2><div class="panel stack"><div><small>${esc(t.name)}</small><p class="big">${esc(r.move)}</p></div><p>You’re already moving, so this is the easy time to keep going. Stopping is fine too.</p>${btn('again', `Keep going for ${minutes(r.mins)}`, 'go wide')}<div class="two">${btn('finish', 'It’s all done', '', t.id)}${btn('stop', 'Stop here')}</div></div>`;
+  return `<div class="panel stack"><div><small>${esc(t.name)}</small><p class="big">${esc(r.move)}</p></div><p class="num" id="clock" role="timer">${clock()}</p>${ui.tip >= 0 ? `<p><b>Try this:</b> ${esc(C.stuck[ui.tip % C.stuck.length])}</p>` : '<p>Put the phone down and do only this.</p>'}<div class="row">${btn('finish', 'It’s all done', '', t.id)}${btn('stop', 'Stop here')}${btn('stuck', ui.tip >= 0 ? 'Still stuck' : 'I’m stuck', 'quiet')}</div></div>${laterForm('Thought of something else? Leave it here')}`;
+}
+function landView() {
+  const t = thing(state.land);
+  return `<h2 id="head" tabindex="-1">You started. That was the hard part</h2><form id="leave" class="panel stack"><div><small>${esc(t.name)}</small><label for="next">What’s the very next move?</label><textarea id="next" class="move" rows="2" maxlength="140">${esc(ui.next)}</textarea><small>Write it while you still remember. Next time you can start with one tap.</small></div><div class="row"><button class="btn go">Save it</button>${btn('noleave', 'Skip', 'quiet')}${btn('finish', 'It’s all done', 'quiet', t.id)}</div></form>`;
+}
+function flowView() {
+  const f = ui.flow;
+  if (f.step === 'choose') return `<h2 id="head" tabindex="-1">Which two are you stuck between?</h2><form id="toss" class="stack"><div><label for="f-a">This one</label><input id="f-a" maxlength="140" autocomplete="off" value="${esc(f.a)}"></div><div><label for="f-b">Or this one</label><input id="f-b" maxlength="140" autocomplete="off" value="${esc(f.b)}"></div><div class="row"><button class="btn go">Pick for me</button>${btn('back', 'Back', 'quiet')}</div></form><p>If it costs a lot or can’t be undone, don’t leave it to luck. Go back and start with “Write down what I know about it”.</p>`;
+  if (f.step === 'picked') return `<h2 id="head" tabindex="-1">Go with this one</h2><div class="panel stack"><p class="big">${esc(f[f.pick])}</p><p>Did your heart sink a little? Then you wanted the other one, and that’s your answer.</p><div class="row">${btn('take', 'Yes, this one', 'go', f.pick)}${btn('take', 'No, the other', '', f.pick === 'a' ? 'b' : 'a')}</div></div>`;
+  const k = kindOf(f.name), w = C.ways.find(x => x.id === f.way);
+  return `<h2 id="head" tabindex="-1">${esc(f.name)}</h2><form id="light-it" class="panel stack"><div><label for="f-move">Your first move</label><textarea id="f-move" class="move" rows="2" maxlength="140">${esc(f.move)}</textarea><small>Change it to fit. Keep it to something your hands can do in the next minute.</small></div>${f.fixed ? '' : `<div>${btn('other', 'Show me a different move', 'quiet')}</div>`}${k.say && !f.fixed ? `<div><small>You could say</small><p>“${esc(k.say)}”</p></div>` : ''}
+  <div role="group" aria-label="How long"><div class="four">${C.mins.map(m => `<button type="button" class="btn ${m === f.mins ? 'on' : ''}" data-do="mins" data-id="${m}" aria-pressed="${m === f.mins}">${m} min</button>`).join('')}</div></div>${w ? `<p>${esc(w.note)}</p>` : ''}<button class="btn go wide">Start now</button></form><div>${btn('back', 'Back', 'quiet')}</div>`;
+}
+const views = {
+  now() {
+    if (state.run) return runView(); if (state.land) return landView(); if (ui.flow) return flowView();
+    const t = state.things[0], done = state.done.filter(d => d.date === today());
+    return `${t ? `<div class="panel stack"><div><small>Pick up where you left off: ${esc(t.name)}</small><p class="big">${esc(t.move || 'Do the next small bit')}</p></div>${btn('resume', 'Start now', 'go wide', t.id)}</div>` : ''}
+    <form id="begin" class="stack"><div><label for="name-it"><h2>${t ? 'Or start something else' : 'What do you keep thinking about doing?'}</h2></label><input id="name-it" maxlength="140" autocomplete="off" enterkeyhint="go" placeholder="Book the dentist" value="${esc(ui.name)}"></div>
+    <div role="group" aria-labelledby="wayq" class="stack"><h3 id="wayq">What’s in the way?</h3><div class="two">${C.ways.map(w => btn('way', w.name, '', w.id)).join('')}</div></div></form>
+    <div>${btn('near', 'I can’t think of anything', 'quiet')}</div>
+    ${done.length ? `<div class="panel"><small>Done today</small>${done.slice(-3).map(d => `<p class="big">${esc(d.name)}</p>`).join('')}${done.length > 3 ? `<p>And ${done.length - 3} more.</p>` : ''}</div>` : ''}`;
+  },
+  fire() {
+    const busy = state.run && state.run.id;
+    return `<h2>On the go</h2>${state.things.length > 3 ? '<p>That’s a few fires at once. Is there one you could finish, or let go?</p>' : ''}${state.things.length ? `<ul class="lines">${state.things.map(t => `<li><div><p><b>${esc(t.name)}</b></p><p>${t.id === busy ? 'You’re doing this now' : esc(t.move ? 'Next: ' + t.move : 'No next move saved')}</p></div><div class="row">${t.id === busy ? btn('tab', 'Go to it', 'go', 'now') : busy ? '' : btn('resume', 'Start', 'go', t.id)}${btn('finish', 'Done', '', t.id)}${btn('drop', 'Let it go', 'quiet', t.id)}</div></li>`).join('')}</ul>` : '<p>Things you’ve started show up here, each with its next move.</p>'}
+    <h2>For later</h2>${laterForm('Something on your mind? Put it down')}${state.later.length ? `<ul class="lines">${state.later.map(t => `<li><p>${esc(t.name)}</p><div class="row">${busy ? '' : btn('fromlater', 'Start', 'go', t.id)}${btn('unlater', 'Let it go', 'quiet', t.id)}</div></li>`).join('')}</ul>` : ''}
+    <h2>Done</h2>${state.done.length ? `<ul class="lines">${state.done.map((d, i) => ({ ...d, i })).reverse().slice(0, 30).map(d => `<li><div><p>${esc(d.name)}</p><small>${esc(nice(d.date))}</small></div></li>`).join('')}</ul>${state.done.length > 30 ? '<p>Older ones are in your backup.</p>' : ''}` : '<p>Finish something and it becomes a star over the fire.</p>'}`;
+  },
+  more() {
+    return `<h2>The idea</h2>${C.idea.map(x => `<p>${esc(x)}</p>`).join('')}
+    <div class="panel stack"><h3>What the picture shows</h3><p>The fire grows while you’re doing something. Each start adds a stone around it, and each finished thing becomes a star. Nothing is taken away on the days you don’t come.</p></div>
+    <div class="panel stack"><h3>If starting is hard most days</h3><p>Putting things off isn’t laziness. Being worn out, worried, low, or having ADHD can all make it hard to begin. If it’s been getting in the way of your life, it’s worth telling a doctor.</p><p>In Australia you can also talk to ${esc(C.help.name)} on ${esc(C.help.phone)}, any hour. <a href="${esc(C.help.link)}" target="_blank" rel="noopener noreferrer">Visit the website</a></p></div>
+    <h2>Settings</h2><div class="panel"><label class="tick"><input type="checkbox" id="sound" ${state.sound ? 'checked' : ''}>Play a soft sound when time’s up</label><p><small>The sound needs the app open on your screen. If your phone locks, the time still counts and the app will be waiting.</small></p></div>
+    <div class="panel stack"><h3>Your backup</h3><p>Everything stays on this device, and anyone who can open it can see it.</p><div class="row">${btn('backup', 'Copy a backup')}${btn('wipe', 'Clear everything', 'quiet')}</div><details id="adder" ${ui.adder ? 'open' : ''}><summary>Restore a backup</summary><form id="restore" class="stack"><div><label for="paste">Paste it here</label><textarea id="paste" rows="3">${esc(ui.paste)}</textarea></div><div><button class="btn go">Restore it</button></div></form></details></div>
+    <div class="panel stack"><h3>${esc(C.name)} version ${esc(C.version)}</h3>${C.changes.map(c => `<p><strong>${esc(c.v)}</strong>, ${esc(c.date)}. ${esc(c.what)}</p>`).join('')}</div>`;
+  }
+};
+function draw(top) {
+  const was = document.activeElement, typing = was && $('view').contains(was) && /INPUT|TEXTAREA/.test(was.tagName) ? was.id : '', k = was && was.dataset ? was.dataset.do : '', kid = k ? was.dataset.id : '';
+  $('nav').innerHTML = [['now', 'Now'], ['fire', 'My fire'], ['more', 'More']].map(([i, l]) => `<button data-do="tab" data-id="${i}" ${i === ui.tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
+  $('scene').hidden = ui.tab !== 'now'; $('dump').hidden = true; if (ui.tab === 'now') scene();
+  $('view').innerHTML = views[ui.tab]();
+  if (top) { scrollTo(0, 0); if ($('head')) $('head').focus({ preventScroll: true }); return; }
+  const el = typing ? $(typing) : k ? [...document.querySelectorAll('[data-do]')].find(e => e.dataset.do === k && e.dataset.id === kid) : null; if (el) el.focus({ preventScroll: true });
+}
+function copy(txt, msg) { const show = () => { const d = $('dump'); d.hidden = false; d.value = txt; d.focus(); d.select(); toast('Copy the selected text.'); }; try { navigator.clipboard.writeText(txt).then(() => toast(msg), show); } catch { show(); } }
+function miss(id, msg) { toast(msg); const e = $(id); if (e) e.focus(); }
+function plan(name, way, extra = {}) { const w = C.ways.find(x => x.id === way), m = kindOf(name).moves, i = w ? w.from : 0; ui.flow = { step: 'move', name, way, i, move: m[i % m.length], mins: w ? w.mins : 5, ...extra }; draw(true); }
+function light(id, move, mins) {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { }
+  const now = Date.now(), t = thing(id); t.move = move; state.things = [t, ...state.things.filter(x => x !== t)];
+  state.run = { id, move, mins, start: now, end: now + mins * 6e4, rang: false }; state.land = ''; state.starts++; ui.flow = null; ui.tip = -1; ui.tab = 'now'; ui.next = ''; save(); draw(true); awake();
+}
+
+const act = {
+  tab(t) { ui.tab = t; draw(); scrollTo(0, 0); }, back() { ui.flow = null; draw(true); },
+  begin() { act.way('ready'); },
+  way(w) { const n = ui.name.trim(); if (w === 'choose') { ui.flow = { step: 'choose', a: n, b: '' }; return draw(true); } if (!n) return miss('name-it', 'Type the thing first. A few words will do.'); plan(n, w); },
+  toss() { const f = ui.flow; f.a = f.a.trim(); f.b = f.b.trim(); if (!f.a || !f.b) return miss(f.a ? 'f-b' : 'f-a', 'Add both, and I’ll pick one.'); f.pick = Math.random() < .5 ? 'a' : 'b'; f.step = 'picked'; draw(true); },
+  take(k) { plan(ui.flow[k], 'choose'); },
+  near() { const n = PACK.near, [name, move] = n[Math.floor(Math.random() * n.length)]; plan(name, 'near', { move, fixed: true }); },
+  other() { const f = ui.flow, m = kindOf(f.name).moves; f.i++; f.move = m[f.i % m.length]; draw(); }, mins(m) { ui.flow.mins = +m; draw(); },
+  'light-it'() {
+    const f = ui.flow, move = f.move.trim(); if (!move) return miss('f-move', 'Write one small move first.');
+    let t = state.things.find(x => x.name.toLowerCase() === f.name.toLowerCase()); if (!t) { t = { id: newId(), name: f.name, move }; state.things.push(t); }
+    if (f.later) state.later = state.later.filter(x => x.id !== f.later); ui.name = ''; light(t.id, move, f.mins);
+  },
+  resume(id) { const t = thing(id); if (!t.move) { ui.tab = 'now'; state.land = ''; return plan(t.name, 'big'); } light(id, t.move, 5); }, again() { const r = state.run; light(r.id, r.move, r.mins); },
+  stuck() { ui.tip++; draw(); }, stop() { const id = state.run.id; state.run = null; state.land = id; thing(id).move = ''; ui.next = ''; save(); draw(true); awake(); },
+  leave() { const n = ui.next.trim(); if (!n) return miss('next', 'Write the next move, or tap Skip.'); thing(state.land).move = n; state.land = ''; ui.next = ''; save(); draw(true); toast('Saved. It’ll be here when you come back.'); },
+  noleave() { state.land = ''; ui.next = ''; save(); draw(true); },
+  finish(id) { const t = thing(id); change('Done. That’s a new star.', () => { state.done.push({ name: t.name, date: today() }); state.things = state.things.filter(x => x !== t); if (state.run && state.run.id === id) state.run = null; if (state.land === id) state.land = ''; }); awake(); if (ui.tab === 'now') scrollTo(0, 0); },
+  drop(id) { change('Let go.', () => { state.things = state.things.filter(x => x.id !== id); if (state.run && state.run.id === id) state.run = null; if (state.land === id) state.land = ''; }); awake(); },
+  park() { const n = ui.later.trim(); if (!n) return miss('later', 'Type it first.'); change('Kept in My fire, for later.', () => { state.later.push({ id: newId(), name: n }); ui.later = ''; }); },
+  fromlater(id) { const t = state.later.find(x => x.id === id); ui.tab = 'now'; state.land = ''; plan(t.name, 'big', { later: id }); }, unlater(id) { change('Let go.', () => { state.later = state.later.filter(x => x.id !== id); }); },
+  backup() { copy(JSON.stringify(state), 'Backup copied.'); }, wipe() { change('Everything’s cleared.', () => { hydrate({}); ui.flow = null; ui.name = ui.later = ui.next = ''; }); awake(); scrollTo(0, 0); },
+  restore() { let d; try { d = JSON.parse(ui.paste); } catch { return toast('That isn’t a complete backup. Copy all of it and try again.'); } if (!d || d.app !== C.id) return toast('That isn’t a Kindling backup.'); change('Backup restored.', () => { hydrate(d); ui.paste = ''; ui.adder = false; ui.flow = null; }); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) { e.preventDefault(); $('toast').hidden = true; act[b.dataset.do](b.dataset.id); } });
+document.addEventListener('submit', e => { e.preventDefault(); $('toast').hidden = true; act[e.target.id](); });
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'name-it') ui.name = t.value; else if (['later', 'next', 'paste'].includes(t.id)) ui[t.id] = t.value; else if (ui.flow && t.id.startsWith('f-')) ui.flow[t.id.slice(2)] = t.value; });
+document.addEventListener('change', e => { if (e.target.id === 'sound') { state.sound = e.target.checked; save(); } });
+document.addEventListener('toggle', e => { if (e.target.id === 'adder') ui.adder = e.target.open; }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); awake(); } }); setInterval(tick, 1000);
+
+// Open with #check at the end of the address to test the moves and the matching
+function check() {
+  const bad = [], ids = {}; PACK.kinds.forEach(k => { if (ids[k.id]) bad.push('Repeated id ' + k.id); ids[k.id] = 1; if (k.moves.length < 3) bad.push(k.id + ' needs more moves'); k.moves.forEach(m => { if (m.length > 90) bad.push(k.id + ' has a long move'); }); });
+  Object.entries({ 'Call the dentist': 'call', 'Book the dentist': 'book', 'Write a book': 'write', 'Read a book': 'learn', 'Clean the car': 'tidy', 'Fix the kitchen tap': 'fix', 'Do my tax return': 'paper', 'Return the shoes': 'book', 'Reply to Sam': 'message', 'Start a business': 'make', 'Go to the gym': 'move', 'Talk to Dad': 'talk', 'Dentist': 'book', 'Essay': 'write', 'Something odd': 'any', '': 'any' }).forEach(([t, k]) => { const g = kindOf(t).id; if (g !== k) bad.push(`“${t}” gave ${g}`); });
+  if (C.changes[0].v !== C.version) bad.push('Version and changes do not match'); return bad;
+}
+$('name').textContent = C.name; $('tagline').textContent = C.tagline; $('version').textContent = 'v' + C.version;
+const hot = window.claude && window.claude.hot;
+function boot(d) { d = obj(d); let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { } hydrate(raw || d.state); if (d.ui && views[d.ui.tab]) ui = { ...ui, ...d.ui }; if (state.run && !left()) state.run.rang = true; draw(); awake(); if (location.hash === '#check') { const b = check(); toast(b.length ? b.length + ' to fix: ' + b.join('; ') : 'All checks passed.'); } }
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+if (hot && hot.snapshot) hot.snapshot(() => ({ state, ui }));
+}
+</script>
+</body>
+</html>
