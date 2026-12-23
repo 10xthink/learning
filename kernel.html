@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kernel money app</title>
+<meta name="claude:search" content="A small app that helps with one question: what is this money for? It works out what is really free until money next comes in, from what someone has, what is due and a date, with no bank link. An illustrated farm has a table, a storehouse, a field and an open gate for the four jobs of money: eat, keep, plant and share. It gives one small idea to suit having some to spare, being tight, or not wanting to look. Similar to a budget planner or payday calculator.">
+<style>
+/* main carries white text, accent carries dark text. */
+:root{color-scheme:light dark;--main:#A3322B;--accent:#F7C24A;--dark:#331512;--page:light-dark(#FFFFFF,#1E100F);--panel:light-dark(#FFF1D2,#38201C);--field:light-dark(#FFFFFF,#1E100F);--ink:light-dark(#331512,#FBEBDD);--soft:light-dark(#75504A,#D3B0A4);--line:light-dark(#DDBE9A,#71483F);--brand:light-dark(#A3322B,#F7C24A);--sky:light-dark(#7CCBD3,#33254F);--sun:light-dark(#FFF0B8,#F3D9A2);--far:light-dark(#E9A53A,#5A3A5C);--mid:light-dark(#F7C24A,#7A4A50);--ground:light-dark(#7A9A3C,#2F3B2C);--words:light-dark(#331512,#FFFFFF)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:150px}
+button,textarea,select,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+h1,h2,h3,p,ul,ol{margin:0}h2{font-size:clamp(1.45rem,4.5vw,1.8rem);line-height:1.15;letter-spacing:-.02em;text-wrap:balance}h3{font-size:1.12rem;line-height:1.3}small{color:var(--soft);font-size:.9rem}ol{padding-left:1.3em;display:grid;gap:8px}
+.wrap{max-width:680px;margin:auto;padding-inline:18px}.stack{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.between{justify-content:space-between}.tight{flex-wrap:nowrap}
+main{padding-block:20px 24px}label,legend{font-weight:700;display:block;margin-bottom:6px;padding:0}fieldset{border:0;margin:0;padding:0}
+textarea,select,input:not([type=checkbox]){display:block;width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--field)}input[type=date]{appearance:none;-webkit-appearance:none}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--main);flex:none;margin:0}.tick{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;font-weight:500}
+.amt{position:relative}.amt span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--soft);font-weight:700}.amt input{padding-left:34px!important}
+.bill{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}.x{border:0;background:none;min-height:44px;font-size:1.4rem;color:var(--soft)}
+.btn{border:2px solid var(--line);background:var(--field);color:var(--ink);border-radius:14px;min-height:48px;padding:8px 18px;font-weight:600}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--dark)}.btn.on{background:var(--main);border-color:var(--main);color:#fff}.btn.quiet{border-color:transparent;background:none;text-decoration:underline;padding-inline:8px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three .btn{padding:8px 6px;line-height:1.25;font-size:.95rem}
+.panel{background:var(--panel);border-radius:18px;padding:18px}.big{font-size:1.25rem;font-weight:700;line-height:1.3}
+.num{font-size:clamp(2.6rem,13vw,3.6rem);font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--brand);overflow-wrap:anywhere}
+.lines{list-style:none;padding:0}.lines li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line)}.lines li:first-child{border:0}.paid{text-decoration:line-through;color:var(--soft)}
+.job{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center}.job label{margin:0}.job small{display:block;font-weight:500}
+details p{margin-bottom:8px}summary{cursor:pointer;font-weight:700;min-height:48px;padding-block:11px}
+nav{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}nav button{border:0;background:none;min-height:50px;border-radius:12px;font-weight:700;color:var(--soft);padding:0}nav [aria-current]{background:var(--main);color:#fff}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:9;background:var(--dark);color:#fff;border:1px solid #A9766B;border-radius:12px;padding:10px 16px;font-weight:700;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}#toast button{flex:none;border:0;border-radius:8px;min-height:44px;padding:0 14px;font-weight:800;color:var(--dark);background:#fff}
+#top{background:var(--sky);color:var(--words)}#top header{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding-block:14px 4px}h1{font-size:1.4rem;font-weight:800}#top small{color:inherit}#version{margin-left:auto}
+#scene{overflow:clip}#scene svg{display:block;width:100%;max-width:620px;margin:auto;overflow:visible}
+#jobs{background:var(--ground);padding:4px 0 12px;position:relative}#jobs div{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-inline:8px}#jobs button{border:0;border-radius:12px;min-height:48px;background:light-dark(#FFF8E6,#1E100F);color:var(--ink);font-weight:700;padding:0}#jobs [aria-pressed=true]{background:var(--accent);color:var(--dark)}
+.pop{animation:pop .5s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="top"><div class="wrap"><header><h1 id="name">Kernel</h1><small id="tagline"></small><small id="version"></small></header></div><div id="scene"></div><div id="jobs" role="group" aria-label="The four jobs of money"></div></div>
+<main class="wrap stack" id="view"></main>
+<div class="wrap"><textarea id="dump" rows="4" aria-label="Text to copy" readonly hidden></textarea></div>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ============================================================
+   1. CONFIG: words and version. Ids are saved, so never change or reuse one.
+      Every release: raise version, add a line to the top of changes, save as a new file.
+   ============================================================ */
+const CONFIG = {
+  id: 'kernel', name: 'Kernel', tagline: 'What is this money for?', version: '0.1',
+  changes: [{ v: '0.1', date: '24 December 2026', what: 'First version. What’s free until money next comes in, four jobs and 36 small ideas.' }],
+  idea: {
+    short: 'A kernel is one grain. You can eat it, keep it, plant it or share it. Money has the same four jobs. Kernel shows what’s really free until money next comes in, and gives you one small thing to do with it.',
+    long: ['Not everyone gets the same harvest. Some have plenty, some have barely enough, and it changes from year to year. But every harvest has the same four jobs: some to eat, some to keep, some to plant and some to share.', 'There’s no correct split. In a hard month everything may go to Eat, and that’s the right answer for that month.', 'So Kernel doesn’t look back and tell you what you did wrong. It looks at the money in front of you and asks what it’s for.']
+  },
+  // The four jobs, left to right as they stand in the picture
+  jobs: [
+    { id: 'eat', name: 'Eat', line: 'Live on it now', covers: 'Food, home, bills, the least you must pay on debts, and some fun.', nature: 'Every creature eats before it does anything else.' },
+    { id: 'keep', name: 'Keep', line: 'For a lean day', covers: 'A buffer, big bills you know are coming, and clearing debt faster.', nature: 'A squirrel fills its store in autumn, and empties it in winter. That’s what it’s for.' },
+    { id: 'plant', name: 'Plant', line: 'So there’s more later', covers: 'Skills, tools, health and long-term saving.', nature: 'A seed makes roots before anything shows.' },
+    { id: 'share', name: 'Share', line: 'So others are held too', covers: 'Family, gifts, community and giving.', nature: 'A flower feeds the bee that helps it.' }
+  ],
+  // start: which job is suggested first
+  kinds: [
+    { id: 'spare', name: 'Some to spare', start: 'keep', note: 'Give it a job before it disappears.' },
+    { id: 'tight', name: 'It’s tight', start: 'eat', note: 'Look after the essentials first, then make one call or one small change.' },
+    { id: 'avoid', name: 'I’d rather not look', start: 'eat', note: 'One small thing, two minutes, then stop.' }
+  ],
+  words: 'Hi, I have a bill due soon and I can’t pay all of it on time. Can you tell me what hardship options you have?',
+  symbols: ['$', '£', '€', '₹', '¥', 'R'],
+  // Checked 24 December 2026. Check again before each release.
+  help: [
+    { name: 'National Debt Helpline', phone: '1800 007 007', what: 'Free, confidential financial counselling. Weekdays, 9:30 am to 4:30 pm.', link: 'https://ndh.org.au/' },
+    { name: 'Mob Strong Debt Help', phone: '1800 808 488', what: 'Free, for Aboriginal and Torres Strait Islander people. Weekdays, 9:30 am to 4:30 pm.' },
+    { name: '1800RESPECT', phone: '1800 737 732', what: 'If someone controls your money, watches what you spend or runs up debts in your name, it can be a form of abuse. Free, any hour.', link: 'https://1800respect.org.au/violence-and-abuse/financial-abuse' }
+  ]
+};
+
+/* ============================================================
+   2. PACK: the ideas. Ids are never reused.
+      group: eat, keep, plant or share.  tags: spare, tight, avoid
+   ============================================================ */
+const PACK = { id: 'kernel-starter', name: 'Starter', items: [
+  { id: 'e1', group: 'eat', tags: ['spare'], name: 'Choose one thing to enjoy, and pay for it on purpose', line: 'Fun is part of what money’s for.' },
+  { id: 'e2', group: 'eat', tags: ['spare'], name: 'Stock up for the night you’ll be too tired to cook', line: 'Something quick in the freezer is a kindness to later.' },
+  { id: 'e3', group: 'eat', tags: ['spare'], name: 'Pay one bill early', line: 'Then that money can’t wander off.' },
+  { id: 'e4', group: 'eat', tags: ['tight'], name: 'Write down what’s due before money next comes in', line: 'Only that. The rest of the year can wait.' },
+  { id: 'e5', group: 'eat', tags: ['tight'], name: 'Put food, home, power and medicine at the top', line: 'They come first. The others can get a phone call.' },
+  { id: 'e6', group: 'eat', tags: ['tight'], name: 'Plan one good meal around what’s in the cupboard', line: 'The aim is to use things up, not to go without.' },
+  { id: 'e7', group: 'eat', tags: ['avoid'], name: 'Open your balance, say the number aloud, close it', line: 'That’s the whole job. You’ve looked.' },
+  { id: 'e8', group: 'eat', tags: ['avoid'], name: 'Open one envelope or email about money', line: 'You don’t have to answer it today.' },
+  { id: 'e9', group: 'eat', tags: ['avoid'], name: 'Name the one bill that’s on your mind', line: 'A bill with a name is easier to deal with than a worry.' },
+
+  { id: 'k1', group: 'keep', tags: ['spare'], name: 'Move a little aside today, before the week finds it', line: 'Any amount. A store starts with one nut.' },
+  { id: 'k2', group: 'keep', tags: ['spare'], name: 'Pick one big bill you know is coming', line: 'Rego, school, a birthday. Put the first bit towards it.' },
+  { id: 'k3', group: 'keep', tags: ['spare'], name: 'Find out which debt has the highest interest rate', line: 'Interest grows like a weed. It helps to know which one is fastest.' },
+  { id: 'k4', group: 'keep', tags: ['tight'], name: 'Contact one company before the due date', line: 'Ask what hardship options they have. They get asked every day.' },
+  { id: 'k5', group: 'keep', tags: ['tight'], name: 'Cancel one thing you don’t use any more', line: 'Look for the small amounts that leave every month.' },
+  { id: 'k6', group: 'keep', tags: ['tight'], name: 'Let yourself keep nothing aside this time', line: 'A store is for lean days, and this may be one.' },
+  { id: 'k7', group: 'keep', tags: ['avoid'], name: 'Find one bill and read only the date', line: 'Now you know how long you have.' },
+  { id: 'k8', group: 'keep', tags: ['avoid'], name: 'Put every money letter in one place', line: 'A drawer, a box, a folder. No need to open them yet.' },
+  { id: 'k9', group: 'keep', tags: ['avoid'], name: 'Ask yourself what would help you worry less', line: 'A week’s food? One bill gone? Write the first answer.' },
+
+  { id: 'p1', group: 'plant', tags: ['spare'], name: 'Put an hour or a few dollars into a skill you use', line: 'Roots come first. It may not show for a while.' },
+  { id: 'p2', group: 'plant', tags: ['spare'], name: 'Look after something before it breaks', line: 'A tyre, a tooth, a tap. Small now is often cheaper than big later.' },
+  { id: 'p3', group: 'plant', tags: ['spare'], name: 'Find out where your retirement savings are', line: 'In Australia that’s your super. Today, only find it.' },
+  { id: 'p4', group: 'plant', tags: ['tight'], name: 'Check for one payment or discount you may be able to get', line: 'Start with the official government site. Looking is free.' },
+  { id: 'p5', group: 'plant', tags: ['tight'], name: 'Use something free that helps you grow', line: 'Libraries often lend much more than books.' },
+  { id: 'p6', group: 'plant', tags: ['tight'], name: 'Write down one thing you do well that people pay for', line: 'Nothing to do with it yet. It’s a seed.' },
+  { id: 'p7', group: 'plant', tags: ['avoid'], name: 'Finish this line: “I want enough so that I can...”', line: 'Money’s easier to look at when you know what it’s for.' },
+  { id: 'p8', group: 'plant', tags: ['avoid'], name: 'Remember what you heard about money as a child', line: 'Is it still true for you, or only familiar?' },
+  { id: 'p9', group: 'plant', tags: ['avoid'], name: 'Choose a time this week to look for two minutes', line: 'Put it next to something nice, like a cup of tea.' },
+
+  { id: 's1', group: 'share', tags: ['spare'], name: 'Give a small amount to someone near you', line: 'It doesn’t have to be a cause. It can be a person.' },
+  { id: 's2', group: 'share', tags: ['spare'], name: 'Pay for something you usually enjoy for free', line: 'The busker, the local paper, the app someone made alone.' },
+  { id: 's3', group: 'share', tags: ['spare'], name: 'Thank someone who helped you when it was tight', line: 'Pay it back, pass it on, or just say it.' },
+  { id: 's4', group: 'share', tags: ['tight'], name: 'Share time, a meal or a lift', line: 'It counts the same.' },
+  { id: 's5', group: 'share', tags: ['tight'], name: 'Let someone help you this time', line: 'The flower needs the bee too.' },
+  { id: 's6', group: 'share', tags: ['tight'], name: 'Say “not this month” to one request', line: 'You can care about someone and have nothing spare.' },
+  { id: 's7', group: 'share', tags: ['avoid'], name: 'Tell one person you trust, “Money’s on my mind”', line: 'You don’t have to share any numbers.' },
+  { id: 's8', group: 'share', tags: ['avoid'], name: 'Pass on one thing you don’t need', line: 'Giving isn’t only for people with money.' },
+  { id: 's9', group: 'share', tags: ['avoid'], name: 'Notice one good thing today that cost nothing', line: 'Then point it out to someone.' }
+] };
+</script>
+
+<script>
+/* ============================================================
+   3. ENGINE: do the sum, suggest one thing, remember it.
+      All amounts are whole cents, so sums stay exact.
+   ============================================================ */
+{
+'use strict';
+const $ = id => document.getElementById(id), C = CONFIG, KEY = C.id + '-v1'; // KEY is the shape of saved data, not the app version
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
+const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && !isNaN(Date.parse(s)), cents = v => Number.isFinite(+v) ? Math.round(+v) : 0, pos = v => Math.max(0, cents(v));
+const SET = ['keep', 'plant', 'share'], job = id => C.jobs.find(j => j.id === id);
+
+// ---- State: only what people choose, do or add is saved ----
+let state, timer, ui = { tab: 'now', job: '', skip: 0, more: false, peek: false, form: null, alloc: null, paste: '', adder: false };
+function hydrate(raw) {
+  const s = obj(raw), days = {}, m = obj(s.money);
+  Object.entries(obj(s.days)).forEach(([d, v]) => { if (isDay(d)) days[d] = arr(v).filter(x => x.name && job(x.job)).map(x => ({ id: String(x.id || ''), job: x.job, name: String(x.name) })); });
+  state = { app: C.id, version: C.version, met: s.met === true, kind: C.kinds.some(k => k.id === s.kind) ? s.kind : '', symbol: C.symbols.includes(s.symbol) ? s.symbol : '$', hide: s.hide === true, days,
+    money: isDay(m.date) ? { have: cents(m.have), date: m.date, asOf: isDay(m.asOf) ? m.asOf : today(), bills: arr(m.bills).map((b, i) => ({ id: String(b.id || 'b' + i), name: String(b.name || 'A bill'), amt: pos(b.amt), paid: b.paid === true })), set: Object.fromEntries(SET.map(k => [k, pos(obj(m.set)[k])])) } : null };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { } }
+function toast(msg, undo) {
+  const el = $('toast'); clearTimeout(timer); el.textContent = msg; el.hidden = false;
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); el.hidden = true; }; el.append(b); }
+  timer = setTimeout(() => el.hidden = true, undo ? 7000 : 3500);
+}
+function change(msg, fn) { const before = JSON.stringify(state); fn(); save(); draw(); toast(msg, () => { hydrate(JSON.parse(before)); ui.alloc = null; save(); draw(); }); }
+
+// ---- Dates, by the phone's own calendar ----
+const pad = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function today() { return iso(new Date()); }
+const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const nice = d => new Date(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+
+// ---- The sum: what you have, less what's due, less what you've set aside ----
+function sum(m, now) {
+  const due = m.bills.reduce((a, b) => a + (b.paid ? 0 : b.amt), 0), free = m.have - due, aside = SET.reduce((a, k) => a + m.set[k], 0), days = gap(now, m.date), eat = free - aside;
+  return { due, free, aside, eat, days, day: days > 0 && eat > 0 ? Math.floor(eat / days / 100) : 0 };
+}
+function read(v) { const t = String(v ?? '').replace(/[\s,$£€₹¥R]/g, ''); return /^\d{1,9}(\.\d{0,2})?$|^\.\d{1,2}$/.test(t) ? Math.round(+t * 100) : null; } // null means it isn't an amount
+const plain = c => (Math.abs(c) / 100).toLocaleString(undefined, c % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 });
+const cash = c => state.hide ? state.symbol + '•••' : (c < 0 ? '−' : '') + state.symbol + plain(c);
+const typed = c => c % 100 ? (Math.abs(c) / 100).toFixed(2) : String(Math.abs(c) / 100);
+
+// ---- The farm. It fills with what people do, never with how much they have ----
+const did = () => state.days[today()] || [], count = id => Math.min(5, Object.values(state.days).flat().filter(m => m.job === id).length);
+let shown = null;
+function farm() {
+  const n = Object.fromEntries(C.jobs.map(j => [j.id, count(j.id)])), fresh = shown || n, pick = (id, list) => list.slice(0, n[id]).map((x, i) => `<g ${i >= fresh[id] ? 'class="pop"' : ''}>${x}</g>`).join('');
+  shown = n;
+  const wheat = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0Q-1-20 1-40M-7 0Q-9-16-12-31M7 0Q9-16 12-31" fill="none" stroke="#C98A1E" stroke-width="2.6" stroke-linecap="round"/>${[[1, -40, 0], [-12, -31, -14], [12, -31, 14]].map(([a, b, r]) => `<g transform="translate(${a} ${b}) rotate(${r})" fill="#FFD968"><ellipse cy="-9" rx="3" ry="5"/><ellipse cx="-4" cy="-2" rx="2.8" ry="5" transform="rotate(-24 -4 -2)"/><ellipse cx="4" cy="-2" rx="2.8" ry="5" transform="rotate(24 4 -2)"/><ellipse cx="-4" cy="6" rx="2.8" ry="5" transform="rotate(-24 -4 6)"/><ellipse cx="4" cy="6" rx="2.8" ry="5" transform="rotate(24 4 6)"/></g>`).join('')}</g>`;
+  const sack = (x, y) => `<path d="M${x - 9} ${y}q-4-13 5-19l-2-5h12l-2 5q9 6 5 19z" fill="#EBCB95"/><path d="M${x - 5} ${y - 19}h10" stroke="#A3322B" stroke-width="2.5"/>`;
+  const rows = [174, 184, 194, 204].map((y, i) => `<path d="M${262 - i * 5} ${y}Q300 ${y - 5} ${338 + i * 5} ${y}" stroke="#6B3E26" stroke-width="6" fill="none" stroke-linecap="round"/>`).join('');
+  const apple = (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#D9402F"/><path d="M${x} ${y - 5}l2-4" stroke="#5B3A1E" stroke-width="1.6"/>`;
+  $('scene').innerHTML = `<svg viewBox="0 0 480 214" role="img" aria-label="A small farm. ${C.jobs.map(j => ({ eat: 'A table', keep: 'a storehouse', plant: 'a field', share: 'an open gate' })[j.id] + (n[j.id] ? ', filling up' : '')).join('; ')}.">
+  <circle cx="306" cy="66" r="44" fill="var(--sun)"/>
+  <path d="M-700 132Q-420 84-200 120T70 104 250 124 420 96 620 118 1180 96V260H-700z" fill="var(--far)"/>
+  <path d="M-700 150Q-300 118-60 144T190 134 400 142 640 130 1180 150V260H-700z" fill="var(--mid)"/>
+  <g stroke="var(--far)" stroke-width="2.5" fill="none" opacity=".8"><path d="M-60 158Q60 142 130 146M210 142Q330 146 560 138M-300 160Q-180 142-80 152M600 144Q760 136 900 152"/></g>
+  <path d="M-700 168Q-260 148 0 162T240 158 480 162 1180 164V300H-700z" fill="var(--ground)"/>
+  <path d="M8 146q-5-32-1-62h9q-1 32 7 62z" fill="#5B3A1E" transform="translate(0 24)"/><g fill="light-dark(#4F7A35,#40543A)"><circle cx="-6" cy="96" r="24"/><circle cx="16" cy="74" r="29"/><circle cx="40" cy="98" r="22"/><circle cx="14" cy="104" r="22"/></g>
+  <path d="M30 172h66M40 172v28M86 172v28" stroke="#5B3A1E" stroke-width="6" stroke-linecap="round"/><path d="M26 167h74l-5 15q-7-5-13 0t-13 0-12 0-13 0-13 0z" fill="light-dark(#FFF8E6,#E8D3C4)"/>
+  ${pick('eat', ['<path d="M50 166q-2-13 13-13t13 13z" fill="#D88A3A"/><path d="M57 157l3 5M64 155l2 6" stroke="#FFE2A8" stroke-width="2" stroke-linecap="round"/>', '<path d="M32 156h15q0 10-7.500 10T32 156z" fill="#2C7F8C"/><path d="M36 152q-3-3 0-6M43 152q-3-3 0-6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>', '<path d="M81 166q-3-9 1-15h8q4 6 1 15z" fill="#A3322B"/><path d="M92 154q6 3 0 8" stroke="#A3322B" stroke-width="2.500" fill="none"/>', '<path d="M83 151q-6-8 0-13M87 151q0-9 1-14M89 151q7-6 6-11" stroke="#3E6B2C" stroke-width="2" fill="none"/><circle cx="83" cy="137" r="4" fill="#F28C8C"/><circle cx="89" cy="135" r="4" fill="#fff"/><circle cx="95" cy="139" r="4" fill="#F7C24A"/>', '<path d="M22 198h20M26 198v9M38 198v9" stroke="#5B3A1E" stroke-width="5" stroke-linecap="round"/><path d="M88 198h20M92 198v9M104 198v9" stroke="#5B3A1E" stroke-width="5" stroke-linecap="round"/>'])}
+  <path d="M140 188v-68l40-32 40 32v68z" fill="#A3322B"/><path d="M130 124l50-41 50 41" stroke="light-dark(#5E1A17,#48161A)" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="180" cy="112" r="8" fill="#F7C24A"/><path d="M154 188v-54h52v54z" fill="#4A1815"/><path d="M154 134h-15v54h15zM206 134h15v54h-15z" fill="#C9483C" stroke="#FFF1D2" stroke-width="2"/><path d="M139 188l15-54M221 188l-15-54" stroke="#FFF1D2" stroke-width="2"/>
+  ${pick('keep', [sack(167, 187), sack(193, 187), sack(180, 188), sack(173, 166), sack(188, 166)])}
+  <path d="M252 180Q300 158 348 180L362 212H238z" fill="#8A5433"/>${rows}
+  ${pick('plant', [wheat(300, 186), wheat(272, 193), wheat(328, 193), wheat(286, 206, 1.1), wheat(314, 206, 1.1)])}
+  <path d="M374 152v44M388 152v44M452 152v44M466 152v44M480 152v44" stroke="light-dark(#FFF8E6,#CDB4A6)" stroke-width="6" stroke-linecap="round"/><path d="M368 164h26M368 180h26M446 164h760M446 180h760" stroke="light-dark(#FFF8E6,#CDB4A6)" stroke-width="5"/><path d="M400 200Q424 178 418 160H434Q444 182 446 206T452 260H380z" fill="light-dark(#E8C88E,#6C5245)"/><path d="M394 158l20 9v32l-20-9zM394 190l20-23" fill="none" stroke="#C9483C" stroke-width="5" stroke-linejoin="round"/>
+  ${n.share ? '<path d="M446 194h32l-4 16h-24z" fill="#B87333"/><path d="M448 199h28" stroke="#8A5433" stroke-width="2"/>' : ''}${pick('share', [apple(454, 191), apple(464, 190), apple(473, 191), apple(459, 183), '<path d="M382 146q-9 1-10-8 4-9 12-7 2-6 8-4l6 3-6 3q0 11-10 13z" fill="#2C7F8C"/><circle cx="389" cy="130" r="1.500" fill="#fff"/>'])}
+  </svg>`;
+  $('jobs').innerHTML = `<div>${C.jobs.map(j => `<button data-do="job" data-id="${j.id}" aria-pressed="${!!state.kind && j.id === now()}">${j.name}</button>`).join('')}</div>`;
+}
+
+// ---- One suggestion for this job and this kind of day ----
+const now = () => ui.job || (C.kinds.find(k => k.id === state.kind) || C.kinds[1]).start;
+function ideas() {
+  const done = did().map(m => m.id), n = Date.parse(today()) / 864e5, all = PACK.items.filter(x => x.group === now() && x.tags.includes(state.kind)), list = all.map((_, i) => all[(n + i) % all.length]).filter(x => !done.includes(x.id));
+  return { left: list.length, item: list.length ? list[ui.skip % list.length] : null };
+}
+const btn = (act, label, cls = '', id = '') => `<button type="button" class="btn ${cls}" data-do="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
+const eye = () => btn('hide', state.hide ? 'Show amounts' : 'Hide amounts', 'quiet');
+const amount = (id, value, label = '') => `<div class="amt"><span aria-hidden="true">${esc(state.symbol)}</span><input id="${id}" inputmode="decimal" autocomplete="off" maxlength="14" value="${esc(value)}" ${label ? `aria-label="${esc(label)}"` : ''}></div>`;
+const helpLine = h => `<div><h3>${esc(h.name)}, ${esc(h.phone)}</h3><p>${esc(h.what)}</p>${h.link ? `<p><a href="${esc(h.link)}" target="_blank" rel="noopener noreferrer">Visit the website</a></p>` : ''}</div>`;
+
+function short(s) { // below zero: how much, then what to do, in order
+  return `<div class="panel stack"><div><small>Before ${esc(nice(state.money.date))}, you’re short by</small><p class="num">${esc(cash(-s.free))}</p></div><p>That’s a gap between dates and amounts, not a verdict on you. Here’s the order to go in.</p><ol><li><b>Food, home, power and medicine first.</b></li><li><b>Look at the rest and pick one bill to ask about.</b> Contact them before it’s due. Asking early usually leaves more options.</li><li><b>Say this:</b> “${esc(C.words)}”</li></ol><div class="row">${btn('words', 'Copy the words', 'go')}${eye()}</div><p>A free financial counsellor can do this with you. In Australia, call the ${esc(C.help[0].name)} on <b>${esc(C.help[0].phone)}</b>, weekdays from 9:30 am to 4:30 pm.</p></div>`;
+}
+function result() {
+  const m = state.money, s = sum(m, today()); if (s.free < 0) return short(s);
+  const over = s.eat < 0, per = state.hide ? '' : s.eat <= 0 ? '' : s.day ? ` That’s about ${cash(s.day * 100)} a day for ${s.days} ${s.days === 1 ? 'day' : 'days'}.` : ` That’s under ${state.symbol}1 a day.`;
+  const parts = SET.filter(k => m.set[k]).map(k => `${cash(m.set[k])} to ${k}`), list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
+  return `<div class="panel stack"><div><small>Free until ${esc(nice(m.date))}</small><p class="num">${esc(cash(s.free))}</p></div><p>${over ? `You’ve given jobs to more than that. Put ${esc(cash(-s.eat))} back.` : parts.length ? `${esc(cash(s.eat))} to live on, ${esc(list)}.${esc(per)}` : s.free ? esc(per.trim()) || 'What’s due is already taken out.' : 'Everything you have is spoken for. Nothing’s left over, and what’s due is covered.'}</p>${m.asOf < today() ? `<p><small>From what you had on ${esc(nice(m.asOf))}.</small></p>` : ''}<div class="row">${btn('edit', 'Update it')}${eye()}</div></div>`;
+}
+const come = () => `<div class="panel stack"><h3>Money was due in on ${esc(nice(state.money.date))}</h3><p>Has it come? Anything you haven’t marked as paid will carry over.</p><div class="row">${btn('fresh', 'Yes, start fresh', 'go')}${btn('edit', 'Not yet, change the date')}</div></div>`;
+
+function formView() {
+  const f = ui.form;
+  return `<div><h2>What’s really free?</h2><p>Three things, and rough numbers are fine.</p></div><form id="sum" class="stack">
+  <div><label for="f-have">What do you have now?</label>${amount('f-have', f.have)}<label class="tick"><input type="checkbox" id="f-over" ${f.over ? 'checked' : ''}>I’m overdrawn by this much</label></div>
+  <div><label for="f-date">When does money next come in?</label><input type="date" id="f-date" min="${plus(today(), 1)}" value="${esc(f.date)}"><small>If it changes, use the earliest day you’re sure of.</small></div>
+  <fieldset><legend>What’s due before then?</legend><p style="margin-bottom:8px"><small>Rent, bills, the least you must pay on debts. Leave it blank if nothing is.</small></p>${f.bills.map((b, i) => `<div class="bill"><input id="n-${i}" value="${esc(b.name)}" maxlength="40" placeholder="${['Rent', 'Phone', 'Power'][i] || 'Another'}" aria-label="Name of bill ${i + 1}">${amount('v-' + i, b.amt, 'Amount of bill ' + (i + 1))}<button type="button" class="x" data-do="drop" data-id="${i}" aria-label="Remove bill ${i + 1}">×</button></div>`).join('')}${btn('add', 'Add another')}</fieldset>
+  <div class="row"><button class="btn go">Work it out</button>${btn('cancel', 'Cancel', 'quiet')}</div></form><p><small>Your numbers are saved only on this device. Anyone who can open it can see them, so you can hide the amounts.</small></p>`;
+}
+
+const views = {
+  now() {
+    if (!state.met) return `<h2>${esc(C.tagline)}</h2><div class="panel stack"><h3>How this works</h3><p>${esc(C.idea.short)}</p><div>${btn('meet', 'Let’s start', 'go')}</div></div>`;
+    const m = state.money, k = C.kinds.find(x => x.id === state.kind), j = job(now()), done = did(), { item, left } = ideas(), veil = state.kind === 'avoid' && !ui.peek;
+    const num = !m ? '' : m.date <= today() ? come() : veil ? `<div class="row between"><span>Your number’s here when you want it.</span>${btn('peek', 'Show me')}</div>` : result();
+    const ask = `<div class="stack"><h3 id="kindq">How is money today?</h3><div class="three" role="group" aria-labelledby="kindq">${C.kinds.map(x => `<button type="button" class="btn ${x.id === state.kind ? 'on' : ''}" data-do="kind" data-id="${x.id}" aria-pressed="${x.id === state.kind}">${esc(x.name)}</button>`).join('')}</div></div>`;
+    const head = k ? `<small>${esc(j.name)}: ${esc(j.line.toLowerCase())}</small>` : '';
+    const card = !k ? '<p>Tap the closest one. You’ll get one small thing to do, and you can change it any time.</p>'
+      : done.length && !ui.more ? `<div class="panel stack"><div><small>Done today</small>${done.slice(-3).map(x => `<p class="big">${esc(x.name)}</p>`).join('')}${done.length > 3 ? `<p>And ${done.length - 3} more.</p>` : ''}</div><p>That’s enough for today. Look at the farm.</p><div>${btn('more', 'I’d like one more', 'quiet')}</div></div>`
+      : !item ? `<div class="panel stack"><div>${head}<p class="big">That’s everything here for today</p></div><p>Tap another part of the farm, or leave it until tomorrow.</p></div>`
+      : `<div class="panel stack"><div>${head}<p class="big">${esc(item.name)}</p><p>${esc(item.line)}</p></div><div class="row">${btn('did', 'I did it', 'go', item.id)}${left > 1 ? btn('skip', 'Show me another', 'quiet') : ''}</div></div><p>${esc(j.nature)}</p>`;
+    return `${num}${ask}${card}${m ? '' : `<div class="panel stack"><h3>What’s really free until money next comes in?</h3><p>Tell Kernel what you have, what’s due and the date. It takes about a minute, and there’s no bank to link.</p><div>${btn('edit', 'Work it out')}</div></div>`}`;
+  },
+  harvest() {
+    if (ui.form) return formView();
+    const m = state.money, log = Object.keys(state.days).sort().reverse().flatMap(d => state.days[d].map((x, i) => ({ ...x, d, i })).reverse()).slice(0, 12);
+    const past = log.length ? `<h2>What you’ve done</h2><ul class="lines">${log.map(x => `<li><span><small>${esc(nice(x.d))}, ${esc(job(x.job).name)}</small><br>${esc(x.name)}</span>${btn('undid', 'Remove', 'quiet', x.d + '/' + x.i)}</li>`).join('')}</ul>` : '';
+    if (!m) return `<div><h2>My harvest</h2><p>What you have, less what’s due before money next comes in. What’s left is yours to give a job.</p></div><div>${btn('edit', 'Work it out', 'go')}</div><div class="panel stack">${C.jobs.map(j => `<div><h3>${esc(j.name)}: ${esc(j.line.toLowerCase())}</h3><p>${esc(j.covers)}</p></div>`).join('')}</div>${past}`;
+    if (m.date <= today()) return `<h2>My harvest</h2>${come()}${past}`;
+    const s = sum(m, today()), a = ui.alloc || Object.fromEntries(SET.map(k => [k, m.set[k] ? typed(m.set[k]) : '']));
+    const jobs = s.free <= 0 && !s.aside ? '' : state.hide ? `<h2>Give it a job</h2><p>Show the amounts to change this.</p>` : `<div><h2>Give it a job</h2><p>If you’d like to. Whatever you don’t set aside is there to live on.</p></div><form id="split" class="panel stack">${SET.map(k => `<div class="job"><label for="a-${k}">${esc(job(k).name)}<small>${esc(job(k).line)}</small></label>${amount('a-' + k, a[k])}</div>${m.set[k] ? `<div class="row between"><span>Moved or spent it?</span>${btn('moved', 'Yes, it’s done', '', k)}</div>` : ''}`).join('')}<div class="job"><b>Eat<small>What’s left</small></b><b>${esc(cash(s.eat))}</b></div><div><button class="btn go">Save the jobs</button></div></form>`;
+    return `<h2>My harvest</h2>${result()}${s.free < 0 ? `<div>${btn('edit', 'Update it')}</div>` : ''}
+    <ul class="lines"><li><span>You have</span><b>${esc(cash(m.have))}</b></li><li><span>Due before ${esc(nice(m.date))}</span><b>${esc(cash(s.due))}</b></li></ul>
+    ${m.bills.length ? `<h3>Tick what you’ve paid</h3><ul class="lines">${m.bills.map(b => `<li><label class="tick"><input type="checkbox" data-paid="${esc(b.id)}" ${b.paid ? 'checked' : ''}><span class="${b.paid ? 'paid' : ''}">${esc(b.name)}</span></label><span class="${b.paid ? 'paid' : ''}">${esc(cash(b.amt))}</span></li>`).join('')}</ul><p><small>Ticking a bill takes it off what you have too, so what’s free stays the same.</small></p>` : ''}${jobs}${past}`;
+  },
+  more() {
+    return `<h2>The idea</h2>${C.idea.long.map(x => `<p>${esc(x)}</p>`).join('')}<div class="panel stack">${C.jobs.map(j => `<div><h3>${esc(j.name)}: ${esc(j.line.toLowerCase())}</h3><p>${esc(j.covers)} ${esc(j.nature)}</p></div>`).join('')}</div>
+    <h2>However you arrive</h2><div class="stack">${C.kinds.map(k => `<div><h3>${esc(k.name)}</h3><p>${esc(k.note)}</p></div>`).join('')}</div>
+    <h2>If you need a person</h2><div class="panel stack">${C.help.map(helpLine).join('')}<p><small>These are Australian services, checked on 24 December 2026. Elsewhere, look for free, not-for-profit debt advice. If you’re in danger, call your emergency number.</small></p></div>
+    <h2>Settings</h2><div class="panel stack"><div><label for="symbol">Money sign</label><select id="symbol">${C.symbols.map(x => `<option ${x === state.symbol ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div><label class="tick"><input type="checkbox" id="hide" ${state.hide ? 'checked' : ''}>Hide amounts on the screen</label></div>
+    <div class="panel stack"><h3>Your backup</h3><p>Everything stays on this device. A backup includes your amounts, so keep it somewhere private.</p><div class="row">${btn('backup', 'Copy a backup')}${btn('wipe', 'Clear everything', 'quiet')}</div><details id="adder" ${ui.adder ? 'open' : ''}><summary>Restore a backup</summary><form id="restore" class="stack"><div><label for="paste">Paste it here</label><textarea id="paste" rows="3">${esc(ui.paste)}</textarea></div><div><button class="btn go">Restore it</button></div></form></details></div>
+    <div class="panel stack"><h3>${esc(C.name)} version ${esc(C.version)}</h3>${C.changes.map(c => `<p><strong>${esc(c.v)}</strong>, ${esc(c.date)}. ${esc(c.what)}</p>`).join('')}</div>
+    <p><small>Kernel gives everyday ideas, not financial advice. It never links to a bank. Please don’t type in card numbers, account numbers or passwords.</small></p>`;
+  }
+};
+let seen = '';
+function draw() {
+  const was = document.activeElement, k = was && was.dataset ? was.dataset.do : '', kid = k ? was.dataset.id : ''; seen = today();
+  $('nav').innerHTML = [['now', 'Now'], ['harvest', 'My harvest'], ['more', 'More']].map(([i, l]) => `<button data-do="tab" data-id="${i}" ${i === ui.tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
+  $('scene').hidden = ui.tab !== 'now'; $('jobs').hidden = ui.tab !== 'now' || !state.met || !state.kind; $('dump').hidden = true; if (ui.tab === 'now') farm();
+  $('view').innerHTML = views[ui.tab]();
+  if (k) { const b = [...document.querySelectorAll('[data-do]')].find(e => e.dataset.do === k && e.dataset.id === kid); if (b) b.focus({ preventScroll: true }); }
+}
+function copy(txt, msg) { const show = () => { const d = $('dump'); d.hidden = false; d.value = txt; d.focus(); d.select(); toast('Copy the selected text.'); }; try { navigator.clipboard.writeText(txt).then(() => toast(msg), show); } catch { show(); } }
+const log = (id, j, name) => (state.days[today()] = did()).push({ id, job: j, name });
+
+const act = {
+  tab(t) { ui.tab = t; ui.form = ui.alloc = null; ui.peek = false; draw(); scrollTo(0, 0); }, meet() { state.met = true; save(); draw(); scrollTo(0, 0); },
+  kind(k) { state.kind = k; ui.skip = 0; ui.job = ''; ui.peek = false; save(); draw(); }, job(j) { ui.job = j; ui.skip = 0; ui.more = true; draw(); }, skip() { ui.skip++; draw(); }, more() { ui.more = true; draw(); }, peek() { ui.peek = true; draw(); },
+  hide() { state.hide = !state.hide; save(); draw(); },
+  did(id) { const x = PACK.items.find(i => i.id === id); change('Nicely done.', () => { log(id, x.group, x.name); ui.more = false; ui.skip = 0; }); scrollTo(0, 0); },
+  undid(k) { const [d, i] = k.split('/'); change('Removed.', () => { state.days[d].splice(+i, 1); if (!state.days[d].length) delete state.days[d]; }); },
+  edit() { const m = state.money, open = m ? m.bills.filter(b => !b.paid) : []; state.hide = false; ui.tab = 'harvest'; ui.form = { have: m ? typed(m.have) : '', over: !!m && m.have < 0, date: m && m.date > today() ? m.date : '', bills: open.map(b => ({ id: b.id, name: b.name, amt: typed(b.amt) })) }; if (!open.length) ui.form.bills.push({ name: '', amt: '' }); draw(); scrollTo(0, 0); },
+  fresh() { act.edit(); ui.form.have = ''; ui.form.over = false; ui.form.date = ''; ui.form.fresh = true; draw(); },
+  add() { ui.form.bills.push({ name: '', amt: '' }); draw(); $('n-' + (ui.form.bills.length - 1)).focus(); }, drop(i) { ui.form.bills.splice(+i, 1); draw(); }, cancel() { ui.form = null; draw(); scrollTo(0, 0); },
+  sum() {
+    const f = ui.form, have = read(f.have); if (have === null) return miss('f-have', 'What do you have now? A number like 900 is enough.');
+    if (!isDay(f.date) || f.date <= today()) return miss('f-date', 'Choose a day after today.');
+    const rows = f.bills.map((b, i) => ({ ...b, i, v: read(b.amt) })).filter(b => b.name.trim() || String(b.amt).trim()), bad = rows.find(b => b.v === null); if (bad) return miss('v-' + bad.i, `How much is ${bad.name.trim() || 'that bill'}? A rough number is fine.`);
+    const old = state.money, first = !old;
+    change(first ? 'There’s your number.' : 'Updated.', () => {
+      state.money = { have: f.over ? -have : have, date: f.date, asOf: today(), bills: [...rows.map((b, n) => ({ id: b.id || 'b' + Date.now() + n, name: b.name.trim() || 'A bill', amt: b.v, paid: false })), ...(old && !f.fresh ? old.bills.filter(b => b.paid) : [])], set: old && !f.fresh ? old.set : { keep: 0, plant: 0, share: 0 } }; ui.form = null;
+    }); scrollTo(0, 0);
+  },
+  split() {
+    const a = ui.alloc || {}, m = state.money, next = { ...m.set }; for (const k of SET) if (k in a) { const v = String(a[k]).trim() ? read(a[k]) : 0; if (v === null) return miss('a-' + k, `That amount for ${job(k).name} doesn’t look right.`); next[k] = v; }
+    const s = sum({ ...m, set: next }, today()); if (s.eat < 0 && s.aside > sum(m, today()).aside) return toast(`That’s ${cash(-s.eat)} more than what’s free.`);
+    change('Saved.', () => { m.set = next; ui.alloc = null; });
+  },
+  moved(k) { change('Nicely done. Look at the farm.', () => { const m = state.money, v = m.set[k]; m.have -= v; m.set[k] = 0; ui.alloc = null; log('set-' + k, k, { keep: 'Put money aside to keep', plant: 'Put money into something that grows', share: 'Shared some money' }[k]); }); },
+  words() { copy(C.words, 'Copied.'); }, backup() { copy(JSON.stringify(state), 'Backup copied.'); },
+  wipe() { change('Everything’s cleared.', () => hydrate({})); scrollTo(0, 0); },
+  restore() { let d; try { d = JSON.parse(ui.paste); } catch { return toast('That isn’t a complete backup. Copy all of it and try again.'); } if (!d || d.app !== C.id) return toast('That isn’t a Kernel backup.'); change('Backup restored.', () => { hydrate(d); ui.paste = ''; ui.adder = false; }); }
+};
+function miss(id, msg) { toast(msg); const e = $(id); if (e) e.focus(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) { e.preventDefault(); $('toast').hidden = true; act[b.dataset.do](b.dataset.id); } });
+document.addEventListener('submit', e => { e.preventDefault(); act[e.target.id](); });
+function keepTyped(e) { const t = e.target, [k, i] = t.id.split('-'), f = ui.form; if (t.id === 'paste') ui.paste = t.value; else if (f && k === 'f') f[i] = t.type === 'checkbox' ? t.checked : t.value; else if (f && k === 'n') f.bills[i].name = t.value; else if (f && k === 'v') f.bills[i].amt = t.value; else if (k === 'a') { ui.alloc = ui.alloc || Object.fromEntries(SET.map(x => [x, $('a-' + x).value])); ui.alloc[i] = t.value; } }
+document.addEventListener('input', keepTyped);
+document.addEventListener('change', e => { const t = e.target; keepTyped(e);
+  if (t.id === 'symbol') { state.symbol = t.value; save(); } else if (t.id === 'hide') { state.hide = t.checked; save(); }
+  else if (t.dataset.paid) change(t.checked ? 'Paid.' : 'Not paid yet.', () => { const b = state.money.bills.find(x => x.id === t.dataset.paid); b.paid = t.checked; state.money.have += t.checked ? -b.amt : b.amt; }); });
+document.addEventListener('toggle', e => { if (e.target.id === 'adder') ui.adder = e.target.open; }, true);
+function tickOver() { if (seen !== today() && !ui.form && !ui.alloc && !ui.paste) { ui.skip = 0; ui.more = false; draw(); } } document.addEventListener('visibilitychange', () => { if (!document.hidden) tickOver(); }); setInterval(tickOver, 6e4);
+
+// Open with #check at the end of the address to test the list and the sums
+function check() {
+  const bad = [], ids = {}; PACK.items.forEach(x => { if (ids[x.id]) bad.push('Repeated id ' + x.id); ids[x.id] = 1; if (!x.name || !x.line || x.line.length > 75) bad.push(x.id + ' line'); if (!job(x.group)) bad.push(x.id + ' group'); });
+  C.jobs.forEach(j => C.kinds.forEach(k => { if (PACK.items.filter(x => x.group === j.id && x.tags.includes(k.id)).length < 3) bad.push(j.id + ' and ' + k.id + ' need more'); }));
+  const none = { keep: 0, plant: 0, share: 0 }, t = (have, bills, set, days) => { const s = sum({ have, date: plus('2026-12-24', days), bills: bills.map(b => ({ amt: b, paid: false })), set: { ...none, ...set } }, '2026-12-24'); return [s.free, s.eat, s.days, s.day].join(); };
+  [[t(90000, [64000], {}, 8), '26000,26000,8,32'], [t(90000, [64000], { keep: 3000, share: 1000 }, 8), '26000,22000,8,27'], [t(10010, [20, 9990], {}, 1), '0,0,1,0'], [t(-5000, [2000], {}, 3), '-7000,-7000,3,0'], [t(200, [], {}, 5), '200,200,5,0'], [read('$1,234.50'), 123450], [read('.5'), 50], [read('abc'), null], [read(''), null], [read('-5'), null], [gap('2026-10-03', '2026-10-05'), 2]].forEach(([a, b], i) => { if (a !== b) bad.push('Sum ' + (i + 1) + ' gave ' + a); });
+  if (C.changes[0].v !== C.version) bad.push('Version and changes do not match'); return bad;
+}
+$('name').textContent = C.name; $('tagline').textContent = C.tagline; $('version').textContent = 'v' + C.version;
+const hot = window.claude && window.claude.hot;
+function boot(d) { d = obj(d); let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { } hydrate(raw || d.state); if (d.ui && views[d.ui.tab]) ui = { ...ui, ...d.ui }; draw(); if (location.hash === '#check') { const b = check(); toast(b.length ? b.length + ' to fix: ' + b.join('; ') : 'All checks passed.'); } }
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+if (hot && hot.snapshot) hot.snapshot(() => ({ state, ui }));
+}
+</script>
+</body>
+</html>
