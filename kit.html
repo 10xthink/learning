@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit wardrobe app</title>
+<meta name="claude:search" content="Kit is a small wardrobe planner. Answer five questions and it lists what clothes to have and how many, then you count what you own and it suggests one next step. “What do I wear today?” offers one drawn outfit for the day and weather, using your own saved outfits first. “Is it worth buying?” weighs up one item before you pay, with cost per wear. “Should this stay?” sorts one thing at a time into keep, mend, give or recycle. Every item has short steps for checking, washing, mending, donating and recycling. A guide gives simple rules and Australian links for buying, storing, washing and letting go. Pink wall with a clothes rail and a yellow tape measure. A wardrobe picture shows what goes on the shelf, rail and in drawers, and Wash day gives simple loads and steps. A cost view gives a rough budget and gentle questions about why we keep things. Towels, sheets and accessories are included. Clothing packs can be added as JSON.">
+<meta name="theme-color" content="#7B1E3A">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--main:light-dark(#7B1E3A,#F5A9B8);--on:light-dark(#fff,#33091A);--tape:#FFD23F;--wall:light-dark(#F6BFB8,#4C1428);--bg:light-dark(#fff,#1F0D15);--ink:light-dark(#331019,#FBECEE);--soft:light-dark(#6E4650,#D3AFB7);--line:light-dark(#E8CFD2,#54303B);--head:Outfit,"Trebuchet MS",Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--head);line-height:1.1}h2{font-size:clamp(1.9rem,8vw,2.7rem);text-wrap:balance}h3{font-size:1.3rem}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.wrap{max-width:680px;margin:auto;padding-inline:20px}.soft{color:var(--soft)}
+.btn{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;min-height:50px;padding:8px 18px;font-weight:700}
+.btn.main{background:var(--main);border-color:var(--main);color:var(--on)}.btn[aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--on)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--wall)}header .wrap{padding-top:14px}h1{font-size:1.5rem;color:var(--main)}
+#rail:empty{display:none}header .wrap{padding-bottom:12px}#rail{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;max-width:760px;margin:auto;padding:4px 12px 10px;scrollbar-width:none;background:linear-gradient(var(--main),var(--main)) 0 10px/100% 5px no-repeat}
+#rail button{border:0;background:none;padding:0;flex:1 0 82px;font-size:.875rem;line-height:1.3;text-align:center;border-radius:10px}#rail svg{display:block;width:78px;height:96px;margin:auto}#rail b{display:block}
+.tape{height:20px;background:repeating-linear-gradient(90deg,#331019 0 2px,transparent 2px 14px) 0 0/100% 9px no-repeat,var(--tape)}
+</style>
+<header><div class="wrap"><h1>Kit</h1></div><div id="rail"></div><div class="tape"></div></header>
+<style>
+main{padding-top:18px}main h2+p{margin-top:10px;font-size:1.08rem}.go{margin-top:16px}
+.opts{display:grid;gap:10px;margin-top:20px}.opts .btn{text-align:left;min-height:58px}.opts small{display:block;font-weight:400;font-size:.92rem}
+.step{display:flex;align-items:center;gap:6px}.step button{width:48px;height:48px;border-radius:50%;border:2px solid var(--main);background:none;color:var(--main);font-size:1.5rem;font-weight:700;line-height:1}.step output{min-width:2.2em;text-align:center;font:700 1.5rem var(--head)}
+.big{justify-content:center;margin:30px 0;gap:18px}.big button{width:68px;height:68px}.big output{font-size:4.2rem;line-height:1}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.line .btn{flex:none}.grp{margin:30px 0 4px;color:var(--main)}details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:14px;align-items:center;min-height:60px;padding:8px 0}summary::-webkit-details-marker{display:none}summary b{display:block}summary span:last-child{flex:none;font-weight:700;text-align:right}
+.was{display:block;font-weight:400;font-size:.875rem}.short{background:var(--tape);color:#331019;border-radius:8px;padding:3px 9px}dl{margin:0 0 18px}dt{font-weight:700;margin-top:12px}dd{margin:0}
+.box{margin-top:32px;padding-top:22px;border-top:4px solid var(--tape);display:grid;gap:12px}input[type=text],select{width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:8px 12px;font-size:16px}
+.asks{display:grid;gap:8px;margin-top:22px;padding-top:14px;border-top:4px solid var(--tape)}.asks .btn{text-align:left;min-height:50px}.gb{width:100%;border:0;border-bottom:1px solid var(--line);background:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:62px;padding:0;text-align:left;font:700 1.25rem var(--head);color:var(--main)}.gb span{font:400 1rem -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--soft);text-align:right}.gb[aria-expanded=true]{border-bottom-color:var(--main)}.in{padding-left:14px;border-left:4px solid var(--tape);margin-bottom:12px}
+.rule{background:var(--tape);color:#331019;margin:20px 0 4px;padding:22px 20px;border-radius:14px;font:700 1.7rem/1.15 var(--head)}.links a{display:block;padding:12px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.links label{display:block;margin:4px 0}.links h4{margin:22px 0 2px;font:600 1.05rem var(--head)}.links b{color:var(--main);text-decoration:underline;text-underline-offset:3px}.links span{display:block}
+.how{border:0}.how summary{justify-content:flex-start;min-height:46px;padding:4px 0;font-weight:700;color:var(--main);text-decoration:underline;text-underline-offset:3px}.how ol{margin:0 0 12px;padding:12px 14px 12px 34px;border-left:4px solid var(--tape);background:light-dark(#FFF6DC,#3A2230)}.how li{margin-bottom:6px}.part{padding:16px 0;border-bottom:1px solid var(--line)}.part .row{margin-top:8px}
+textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:10px;font-size:16px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))}nav div{max-width:480px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}nav button{border:0;background:none;min-height:50px;border-radius:12px;font-weight:700;color:var(--soft)}nav [aria-current]{background:var(--main);color:var(--on)}
+.bar{display:grid;grid-template-columns:7.4em 1fr 4em;gap:10px;align-items:center;padding:5px 0}.bar i{height:18px;display:block}.bar i b{display:block;height:100%;border-radius:0 6px 6px 0}.bar span:last-child{text-align:right;font-weight:700}.say{margin:0 0 12px;padding:12px 14px;border-left:4px solid var(--tape);background:light-dark(#FFF6DC,#3A2230);display:grid;gap:8px}input.cost{width:6em;flex:none;text-align:right}
+.opts .row{gap:7px}.opts .row .btn{min-height:44px;padding:4px 13px}.flat{margin-top:14px;background:var(--wall);border-radius:14px;padding:14px}.flat>b{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.flat>b span{font-weight:400}.flat ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:12px 6px;justify-content:center}.flat li{flex:0 1 92px;display:grid;justify-items:center;align-content:end;gap:4px;text-align:center;font-size:.95rem;line-height:1.25}.flat svg{width:68px;height:102px}
+.modes{display:grid;grid-template-columns:repeat(4,auto);gap:6px;margin-bottom:20px}.modes .btn{padding:6px 4px;font-size:.95rem}
+.robe{border:7px solid var(--main);border-radius:12px;background:var(--wall);margin:16px 0;overflow:hidden}.zone{padding:14px 12px;border-bottom:5px solid var(--main)}.robe .zone:last-child{border-bottom:0}.zone>h3{font-size:1.15rem}.zone>p{font-size:.95rem;margin-bottom:6px}.robe .how ol{color:var(--ink)}
+.robe+.zone,.zone+.zone.linen{border:0;border-top:4px solid var(--tape);padding-inline:0}.zone:is(.top,.mid,.low){background:light-dark(#FBDDD8,#5E1D35);position:relative}.zone:is(.top,.mid,.low)::before{content:"";position:absolute;top:10px;right:14px;width:54px;height:9px;border-radius:9px;background:var(--main)}
+.slots{display:flex;flex-wrap:wrap;row-gap:8px}.slot{border:0;background:none;flex:1 1 124px;padding:0 10px 6px 0;text-align:left;display:flex;flex-direction:column;gap:5px;min-height:48px;font-size:.95rem;line-height:1.3}.pcs{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end}.pcs i{width:24px;height:15px;border:1.5px solid var(--main);border-radius:4px}.pcs svg{display:block}.pcs .rail{width:30px;height:50px}.pcs .floor{width:46px;height:25px}.pcs .hook{width:34px;height:40px}.zone.rail .pcs{border-top:4px solid var(--main);margin-right:-10px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}.week .btn{padding:4px 0;font-size:.875rem}.load{width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:14px 0;display:flex;gap:14px}.load i{flex:none;width:30px;height:30px;border:2px solid var(--main);border-radius:8px;font:700 1.1rem/26px var(--head);text-align:center}.load[aria-pressed=true] i{background:var(--main);color:var(--on)}.load[aria-pressed=true] b{text-decoration:line-through}.steps{padding-left:24px;margin:10px 0}.steps li{margin-bottom:10px;padding-left:4px}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;font-weight:700;width:max-content;max-width:92vw;display:flex;gap:12px;align-items:center}#toast button{border:0;border-radius:8px;min-height:40px;padding:0 12px;font-weight:700;background:var(--bg);color:var(--ink)}
+</style>
+<main class="wrap" id="view"></main>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<div id="toast" role="status" hidden></div>
+<script>
+/* 1. PACK. An imported .json pack has the same shape. Never reuse an id: people's counts are tied to it.
+   How many, one of:
+     per: 'all' | 'casual' | 'smart' | 'uniform' | 'sport'   days it is worn, with wears (before washing), spare, part (share of those days)
+     count: a number
+   keep: 'shelf' | 'rail' | 'top' | 'mid' | 'low' | 'floor' | 'hook' | 'linen'   where it is stored. Leave out for the usual place
+   part and count can be a number, or differ by weather: { hot, mild, four, cold }
+   noGive: true   for things charities can't take once worn
+   A pack can also carry links: [{ stage: 'buy' | 'use' | 'care' | 'go', name, note, url, kind: 'a small heading' }], such as shops in another country.
+   how: { buy: ['size'], care: ['wash'], go: ['donate'] }   which steps to show. The names are in HOWTO.
+   price: 25   rough price each, new
+   when: { age: ['child','teen','adult','older'], cut: ['women','men'], week: 'smart' }   leave out what doesn't matter */
+const G = ['teen', 'adult', 'older'], W = ['women'];
+const PACK = { id: 'core', name: 'Everyday basics', items: [
+  { id: 'c1', group: 'under', name: 'Underpants', line: 'Fresh every day, with a few spare.', per: 'all', wears: 1, spare: 3, buy: 'Try one pair before you buy a set.', care: 'Wash after each wear. Skip fabric softener.', done: 'When the elastic goes. Use as rags, don’t donate.', noGive: true },
+  { id: 'c2', group: 'under', name: 'Bras', line: 'They last longer when they rest between wears.', per: 'all', wears: 3, spare: 1, when: { age: G, cut: W }, buy: 'It should feel firm on the loosest hook. Get fitted if you can.', care: 'Hook closed, use a wash bag, cool wash. No dryer.', done: 'When the band rides up on the tightest hook.', how: { buy: ['bra'], care: ['delicate'], go: ['bras', 'underwear'] } },
+  { id: 'c3', group: 'under', name: 'Pairs of socks', line: 'Buy them all the same and you’ll never hunt for a match.', per: 'all', wears: 1, spare: 2, part: { hot: .6, mild: .9, four: 1, cold: 1 }, buy: 'Check for a flat toe seam.', care: 'Wash inside out.', done: 'When the heel is thin. Darn good wool ones first.', noGive: true },
+  { id: 'c4', group: 'under', name: 'Sets of sleepwear', keep: 'low', line: 'One on, one in the wash.', per: 'all', wears: 4, spare: 1, buy: 'Soft and loose. For children, read the fire danger label.', care: 'Wash after three or four nights.', done: 'When it’s worn thin.', how: { buy: ['size'], care: ['wash'], go: ['rags', 'recycle'] } },
+  { id: 'c5', group: 'tops', name: 'T-shirts and light tops', line: 'The things you reach for first.', per: 'casual', wears: 1, spare: 2, part: { hot: 1, mild: .8, four: .6, cold: .5 }, buy: 'Hold it to the light. If you can see your hand clearly, it won’t last.', care: 'Cool wash, inside out. Dry in the shade.', done: 'When it’s stained or out of shape.' },
+  { id: 'c6', group: 'tops', name: 'Long-sleeved tops', line: 'For cool days, or under a jumper.', per: 'casual', wears: 2, spare: 1, part: { hot: .2, mild: .4, four: .5, cold: .7 }, buy: 'Check it fits under your jumpers.', care: 'Cool wash, inside out.', done: 'When the cuffs or elbows go.' },
+  { id: 'c7', group: 'tops', name: 'Smart shirts or blouses', keep: 'rail', line: 'One for each dressed-up day.', per: 'smart', wears: 1, spare: 1, when: { age: G }, buy: 'Raise your arms and sit down. Nothing should pull.', care: 'Hang it wet and you’ll iron less.', done: 'When the collar frays or yellows.' },
+  { id: 'c8', group: 'tops', name: 'Jumpers and cardigans', keep: 'shelf', line: 'Warmth you can take off.', count: { hot: 1, mild: 2, four: 4, cold: 5 }, buy: 'Rub it on your neck. If it itches now, it always will.', care: 'Air it after wearing and wash rarely. Dry flat, store folded.', done: 'Mend small holes early. Let go when it’s felted or too thin.', how: { buy: ['quality'], care: ['wool', 'pills', 'hole'], go: ['donate', 'recycle'] } },
+  { id: 'c9', group: 'bottoms', name: 'Jeans and everyday pants', keep: 'shelf', line: 'You need fewer than you think.', per: 'casual', wears: 4, spare: 1, part: { hot: .4, mild: .7, four: .8, cold: 1 }, buy: 'Sit, squat and walk in them first.', care: 'Wash only when dirty, cold, inside out.', done: 'Patch the thighs once. After that, cut them up for rags.' },
+  { id: 'c10', group: 'bottoms', name: 'Smart pants or skirts', keep: 'rail', line: 'Two or three carry a whole working week.', per: 'smart', wears: 3, spare: 1, when: { age: G }, buy: 'Choose a colour that suits every smart top you own.', care: 'Hang after wearing. Spot clean between washes.', done: 'When the seat goes shiny. Hems and zips can be fixed.' },
+  { id: 'c11', group: 'bottoms', name: 'Shorts and light skirts', line: 'For the warm part of the year.', per: 'casual', wears: 2, spare: 1, part: { hot: .9, mild: .6, four: .4, cold: .2 }, buy: 'Check the length when you sit.', care: 'Cool wash, dry in the shade.', done: 'When you skip them all summer.' },
+  { id: 'c12', group: 'bottoms', name: 'Dresses', keep: 'rail', line: 'A whole outfit in one go.', count: { hot: 3, mild: 2, four: 2, cold: 1 }, when: { cut: W }, buy: 'Can you wear it with flat shoes and a jacket too?', care: 'Follow the label. Hang light ones, fold heavy knits.', done: 'When you haven’t worn it for a year.' },
+  { id: 'c13', group: 'layers', name: 'Light jacket', line: 'For evenings and in-between weather.', count: 1, buy: 'It should close over a jumper.', care: 'Wash a few times a year. Zip it up first.', done: 'A new zip costs less than a new jacket.' },
+  { id: 'c14', group: 'layers', name: 'Warm coat', line: 'Worth paying more for, because it lasts.', count: { hot: 0, mild: 1, four: 1, cold: 2 }, buy: 'Try it over your thickest jumper.', care: 'Brush it and air it. Clean it before you store it.', done: 'Good coats are always wanted. Give it before winter.' },
+  { id: 'c15', group: 'layers', name: 'Rain jacket', line: 'So the weather doesn’t decide your day.', count: 1, buy: 'Look for taped seams and a hood that turns with you.', care: 'No fabric softener. Re-proof it when water stops beading.', done: 'When it leaks after re-proofing.', how: { buy: ['quality'], care: ['rain', 'zip'], go: ['donate', 'recycle'] } },
+  { id: 'c16', group: 'shoes', name: 'Everyday shoes', line: 'Two pairs taking turns can dry out between wears.', count: 2, buy: 'Shop in the afternoon, when feet are bigger.', care: 'Air them. Wet shoes get newspaper, never a heater.', done: 'When the sole is smooth and can’t be replaced.' },
+  { id: 'c17', group: 'shoes', name: 'Smart shoes', line: 'One good pair covers most occasions.', count: 1, when: { age: G }, buy: 'Comfortable in the shop, or not at all.', care: 'Wipe, polish and reheel early.', done: 'When a cobbler says so.' },
+  { id: 'c18', group: 'shoes', name: 'Sandals', line: 'For heat, sand and quick trips.', count: { hot: 2, mild: 1, four: 1, cold: 1 }, buy: 'Straps shouldn’t rub on a short walk.', care: 'Rinse off salt and sand.', done: 'When the straps go or the grip is gone.' },
+  { id: 'c19', group: 'sport', name: 'Exercise tops', line: 'One for each session between washes.', per: 'sport', wears: 1, spare: 1, buy: 'Any old T-shirt is fine to start.', care: 'Wash soon after, cool. No softener.', done: 'When the smell stays after washing.' },
+  { id: 'c20', group: 'sport', name: 'Exercise shorts or leggings', line: 'Bend over in them before you buy.', per: 'sport', wears: 1, spare: 1, buy: 'Do a squat in front of a mirror.', care: 'Cool wash, inside out, no dryer.', done: 'When they slide down or go see-through.' },
+  { id: 'c21', group: 'sport', name: 'Swimwear', line: 'One is enough, unless you swim most days.', count: { hot: 2, mild: 1, four: 1, cold: 1 }, buy: 'Move about in it. Nothing should shift.', care: 'Rinse in cool water straight away. Dry in the shade.', done: 'When it bags or goes thin.', how: { buy: ['size'], care: ['swim'], go: ['recycle'] } },
+  { id: 'c22', group: 'uniform', name: 'Uniform or work tops', line: 'For school, or a job with set clothes.', per: 'uniform', wears: 1, spare: 1, buy: 'Ask about second-hand first.', care: 'Treat marks the same night.', done: 'Hand on to someone younger or newer. Remove logos if work asks.' },
+  { id: 'c23', group: 'uniform', name: 'Uniform or work bottoms', line: 'They can usually go two days.', per: 'uniform', wears: 2, spare: 1, buy: 'Look for strong knees and a hem you can let down.', care: 'Empty the pockets. Check the knees.', done: 'Patch first, then rags.' },
+  { id: 'c24', group: 'big', name: 'Happy-day outfit', line: 'Ready before the invitation comes.', count: 1, buy: 'Borrow or hire for one-off events.', care: 'Clean it before it goes back in the wardrobe.', done: 'If you’ve said “maybe next time” three times.' },
+  { id: 'c25', group: 'big', name: 'Serious-day outfit', line: 'For interviews and funerals, so it’s one less worry.', count: 1, when: { age: G }, buy: 'Plain and dark works for both.', care: 'Try it on once a year.', done: 'When it no longer fits and can’t be altered.' },
+  { id: 'c26', group: 'bits', name: 'Sun hat', line: 'By the door, so you remember it.', count: 1, keep: 'hook', buy: 'Look for a wide brim that shades your neck and ears.', care: 'Spot clean and dry it in shape.', done: 'When the brim won’t hold.' },
+  { id: 'c27', group: 'bits', name: 'Beanie, scarf and gloves', line: 'One warm set, kept together.', count: { hot: 0, mild: 1, four: 1, cold: 2 }, keep: 'shelf', buy: 'Soft enough to wear all day.', care: 'Wash by hand if it’s wool. Dry flat.', done: 'When it’s thin, or one glove is gone for good.', how: { buy: ['quality'], care: ['wool'], go: ['donate', 'recycle'] } },
+  { id: 'c28', group: 'bits', name: 'Belts', line: 'One that suits both jeans and smart pants.', count: 1, when: { age: G }, keep: 'hook', buy: 'It should close on the middle hole.', care: 'Hang it or roll it loosely.', done: 'When it cracks or stretches.' },
+  { id: 'c29', group: 'bits', name: 'Everyday bag', line: 'One that carries what you carry most days.', count: 1, keep: 'hook', buy: 'Try it with your real things inside. Check the straps and zip.', care: 'Empty it once a week and wipe it.', done: 'When a repairer can’t fix the strap or zip.', how: { buy: ['quality'], care: ['zip'], go: ['donate', 'recycle'] } },
+  { id: 'c30', group: 'bits', name: 'Sunglasses', line: 'One good pair with a home of its own.', count: 1, keep: 'hook', buy: 'In Australia, look for lens category 2 or 3 on the label.', care: 'Rinse, then wipe with a soft cloth.', done: 'When the lenses are badly scratched.' },
+  { id: 'c31', group: 'home', name: 'Bath towels', line: 'Numbers are for one person.', per: 'all', wears: 4, spare: 1, buy: 'Pick cotton that feels thick but not stiff.', care: 'Hang it open to dry after each use. Wash after three or four uses.', done: 'When it’s thin or smells even after washing.' },
+  { id: 'c32', group: 'home', name: 'Hand towels', line: 'Change it every couple of days.', count: 2, buy: 'Get a colour that hides marks.', care: 'Wash with the bath towels.', done: 'When it stops drying your hands.' },
+  { id: 'c33', group: 'home', name: 'Sheet sets', line: 'One on the bed, one on the shelf. Count per bed.', count: 2, buy: 'Measure how deep your mattress is before you choose a fitted sheet.', care: 'Wash every week or two.', done: 'When it’s thin in the middle or the elastic goes.', how: { buy: ['quality'], care: ['linen', 'foldsheet'], go: ['oldlinen', 'rags', 'recycle'] } },
+  { id: 'c34', group: 'home', name: 'Doona covers', line: 'Two take turns. Count per bed.', count: 2, buy: 'Match the size to the doona, not the bed.', care: 'Wash every two to four weeks. Weekly if you don’t use a top sheet.', done: 'When it’s torn past mending.', how: { buy: ['quality'], care: ['linen', 'doona'], go: ['oldlinen', 'rags', 'recycle'] } },
+  { id: 'c35', group: 'home', name: 'Beach towel', line: 'So the bath towels stay home.', count: 1, buy: 'Thin ones dry faster and pack smaller.', care: 'Shake out the sand, rinse off the salt, then wash.', done: 'An old one is still good for the car or the dog.' }
+] };
+const GUIDE = {
+  buy: { name: 'Buy', rule: 'Need it. Match it. Wear it 30 times.', rows: [
+    ['Why', 'A cheap top worn twice can cost more per wear than a good coat worn for years.'],
+    ['When', 'Only when Kit shows you’re short. If it isn’t urgent, wait a week and see if you still want it.'],
+    ['How', 'Divide the price by the times you’ll wear it. Tug the seams, check the fabric and sit down in it. A high price doesn’t prove it’s well made.'],
+    ['New, used or hired', 'New for underwear, socks and most shoes, because fit and wear matter. Second-hand is great for coats, jeans, knits and children’s clothes. Hire for one-off events.'],
+    ['Can it go back?', 'Shops must put faulty things right, but they don’t have to take it back if you change your mind. Check their returns page first and keep the receipt.'],
+    ['Which colour', 'Choose three plain colours that go together, then one or two bright ones. It should match two things you already own.'],
+    ['Which material', 'Cotton is easy and breathes. Linen is cool but creases. Wool is warm and rarely needs washing. Polyester dries fast but can hold smells.']] },
+  use: { name: 'Use and store', rule: 'If you can see it, you’ll wear it.', rows: [
+    ['Why', 'Clothes at the back get forgotten, then bought again.'],
+    ['When', 'Put things back the same night: clean ones away, worn ones on a hook to air, dirty ones in the wash.'],
+    ['How', 'Hang what creases: shirts, dresses, jackets. Fold what stretches: jumpers and T-shirts. Leave a finger of space between hangers.'],
+    ['Off season', 'Wash first, dry fully, then box it somewhere cool, dry and dark. Damp brings mould, and dirt brings moths.']] },
+  care: { name: 'Look after', rule: 'Wash less, cool and gentle.', rows: [
+    ['Why', 'Heat and rubbing wear clothes out faster than you do.'],
+    ['When', 'Underwear and sports clothes after each wear. Jeans and jumpers only when they’re dirty or smell.'],
+    ['How', 'Read the label, turn it inside out, wash cool and dry in the shade. Most loads need less detergent than you think.'],
+    ['Stains', 'Blot, don’t rub. Cold water first. Keep it out of the dryer until the mark has gone.'],
+    ['Stay safe', 'Never mix bleach with vinegar, ammonia or other cleaners. Don’t tumble dry anything that has had cooking oil or petrol on it, as it can catch fire.']] },
+  go: { name: 'Let go', rule: 'Friend, fix or fibre.', rows: [
+    ['Why', 'Good clothes help someone. Worn-out ones cost charities money to throw away.'],
+    ['When', 'When Kit shows extra, or when the season changes. Give coats before winter, not after.'],
+    ['Friend', 'Would you hand it to a friend? Wash it, then sell it or donate it.'],
+    ['Fix', 'One small fault? Mend it within two weeks, or be honest and let it go.'],
+    ['Fibre', 'Worn out? Cut rags, or use textile recycling. Never the home recycling bin. The rubbish bin is the last resort.']] }
+};
+// Australia. Checked December 2026.
+const LINKS = [
+  ['buy', 'Kmart', 'Low-cost basics for the whole family', 'https://www.kmart.com.au/', 'New: everyday basics'],
+  ['buy', 'BIG W', 'Low-cost basics and school clothes', 'https://www.bigw.com.au/', 'New: everyday basics'],
+  ['buy', 'Uniqlo', 'Plain basics, knits and light layers', 'https://www.uniqlo.com/au/en/', 'New: everyday basics'],
+  ['buy', 'Cotton On', 'Casual clothes', 'https://cottonon.com/AU/', 'New: everyday basics'],
+  ['buy', 'Myer', 'Many brands, in store, so you can try things on', 'https://www.myer.com.au/', 'New: work, shoes and more choice'],
+  ['buy', 'THE ICONIC', 'Many brands, online only', 'https://www.theiconic.com.au/', 'New: work, shoes and more choice'],
+  ['buy', 'Vinnies shops', 'Across Australia', 'https://www.vinnies.org.au/vinnies-shops', 'Second-hand'],
+  ['buy', 'Salvos Stores', 'In shops and online', 'https://www.salvosstores.com.au/', 'Second-hand'],
+  ['buy', 'eBay Australia', 'Used and new. You can sell here too', 'https://www.ebay.com.au/', 'Second-hand'],
+  ['buy', 'GlamCorner', 'Dresses for events, posted to you', 'https://www.glamcorner.com.au/', 'Hire for one big day'],
+  ['buy', 'The Volte', 'Outfits hired out by people and boutiques', 'https://www.thevolte.com/', 'Hire for one big day'],
+  ['buy', 'Good On You', 'Look up how a brand treats people and the planet', 'https://goodonyou.eco/', 'Before you pay'],
+  ['buy', 'Your refund rights', 'From the ACCC', 'https://www.accc.gov.au/consumers/problem-with-a-product-or-service-you-bought/repair-replace-refund-cancel', 'Before you pay'],
+  ['use', 'IKEA clothes organisers', 'Hangers, boxes and drawer dividers', 'https://www.ikea.com/au/en/cat/clothes-organisers-10452/'],
+  ['use', 'Storing wool', 'How to keep moths and mould away, from Woolmark', 'https://www.woolmark.com/care/how-to-store-wool-clothes/'],
+  ['care', 'Choosing a detergent', 'Independent buying guide from CHOICE', 'https://www.choice.com.au/home-and-living/laundry-and-cleaning/laundry-detergents/buying-guides/laundry-detergents'],
+  ['care', 'Washing symbols explained', 'What the label is telling you, from Woolmark', 'https://www.woolmark.com/care/washing-instruction-symbols-explained/'],
+  ['care', 'Find a repair café', 'Volunteers who help you fix things. Map from the Australian Repair Network', 'https://www.griffith.edu.au/arts-education-law/griffith-law-school/research/australian-repair-network'],
+  ['go', 'City of Sydney', 'Free pick-up. Clothes in good or bad condition', 'https://www.cityofsydney.nsw.gov.au/waste-recycling-services/book-doorstep-recycling-collection', 'Picked up from your home'],
+  ['go', 'Inner West: HomeCycle', 'Free pick-up, two bags or more. No underwear or socks', 'https://www.innerwest.nsw.gov.au/homecycle', 'Picked up from your home'],
+  ['go', 'North Sydney: ReSmart', 'Free on council-paid dates. Label worn-out clothes separately', 'https://www.northsydney.nsw.gov.au/waste-recycling/resmart', 'Picked up from your home'],
+  ['go', 'Hunters Hill: ReSmart', 'Free on council-paid dates', 'https://www.huntershill.nsw.gov.au/Waste/Recycling/ReSmart', 'Picked up from your home'],
+  ['go', 'Woollahra', 'Free pick-up for clothes in good condition', 'https://www.woollahra.nsw.gov.au/services/rubbish_and_recycling/e-waste', 'Picked up from your home'],
+  ['go', 'UPPAREL, anywhere in Australia', 'Any condition, for a fee. Post a box or book a courier', 'https://upparel.com.au/clothing-recycling/', 'Picked up from your home'],
+  ['go', 'Recycling Near You: clothing', 'Lists shops with collection boxes. Some H&M and Zara stores take any brand in any condition', 'https://www.recyclingnearyou.com.au/clothing', 'Worn out: drop it off'],
+  ['go', 'Sheridan', 'Stores take sheets and towels of any brand', 'https://www.sheridan.com.au/sheridan-life/the-sheridan-recycling-program.html', 'Worn out: drop it off'],
+  ['go', 'TreadLightly', 'Collection points for old sports shoes', 'https://treadlightly.asga.com.au/collection-locations/', 'Worn out: drop it off'],
+  ['go', 'Vinnies', 'What they take, and where', 'https://www.vinnies.org.au/get-involved/donate-goods', 'Good enough for a friend'],
+  ['go', 'Salvos Stores', 'Find what your nearest store takes', 'https://salvosstores.com.au/donate', 'Good enough for a friend'],
+  ['go', 'Dress for Success NSW & ACT', 'Good work clothes for women looking for a job', 'https://dfsnswact.org.au/', 'Good enough for a friend'],
+  ['go', 'GIVIT', 'See what people need right now', 'https://www.givit.org.au/donate-items', 'Good enough for a friend']
+].map(([stage, name, note, url, kind]) => ({ stage, name, note, url, kind: kind || '' }));
+// Short steps, shown wherever the app tells someone to do something. [stage, name, steps]
+// Finders that work for any suburb. 'web' searches the web, the rest open a map.
+const NEAR = [['buy', 'Op shops', 'op shop'], ['buy', 'Shoe shops', 'shoe shop'], ['care', 'Clothing repairs and alterations', 'clothing alterations'], ['care', 'Shoe repairs', 'shoe repair'], ['care', 'Dry cleaners', 'dry cleaner'], ['go', 'Does my council collect clothes?', 'web'], ['go', 'Op shops', 'op shop']];
+const HOWTO = {
+  quality: ['buy', 'How to check it’s well made', ['Pull gently on both sides of a seam. You shouldn’t see gaps.', 'Scrunch the fabric for ten seconds. If it stays creased, you’ll be ironing it.', 'Open and close the zip and buttons.', 'Read the care label. Will you really wash it that way?']],
+  size: ['buy', 'How to get the right size online', ['Lay something you own that fits well on a flat surface.', 'Measure across the chest, waist and hips, then the length.', 'Match those to that shop’s size chart. Ignore the size number.', 'Read the returns page before you pay.']],
+  bra: ['buy', 'How to check a bra fits', ['Fasten it on the loosest hook. It should feel firm.', 'The band sits level all the way round. Two fingers fit underneath.', 'No gaps and no spilling over.', 'The straps stay up without digging in.']],
+  air: ['use', 'How to decide: wear, air or wash', ['Look for marks and smell the underarms.', 'Clean? Hang it on a hook overnight, then put it away.', 'Marked, or still smells after airing? Wash it.']],
+  season: ['use', 'How to pack it away', ['Wash it and let it dry fully.', 'Empty the pockets. Close the zips and buttons.', 'Fold it into a clean box with a lid.', 'Keep it somewhere cool, dry and dark. Write what’s inside on the box.']],
+  outfit: ['use', 'How to put an outfit together', ['Start with the bottom half you like best.', 'Add a plain top. If the bottom is plain too, the top can have a pattern.', 'Keep to three colours. Black, white, navy, grey and denim go with nearly everything.', 'Add shoes you can walk in all day.', 'If you feel good in it, save it in Kit so you never have to work it out again.']],
+  setup: ['use', 'How to set up your wardrobe', ['Do one part at a time, starting with the top drawer.', 'Take everything out and wipe the space.', 'Put back only what you wear. For the rest, ask “Should this stay?”', 'Follow the picture in Wardrobe, under Places: shelf, rail, drawers, floor.', 'Leave some room. A full drawer never stays tidy.']],
+  foldtee: ['use', 'How to fold a T-shirt', ['Lay it face down and smooth it flat.', 'Fold each side in to the middle, sleeves back.', 'Fold it in half, bottom to top, then in thirds.', 'Stand it on its edge in the drawer, like a book.']],
+  foldknit: ['use', 'How to fold a jumper', ['Lay it face down and fold the arms across the back.', 'Fold it in half from the bottom.', 'Lay it flat on a shelf, five high at most.']],
+  hang: ['use', 'How to hang clothes', ['Use a hanger as wide as the shoulders.', 'Close the top button or zip.', 'Face everything the same way, long things at one end.', 'Turn the hanger back to front. Once you wear it, turn it round. After six months you’ll see what you never wear.']],
+  foldsheet: ['use', 'How to fold a fitted sheet', ['Put your hands inside two corners, right sides together.', 'Tuck one corner over the other. Do the same with the other two.', 'Lay it down and fold the elastic edges in to make a rectangle.', 'Fold it in thirds and store the set inside its own pillowcase.']],
+  small: ['use', 'What to do without a wardrobe', ['Use a clothes rack for what hangs, and boxes or baskets as drawers.', 'Label each box with one word.', 'Under the bed is good for off-season clothes in a closed box.', 'Fix tall furniture to the wall so it can’t tip, above all with children at home.']],
+  linen: ['care', 'How to wash towels and sheets', ['Wash them apart from clothes, and towels apart from sheets if you can.', 'Use warm water, up to what the label allows. Go hotter if someone’s been ill.', 'Skip fabric softener on towels. It stops them soaking up water.', 'Dry them fully before you fold them, or they’ll smell.']],
+  doona: ['care', 'How to change a doona cover', ['Turn the cover inside out and lay it on the bed, opening at your feet.', 'Lay the doona on top. Reach in and hold the two far corners of the cover.', 'Grab the doona corners through it and flip the cover over.', 'Shake it down and close the end.']],
+  oldlinen: ['go', 'How to let go of old towels and sheets', ['Phone your local animal shelter or vet. Many are glad of clean old towels.', 'Keep two or three as rags or for the car.', 'Good sheets can go to an op shop. Ask first.', 'For the rest, Sheridan stores take sheets and towels of any brand for recycling.']],
+  wash: ['care', 'How to wash it', ['Follow the label first. It beats any general rule.', 'Turn it inside out. Keep darks and lights apart.', 'Choose a cool, gentle wash and don’t overfill the machine.', 'Shake it out and dry it in the shade.']],
+  delicate: ['care', 'How to wash delicates', ['Close the hooks and put it in a wash bag.', 'Cool, gentle wash, or wash by hand.', 'Press the water out. Don’t wring.', 'Reshape it and air dry. No dryer.']],
+  wool: ['care', 'How to wash a jumper by hand', ['Check the label says it can be washed.', 'Use cool water and a little wool wash. Press gently and don’t rub.', 'Rinse in water of the same temperature.', 'Roll it in a towel and press the water out.', 'Dry it flat, away from sun and heaters.']],
+  smell: ['care', 'How to remove a smell that stays', ['Soak it for 30 minutes in cool water with a cup of white vinegar. Never add bleach.', 'Wash it cool with your usual detergent and no softener.', 'Dry it outside in moving air.']],
+  stain: ['care', 'How to get a stain out', ['Blot it with a clean cloth. Don’t rub.', 'Rinse from the back with cold water.', 'Oil: dab on dish liquid. Anything else: dab on laundry liquid. Test a hidden spot first.', 'Wait ten minutes, then wash.', 'Check it before drying. Heat can set the mark.']],
+  pills: ['care', 'How to take off bobbles', ['Lay it flat and pull it smooth.', 'Go over it lightly with a fabric shaver or comb.', 'Don’t pull them off by hand. That makes more.']],
+  rain: ['care', 'How to make it waterproof again', ['Wash it as the label says, with a cleaner made for rain jackets.', 'Add a waterproofing spray or wash-in, following the pack. Spray outdoors.', 'Dry it on low heat only if the label allows.', 'Drip water on it. It should roll off.']],
+  shoes: ['care', 'How to dry and freshen shoes', ['Take out the insoles and laces.', 'Fill the shoes with newspaper and change it when it’s damp.', 'Leave them in moving air, away from heaters.', 'Wear another pair tomorrow so these can rest.']],
+  swim: ['care', 'How to look after swimwear', ['Rinse it in cool fresh water as soon as you’re out.', 'Press the water out. Don’t wring.', 'Dry it flat in the shade.']],
+  button: ['care', 'How to sew on a button', ['Double the thread and knot the end.', 'Come up from the back, through the button and down again, four to six times.', 'Leave it slightly loose, then wind the thread around underneath.', 'Finish with a knot at the back.']],
+  hole: ['care', 'How to close a small hole', ['Turn it inside out and find a matching thread.', 'Make small stitches across the hole, catching both edges.', 'Pull it closed gently. Too tight and it puckers.', 'Knot it on the inside.']],
+  seam: ['care', 'How to fix an open seam', ['Turn it inside out and pin the edges together.', 'Sew along the old line with small stitches.', 'Start and finish a little past the gap.', 'Knot it at both ends.']],
+  zip: ['care', 'How to free a stuck zip', ['Look for caught thread or fabric and ease it out.', 'Rub a pencil tip or candle along the teeth.', 'Move it up and down a little at a time.', 'Missing teeth? A tailor or shoe repairer can replace the zip.']],
+  patch: ['care', 'How to patch a worn spot', ['Cut a patch a little bigger than the thin area.', 'Pin it on the inside.', 'Sew around the edge, then a few rows across the middle.', 'A tailor can do this too.']],
+  cobbler: ['care', 'When to see a shoe repairer', ['The heel is worn to a slope, or the sole is lifting.', 'Go before the wear reaches the shoe itself.', 'Ask the price first and compare it with a new pair.']],
+  sell: ['go', 'How to sell it', ['Wash it and check for marks.', 'Take photos in daylight: front, back, label and any flaws.', 'Look up what the same thing has sold for, not the asking price.', 'Post it, or meet somewhere public.', 'Not sold in a month? Give it away.']],
+  donate: ['go', 'How to donate it', ['Wash it and dry it. Tie shoes together in pairs.', 'Check the pockets and close the zips.', 'Look up what your nearest shop takes.', 'Hand it over in opening hours. Don’t leave bags outside.']],
+  rags: ['go', 'How to turn it into rags', ['Wash it one last time.', 'Cut off buttons, zips and elastic. Keep the buttons.', 'Cut it into squares the size of your hand spread out. Cotton works best.', 'Keep only as many as you’ll use.']],
+  recycle: ['go', 'How to recycle it', ['Wash it and dry it. Wet clothes spoil the rest.', 'Check your council first. Some collect clothes from your door for free.', 'No pick-up? Some big clothing shops have a box for old clothes, in any condition.', 'Bag worn-out clothes apart from good ones, and label the bag.', 'Nothing near you? The rubbish bin is the last resort, never the recycling bin.']],
+  oldshoes: ['go', 'How to recycle old shoes', ['Knock off the dirt and tie the pair together.', 'Sports shoes: drop them at a TreadLightly point. Many sports shoe shops have one.', 'Other shoes: ask before you go, as not every shop takes them.']],
+  bras: ['go', 'How to donate a bra', ['Good condition only: clean, with working hooks and some stretch left.', 'Phone a local op shop first. Some take bras and some don’t.', 'Bra charities sometimes pause donations, so check before you post any.']],
+  underwear: ['go', 'How to let go of underwear and socks', ['Wash it. Used underwear and socks don’t go to op shops.', 'Cotton ones make good dusters. Cut off elastic and hooks.', 'For the rest, choose a textile recycler that says it takes underwear.', 'Nothing near you? Put it in the rubbish bin.']],
+  uniform: ['go', 'How to pass on a uniform', ['School: ask the uniform shop or parents’ group if they take second-hand.', 'Work: ask if it has to go back.', 'Remove name labels, and badges or logos if work asks.', 'Wash it and close the zips and buttons.']]
+};
+// Which steps suit each group. An item, in a pack too, can set its own: how: { buy: [], care: [], go: [] }
+const HOW = {
+  under: { buy: ['size'], care: ['wash'], go: ['underwear'] }, tops: { buy: ['quality', 'size'], care: ['wash', 'stain', 'button'], go: ['donate', 'rags', 'recycle'] },
+  bottoms: { buy: ['quality', 'size'], care: ['wash', 'zip', 'patch'], go: ['donate', 'rags', 'recycle'] }, layers: { buy: ['quality'], care: ['season', 'zip', 'button'], go: ['donate', 'sell', 'recycle'] },
+  shoes: { buy: [], care: ['shoes', 'cobbler'], go: ['donate', 'oldshoes'] }, sport: { buy: ['size'], care: ['wash', 'smell'], go: ['donate', 'recycle'] },
+  uniform: { buy: ['size'], care: ['stain', 'patch'], go: ['uniform', 'rags'] }, big: { buy: ['size'], care: ['stain', 'season'], go: ['sell', 'donate'] }, bits: { buy: [], care: [], go: ['donate', 'recycle'] }, home: { buy: ['quality'], care: ['linen'], go: ['oldlinen', 'rags', 'recycle'] }, more: { buy: ['quality'], care: ['wash'], go: ['donate', 'recycle'] }
+};
+// Where things live. The first word is the name used in an item's "keep".
+const PLACES = [
+  ['shelf', 'Top shelf', 'Fold what stretches. Five high at most.', ['foldknit']],
+  ['rail', 'Hanging rail', 'Hang what creases. Long things at one end.', ['hang']],
+  ['top', 'Top drawer', 'Small things you need every day.', []],
+  ['mid', 'Middle drawer', 'Stand them in a row, so you can see every one.', ['foldtee']],
+  ['low', 'Bottom drawer', 'Sleep, sport and swim.', []],
+  ['floor', 'Floor or shoe rack', 'Everyday pairs in front.', ['shoes']],
+  ['hook', 'Hooks by the door', 'Bag, hat, belt, and clothes you’ll wear again.', ['air']],
+  ['linen', 'Linen shelf', 'Keep each sheet set inside its own pillowcase.', ['foldsheet']]
+];
+const KEEP = { under: 'top', tops: 'mid', bottoms: 'mid', layers: 'rail', shoes: 'floor', sport: 'low', uniform: 'rail', big: 'rail', bits: 'hook', home: 'linen', more: 'shelf' };
+// Wash day
+const LOADS = [
+  ['dark', 'Dark and bright clothes', 'Cold or 30°C, normal wash. Jeans, dark tops, socks, sports clothes. Turn them inside out.'],
+  ['light', 'White and light clothes', 'Cold to 40°C, normal wash. T-shirts, shirts, underwear.'],
+  ['linen', 'Towels and sheets', 'Warm, 40°C or what the label allows. Towels every week. Sheets every week or two.'],
+  ['soft', 'Gentle things', 'Cold, gentle or wool wash. Jumpers, bras in a wash bag, swimwear. Only when you have some.']
+];
+const AFTER = [['Every wear', 'Underwear, socks, T-shirts, sports clothes'], ['Two or three wears', 'Bras, long-sleeved tops, shorts, smart pants'], ['Four wears or more', 'Jeans, sleepwear. Bath towels after three or four uses'], ['Every week or two', 'Sheets and pillowcases'], ['Only when dirty', 'Jumpers, jackets and coats. Air them instead']];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WASHING = ['Empty the pockets. Close the zips and turn dark things inside out.', 'Make piles: dark, light, towels and sheets, gentle. A small wash can mix dark and light in cold water, but keep new bright things apart the first few times.', 'Dab any stains with laundry liquid.', 'Fill the machine loosely. You should be able to fit your hand on top.', 'Add detergent. Read the pack for how much, as it’s usually less than people think.', 'Choose the wash from the list above and press start.', 'Take it out as soon as it stops. Shake each thing out.', 'Dry it on a line or rack, dark things in the shade. Using a dryer? Check the labels, and clean the lint filter every time.', 'Fold or hang it once it’s fully dry, and put it straight back in its place.'];
+const ASK = {
+  shape: ['What shape is it in?', [['good', 'Good', 'You’d hand it to a friend'], ['fix', 'Needs one small fix'], ['worn', 'Worn out']]],
+  fit: ['Does it fit today?', [['yes', 'Yes'], ['later', 'Not now, but it may again'], ['no', 'No']]],
+  worn: ['Worn it in the past year?', [['yes', 'Yes'], ['no', 'No']]],
+  goes: ['Does it go with two things you own?', [['yes', 'Yes'], ['no', 'No']]]
+};
+const CHECK = {
+  enough: ['Do you already have enough of these?', [['no', 'No, I’m short'], ['yes', 'Yes, probably']]],
+  swap: ['Is it replacing something?', [['yes', 'Yes, one will go'], ['no', 'No, it’s extra']]],
+  fit: ['Does it fit you today?', [['yes', 'Yes, I tried it on'], ['online', 'I can’t try it on'], ['no', 'No, or not quite']]],
+  match: ['Does it match two things you own?', [['yes', 'Yes'], ['no', 'No']]],
+  care: ['Will you wash it the way the label says?', [['yes', 'Yes'], ['no', 'Honestly, no']]],
+  often: ['How often will you wear it?', [['week', 'Every week'], ['month', 'Every month'], ['few', 'A few times a year'], ['once', 'Once']]]
+};
+const WEARS = { week: 104, month: 24, few: 6, once: 1 }; // over two years
+// Rough prices in Australian dollars, new, mid-range. Guesses to give an idea. People can change each one. A pack item can carry price: 25
+const COST = { c1: 12, c2: 45, c3: 6, c4: 40, c5: 25, c6: 35, c7: 60, c8: 70, c9: 80, c10: 80, c11: 40, c12: 90, c13: 90, c14: 200, c15: 120, c16: 120, c17: 150, c18: 50, c19: 35, c20: 45, c21: 60, c22: 35, c23: 45, c24: 200, c25: 200, c26: 30, c27: 40, c28: 40, c29: 90, c30: 80, c31: 30, c32: 12, c33: 100, c34: 90, c35: 35 };
+const LASTS = { under: 2, tops: 3, bottoms: 4, layers: 8, shoes: 2, sport: 3, uniform: 2, big: 8, bits: 5, home: 5, more: 4 }; // years, a guess
+const SPEND = { low: ['Low cost', .5], mid: ['Mid-range', 1], high: ['Higher end', 2] };
+const FEEL = {
+  peaceful: ['Peaceful', 'Put tomorrow’s clothes out tonight.'], joyful: ['Joyful', 'Wear your favourite thing today. No reason needed.'],
+  expressive: ['Expressive', 'Add one thing that’s only you.'], present: ['Present', 'Get dressed without your phone.']
+};
+// A guess to consider, never a verdict. [what people say, what may be under it, try today, where else]
+const MIRROR = [
+  ['“It cost a lot.”', 'You don’t like waste. But the money’s gone whether it hangs there or not.', 'Sell or give away one thing like this.', 'What else do you stick with only because you’ve already paid for it?'],
+  ['“I might need it one day.”', 'You like to feel safe and ready.', 'Name the day. If you can’t, let it go.', 'Where else does “just in case” take up room?'],
+  ['“I’ll wear it when I change.”', 'You’re waiting for a different you.', 'Wear something today that fits and feels good.', 'What else are you putting off until then?'],
+  ['“I’m saving it for best.”', 'You’re waiting for a day that’s good enough.', 'Wear it this week, even just at home.', 'What other good things are you saving?'],
+  ['“It cheered me up to buy it.”', 'You needed something, and shopping was close by.', 'Next time, name the feeling before you pay.', 'What would really help when you feel that way?'],
+  ['“Someone gave it to me.”', 'You’re holding on to the person, not the thing.', 'Keep one that matters most. Let the others go.', 'Who could you call today?']
+];
+// What do I wear? Kinds of day, weather, and simple outfits made from item ids. 'c11|c9' means the first one you have.
+const DAYTYPE = { casual: ['Casual', 'c5'], smart: ['Smart', 'c7'], uniform: ['Uniform', 'c22'], sport: ['Exercise', 'c19'], happy: ['Party', 'c24'], serious: ['Serious', 'c25'] };
+const SKY = { hot: 'Hot', mild: 'Mild', cold: 'Cold', wet: 'Wet' };
+const OUTFITS = {
+  casual: { hot: [['c5', 'c11|c9', 'c18|c16'], ['c12', 'c18|c16']], mild: [['c5', 'c9', 'c13|c8', 'c16'], ['c12', 'c13|c8', 'c16']], cold: [['c6|c5', 'c8', 'c9', 'c14|c13', 'c16']], wet: [['c6|c5', 'c9', 'c15|c13', 'c16']] },
+  smart: { hot: [['c7', 'c10|c9', 'c17|c16'], ['c12', 'c17|c16']], mild: [['c7', 'c10|c9', 'c13|c8', 'c17|c16'], ['c12', 'c13|c8', 'c17|c16']], cold: [['c7', 'c8', 'c10|c9', 'c14|c13', 'c17|c16']], wet: [['c7', 'c10|c9', 'c15|c13', 'c17|c16']] },
+  uniform: { hot: [['c22', 'c23', 'c16']], mild: [['c22', 'c23', 'c13|c8', 'c16']], cold: [['c22', 'c8', 'c23', 'c14|c13', 'c16']], wet: [['c22', 'c23', 'c15|c13', 'c16']] },
+  sport: { hot: [['c19', 'c20', 'c16']], mild: [['c19', 'c20', 'c16']], cold: [['c19', 'c20', 'c13|c8', 'c16']], wet: [['c19', 'c20', 'c15|c13', 'c16']] },
+  happy: { hot: [['c24', 'c17|c16']], mild: [['c24', 'c13', 'c17|c16']], cold: [['c24', 'c14|c13', 'c17|c16']], wet: [['c24', 'c15|c13', 'c17|c16']] },
+  serious: { hot: [['c25', 'c17|c16']], mild: [['c25', 'c17|c16']], cold: [['c25', 'c14|c13', 'c17|c16']], wet: [['c25', 'c15|c13', 'c17|c16']] }
+};
+const TAKE = { hot: ['c26', 'c30'], mild: ['c30'], cold: ['c27'], wet: [] };
+const HARD = [['It was expensive', 'The money is spent either way. Keeping it doesn’t bring it back.'], ['It was a gift', 'The gift did its job when you felt cared for. You can pass it on.'], ['It holds a memory', 'Keep it as a keepsake, not as clothing. A photo may be enough.'], ['Just in case', 'Could you borrow or replace it easily? Then you can let it go.']];
+const GROUPS = { under: ['Underneath', '#5B8DEF'], tops: ['Tops', '#1F7A6B'], bottoms: ['Bottoms', '#2C4A8F'], layers: ['Layers', '#D9552F'], shoes: ['Shoes', '#6B3A24'], sport: ['Moving', '#C2286B'], uniform: ['Uniform', '#4D5B66'], big: ['Big days', '#7B1E3A'], bits: ['Hats and bits', '#A8551A'], home: ['Towels, sheets', '#3E7CB1'], more: ['Extras', '#8A5A00'] };
+const STEPS = [
+  { k: 'age', q: 'Who is this wardrobe for?', o: [['child', 'A child', 'About 4 to 12'], ['teen', 'A teenager'], ['adult', 'An adult'], ['older', 'An older adult']] },
+  { k: 'cut', q: 'Which clothes do they wear?', o: [['women', 'Women’s or girls’'], ['men', 'Men’s or boys’'], ['both', 'Both']] },
+  { k: 'climate', q: 'What’s the weather like?', o: [['hot', 'Hot most of the year'], ['mild', 'Mild', 'Warm summers, cool winters, like Sydney'], ['four', 'Four real seasons'], ['cold', 'Cold for months']] },
+  { k: 'week', q: 'What’s a normal week?', p: 'Days left over count as casual.' },
+  { k: 'wash', q: 'How often do clothes get washed?', p: 'The biggest reason people need more, or fewer, clothes.', o: [[3, 'Twice a week or more'], [7, 'Once a week'], [14, 'Every two weeks']] }
+];
+</script>
+<script>
+{ 'use strict';
+const $ = id => document.getElementById(id), KEY = 'kit-v1', GK = Object.keys(GROUPS);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, int = (v, d, max) => Number.isFinite(+v) ? Math.max(0, Math.min(max, Math.round(+v))) : d;
+const fresh = () => ({ app: 'kit', ready: false, me: { age: 'adult', cut: 'both', climate: 'mild', smart: 0, uniform: 0, sport: 2, wash: 7 }, have: {}, want: {}, packs: [], later: [], bag: { give: 0, worn: 0 }, left: { n: 0, money: 0 }, place: '', sizes: '', cost: {}, spend: 'mid', feel: '', laundry: { day: null, last: '', done: [] }, outfits: [], wear: { day: 'casual', sky: '', date: '', what: '' } });
+let state, tab = 'today', step = 0, skip = 0, counting = null, open = {}, last = '', timer, sort = null, buy = null, look = null, back = '', group = '', stage = 'buy', mode = 'list';
+const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const nice = s => { const p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); };
+const WHEN = { mend: 14, box: 180, trial: 14, want: 7 };
+const money = n => '$' + (n >= 10 || n % 1 === 0 ? Math.round(n).toLocaleString('en-AU') : n.toFixed(2));
+const cleanPack = p => { p = obj(p); const id = String(p.id || p.name || 'pack'); return { id, name: String(p.name || 'New pack'), links: (Array.isArray(p.links) ? p.links : []).filter(l => l && l.name && Object.hasOwn(GUIDE, l.stage) && /^https:\/\//.test(l.url)), items: (Array.isArray(p.items) ? p.items : []).filter(x => x && x.id && x.name).map(x => ({ ...x, id: String(x.id), group: Object.hasOwn(GROUPS, x.group) ? x.group : 'more', when: obj(x.when) })) }; };
+function hydrate(raw) {
+  const s = obj(raw), b = fresh(), m = obj(s.me), nums = o => Object.fromEntries(Object.entries(obj(o)).map(([k, v]) => [k, int(v, 0, 99)]));
+  STEPS.forEach(x => { if (x.o && x.o.some(o => o[0] === m[x.k])) b.me[x.k] = m[x.k]; });
+  b.me.smart = int(m.smart, 0, 7); b.me.uniform = Math.min(7 - b.me.smart, int(m.uniform, 0, 7)); b.me.sport = int(m.sport, 2, 7);
+  state = { ...b, ready: !!s.ready, have: nums(s.have), want: nums(s.want), packs: (Array.isArray(s.packs) ? s.packs : []).map(cleanPack).filter(p => p.items.length || p.links.length),
+    later: (Array.isArray(s.later) ? s.later : []).filter(x => x && Object.hasOwn(WHEN, x.kind) && /^\d{4}-\d\d-\d\d$/.test(x.date)).map(x => ({ id: String(x.id), type: String(x.type || ''), name: String(x.name || 'Something'), kind: x.kind, date: x.date, price: Math.max(0, +x.price || 0) })), bag: { give: int(obj(s.bag).give, 0, 99), worn: int(obj(s.bag).worn, 0, 99) }, left: { n: int(obj(s.left).n, 0, 9999), money: int(obj(s.left).money, 0, 1e7) }, place: String(s.place || '').slice(0, 60), sizes: String(s.sizes || '').slice(0, 200), cost: Object.fromEntries(Object.entries(obj(s.cost)).map(([k, v]) => [k, int(v, 0, 99999)])), spend: Object.hasOwn(SPEND, s.spend) ? s.spend : 'mid', feel: Object.hasOwn(FEEL, s.feel) ? s.feel : '',
+    laundry: { day: DAYS[obj(s.laundry).day] ? +s.laundry.day : null, last: /^\d{4}-\d\d-\d\d$/.test(obj(s.laundry).last) ? s.laundry.last : '', done: Array.isArray(obj(s.laundry).done) ? s.laundry.done.map(String) : [] },
+    outfits: (Array.isArray(s.outfits) ? s.outfits : []).filter(o => o && o.text && Object.hasOwn(DAYTYPE, o.day)).map(o => ({ id: String(o.id), text: String(o.text).slice(0, 160), day: o.day, skies: (Array.isArray(o.skies) ? o.skies : []).filter(k => Object.hasOwn(SKY, k)), last: /^\d{4}-\d\d-\d\d$/.test(o.last) ? o.last : '', n: int(o.n, 0, 9999) })),
+    wear: { day: Object.hasOwn(DAYTYPE, obj(s.wear).day) ? s.wear.day : 'casual', sky: Object.hasOwn(SKY, obj(s.wear).sky) ? s.wear.sky : '', date: String(obj(s.wear).date || ''), what: String(obj(s.wear).what || '').slice(0, 200) } };
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { toast('This device isn’t saving. Copy a backup from Wardrobe.'); } };
+function toast(msg, undo) { const el = $('toast'); clearTimeout(timer); el.textContent = msg; el.hidden = false; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); el.hidden = true; }; el.append(b); } timer = setTimeout(() => el.hidden = true, undo ? 7000 : 3000); }
+const change = (msg, fn) => { const old = JSON.stringify(state); fn(); save(); draw(); toast(msg, () => { hydrate(JSON.parse(old)); save(); draw(); }); };
+
+// How many: days between washes x how often it's worn, divided by wears before a wash, plus spares.
+const byWeather = (v, d) => { const n = +(v && typeof v === 'object' ? v[state.me.climate] : v ?? d); return Number.isFinite(n) ? n : d; };
+function plan(x) {
+  if (!x.per) return int(byWeather(x.count, 1), 1, 99);
+  const m = state.me, days = { all: 7, smart: m.smart, uniform: m.uniform, sport: m.sport, casual: 7 - m.smart - m.uniform }[x.per] || 0;
+  const worn = days * byWeather(x.part, 1) * m.wash / 7;
+  return worn ? int(Math.ceil(worn / (+x.wears || 1) - 1e-9) + (+x.spare || 0), 1, 99) : 0;
+}
+const need = x => state.want[x.id] ?? plan(x), have = x => state.have[x.id], counted = x => have(x) !== undefined;
+const fits = x => (!x.when.age || x.when.age.includes(state.me.age)) && (!x.when.cut || state.me.cut === 'both' || x.when.cut.includes(state.me.cut));
+const everything = () => [cleanPack(PACK), ...state.packs].flatMap((p, i) => p.items.map(x => i ? { ...x, id: p.id + '/' + x.id } : x));
+const items = () => { return everything().filter(x => fits(x) && (need(x) > 0 || have(x) > 0 || state.want[x.id] !== undefined)).sort((a, b) => GK.indexOf(a.group) - GK.indexOf(b.group)); };
+const sum = (a, f) => a.reduce((n, x) => n + f(x), 0), changed = x => state.want[x.id] !== undefined && state.want[x.id] !== plan(x);
+// One count for a group, used by the picture and by every label. Extras in one kind never hide a gap in another.
+function tally(a) {
+  const c = a.filter(counted), n = sum(a, need), got = sum(c, x => Math.min(have(x), need(x))), extra = sum(c, x => Math.max(0, have(x) - need(x)));
+  return { n, extra, todo: a.length - c.length, full: n ? got / n : 0, word: !c.length ? 'Plan ' + n : `${got} of ${n}` };
+}
+
+// Towels and bags are used, not worn, and don't need to fit or match
+const plain = x => x && (x.group === 'home' || x.group === 'bits');
+const used = (t, x) => plain(x) ? t.replace(/\bWorn it\b/g, 'Used it').replace(/\bworn\b/g, 'used').replace(/\bwear it\b/g, 'use it').replace(/\ba wear\b/g, 'a use').replace(/\bwearing\b/g, 'using').replace(/\bIt fits, it’s\b/g, 'It’s') : t;
+// Wash day is due on the chosen day, or once the usual gap has passed
+const days = iso1 => Math.round((new Date(iso(0) + 'T00:00') - new Date(iso1 + 'T00:00')) / 864e5);
+const washDue = () => { const l = state.laundry; if (l.day === null) return false; if (!l.last) return new Date().getDay() === l.day; const n = days(l.last); return n >= state.me.wash || (state.me.wash === 7 && n >= 4 && new Date().getDay() === l.day); };
+// One next step at a time
+function ideas() {
+  const all = items(), left = all.filter(x => !counted(x)), done = all.filter(counted), out = [], low = x => x.name.charAt(0).toLowerCase() + x.name.slice(1);
+  state.later.filter(l => l.kind === 'want' && l.date <= iso(0)).forEach(l => out.push({ q: `Still want it? ${l.name}`, p: `A week has passed.${l.price ? ` It was ${money(l.price)}.` : ''} If you’d forgotten about it, leave it.`, b: 'Leave it', a: 'leaveLater', id: l.id, b2: 'I bought it', a2: 'boughtLater' }));
+  state.later.filter(l => l.kind !== 'want' && l.date <= iso(0)).forEach(l => out.push({ q: l.kind === 'mend' ? `Is it mended? ${l.name}` : l.kind === 'box' ? `Look again: ${l.name}` : `Did you wear it? ${l.name}`, p: l.kind === 'mend' ? 'If it’s still waiting, that’s your answer.' : l.kind === 'box' ? 'Try it on. If it still isn’t right, someone else could be wearing it.' : 'You gave it two weeks to earn its place.', b: 'Yes, it stays', a: 'stays', how: l.kind === 'mend' ? ['button', 'hole', 'seam', 'zip'] : [], id: l.id, b2: 'Let it go', a2: 'sortLater' }));
+  const { give, worn } = state.bag, many = (n, w) => n + (n === 1 ? ' thing ' : ' things ') + w;
+  if (give + worn) out.push({ q: 'Your bag is ready', p: [give && many(give, 'to give or sell'), worn && many(worn, 'for rags or recycling')].filter(Boolean).join(', ') + '. Put the bag by the front door.', b: 'It’s gone', a: 'dropped', how: [give && 'sell', give && 'donate', worn && 'rags', worn && 'recycle'].filter(Boolean), b2: 'Where can I take it?', a2: 'places', id: 'go' });
+  const dress = { q: `What do I wear ${dayWord()}?`, p: evening() ? 'Choose it tonight and the morning is easy.' : 'Two taps and you’re done.', b: 'Show me', a: 'look', id: '' }, chosen = state.wear.date === wearDate();
+  if (!chosen && done.length && (evening() || new Date().getHours() < 12)) out.push(dress);
+  if (washDue()) out.push({ q: 'It’s wash day', p: 'Four small loads at most. Follow the list and tick them off.', b: 'Start', a: 'washday', id: '' });
+  if (left.length) out.push({ q: left.length === all.length ? 'Count what you have' : 'Keep counting', p: `${left.length} ${left.length === 1 ? 'kind' : 'kinds'} to go. Start with ${low(left[0]).replace(/^t-/, 'T-')}. Stop whenever you like.`, b: 'Start counting', a: 'count', id: left[0].id });
+  done.filter(x => have(x) < need(x)).sort((a, b) => have(a) / need(a) - have(b) / need(b)).forEach(x => out.push({ q: `${x.name}: ${need(x) - have(x)} short`, p: `You have ${have(x)} and your plan is ${need(x)}. ${x.buy ? 'When you shop: ' + x.buy : ''} ${x.group === 'big' ? 'Hire or borrow if it’s for one day.' : ['under', 'shoes', 'home'].includes(x.group) ? 'Best bought new.' : 'New or second-hand, both are fine.'}`, b2: 'Where can I look?', a2: 'shop', b: 'I got one', a: 'got', id: x.id }));
+  done.filter(x => have(x) > need(x)).sort((a, b) => (have(b) - need(b)) - (have(a) - need(a))).forEach(x => out.push({ q: `${x.name}: ${have(x) - need(x)} extra`, p: 'No need to throw out good ones. Start with the oldest, or the one you wear least.', b: 'Sort one now', a: 'sort', b2: 'What do I do with extras?', a2: 'show', id: x.id }));
+  return out.length ? out : [{ q: 'You have what you need', p: 'Nothing to buy and nothing to clear. Enjoy wearing it.', b: 'See my wardrobe', a: 'tab', id: 'wardrobe' }];
+}
+
+const SHAPE = { under: 'M-10 20H-6Q0 34 6 20H10Q10 36 15 40V74H-15V40Q-10 36-10 20Z', tops: 'M-8 20L-26 31L-20 45L-14 42V78H14V42L20 45L26 31L8 20Q0 28-8 20Z', bottoms: 'M-15 26H15L18 98H4L0 48L-4 98H-18Z', layers: 'M-8 19L-25 30L-24 74H-16V102H16V74H24L25 30L8 19L0 34Z', shoes: 'M-28 104V84Q-18 88-14 81L4 93Q26 94 27 106H-28Z', sport: 'M-17 26H17L22 62H4L0 46L-4 62H-22Z', uniform: 'M-8 20L-25 31L-23 72H-15L-14 48V82H14V48L15 72H23L25 31L8 20L0 30Z', big: 'M-9 20L-7 44L-25 102H25L7 44L9 20Q0 32-9 20Z', bits: 'M-28 72Q0 82 28 72Q22 64 15 64Q15 40 0 40Q-15 40-15 64Q-22 64-28 72Z', home: 'M-22 104H22V89H-22ZM-22 86H22V71H-22ZM-20 68H20V53H-20Z', belt: 'M-30 48H8V40H26V64H8V56H-30ZM13 45V59H21V45Z', shades: 'M-28 44H28V50Q26 62 14 62Q4 62 3 50H-3Q-4 62-14 62Q-26 62-28 50Z', more: 'M-17 46H17L22 86H-22ZM-9 46Q-9 24 0 24Q9 24 9 46H5Q5 28 0 28Q-5 28-5 46Z' };
+const SPAN = { under: [20, 74], tops: [20, 78], bottoms: [26, 98], layers: [19, 102], shoes: [81, 106], sport: [26, 62], uniform: [20, 82], big: [20, 102], bits: [40, 77], home: [53, 104], more: [24, 86] };
+function rail() {
+  if (tab !== 'today' || buy || sort || look) return $('rail').innerHTML = '';
+  const all = items();
+  $('rail').innerHTML = GK.map(g => { const a = all.filter(x => x.group === g); if (!a.length) return '';
+    const t = tally(a), full = state.ready ? t.full : 0, word = !state.ready ? '' : t.word + (t.extra ? `<br>+${t.extra} extra` : ''), [y0, y1] = SPAN[g], y = y1 - (y1 - y0) * full;
+    return `<button type="button" data-do="group" data-id="${g}"><svg viewBox="-32 0 64 112" aria-hidden="true">${['shoes', 'bits', 'home'].includes(g) ? '' : '<path d="M0 20V12a4 4 0 1 0-4-4M-15 25L0 17L15 25" fill="none" stroke="var(--main)" stroke-width="2.5" stroke-linecap="round"/>'}<clipPath id="k-${g}"><rect x="-32" y="${y}" width="64" height="112"/></clipPath><path d="${SHAPE[g]}" fill="light-dark(#FFF3EE,#6B2A40)" stroke="var(--main)" stroke-width="1.5"/><path d="${SHAPE[g]}" fill="${GROUPS[g][1]}" clip-path="url(#k-${g})"/></svg><b>${GROUPS[g][0]}</b>${word}</button>`; }).join('');
+}
+const btn = (a, label, cls = '', id = '') => `<button type="button" class="btn ${cls}" data-do="${a}" data-id="${esc(id)}">${label}</button>`;
+const stepper = (a, id, n, name, cls = '') => `<div class="step ${cls}"><button type="button" data-do="${a}" data-id="${esc(id)}" data-by="-1" aria-label="Fewer: ${esc(name)}">&minus;</button><output>${n}</output><button type="button" data-do="${a}" data-id="${esc(id)}" data-by="1" aria-label="More: ${esc(name)}">+</button></div>`;
+function setup() {
+  const s = STEPS[step], m = state.me, last = step === STEPS.length - 1;
+  const body = s.o ? `<div class="opts">${s.o.map(o => `<button type="button" class="btn" data-do="pick" data-id="${o[0]}" aria-pressed="${m[s.k] === o[0]}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}</div>`
+    : `<div class="opts">${[['smart', 'Smart days', 'Office, meetings'], ['uniform', 'Uniform days', 'School, or a job with set clothes'], ['sport', 'Exercise sessions', 'On top of the day’s clothes']].filter(x => x[0] !== 'smart' || m.age !== 'child').map(x => `<div class="line"><span><b>${x[1]}</b><br><span class="soft">${x[2]}</span></span>${stepper('days', x[0], m[x[0]], x[1])}</div>`).join('')}</div>`;
+  return `<p class="soft">Question ${step + 1} of ${STEPS.length}</p><h2>${s.q}</h2>${s.p ? `<p class="soft">${s.p}</p>` : ''}${body}<div class="row go">${step ? btn('back', 'Back') : ''}${btn('next', last ? 'Make my list' : 'Next', 'main')}</div>`;
+}
+const nearUrl = q => { const p = state.place.trim(); return q === 'web' ? 'https://www.google.com/search?q=' + encodeURIComponent((p ? p + ' ' : 'my ') + 'council clothing textile recycling pick up') : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q + ' near ' + (p || 'me')); };
+const near = stage => { const a = NEAR.filter(n => n[0] === stage); return a.length ? `<h4>Near you</h4><label for="place" class="soft">Your suburb or council</label><input id="place" type="text" maxlength="60" autocomplete="off" placeholder="Marrickville" value="${esc(state.place)}">${a.map(n => `<a href="${esc(nearUrl(n[2]))}" data-near="${n[2]}" target="_blank" rel="noopener noreferrer"><b>${n[1]}</b><span class="soft">${n[2] === 'web' ? 'Searches the web for your council' : 'Opens Google Maps'}</span></a>`).join('')}` : ''; };
+// What you're short of, to take to the shops
+const shorts = () => items().filter(x => counted(x) && have(x) < need(x));
+const listText = () => ['Kit shopping list', ...shorts().map(x => `${need(x) - have(x)} x ${x.name}`), state.sizes.trim() && 'Sizes: ' + state.sizes.trim()].filter(Boolean).join('\n');
+// Steps open in place. The place name keeps each one open or closed by itself.
+const howto = (ids, place) => (Array.isArray(ids) ? ids : []).filter(k => Object.hasOwn(HOWTO, k)).map(k => { const id = 'how/' + place + '/' + k; return `<details class="how" data-id="${esc(id)}" ${open[id] ? 'open' : ''}><summary>${HOWTO[k][1]}</summary><ol>${HOWTO[k][2].map(t => `<li>${t}</li>`).join('')}</ol></details>`; }).join('');
+const howOf = (x, part) => (x && obj(x.how)[part]) || (x && HOW[x.group][part]) || [];
+const feeling = () => state.feel ? `<p class="soft" style="margin-top:14px">You want to feel ${state.feel} when you get dressed. Does this help?</p>` : '';
+// ---- What do I wear? After 5 pm it plans tomorrow ----
+const evening = () => new Date().getHours() >= 17, dayWord = () => evening() ? 'tomorrow' : 'today', wearDate = () => iso(evening() ? 1 : 0);
+// Before anyone taps, guess the weather from the month and the climate they chose
+const guessSky = () => { const south = /^(Australia|Antarctica|Pacific\/(Auckland|Fiji|Apia|Tongatapu|Noumea)|Africa\/(Johannesburg|Harare|Maputo|Windhoek|Gaborone)|America\/(Argentina|Sao_Paulo|Santiago|Montevideo|Asuncion|Lima))/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ''), m = (new Date().getMonth() + (south ? 6 : 0)) % 12, c = state.me.climate; return c === 'hot' ? 'hot' : m > 4 && m < 8 ? (c === 'cold' ? 'mild' : 'hot') : m < 2 || m === 11 ? 'cold' : c === 'cold' ? 'cold' : 'mild'; };
+const PAINT = { white: '#FFFFFF', cream: '#F3E7CC', beige: '#D9C3A0', black: '#26222A', grey: '#8B8F96', gray: '#8B8F96', charcoal: '#4A4D55', navy: '#22305C', denim: '#4A6A9C', blue: '#3F74D1', teal: '#1F7A7A', green: '#2F8A57', olive: '#6F7337', khaki: '#A39A6B', brown: '#6B3A24', tan: '#B98452', orange: '#E07A2C', yellow: '#F2C230', mustard: '#C99A1F', gold: '#CFA13A', red: '#C8322E', burgundy: '#7B1E3A', maroon: '#7B1E3A', pink: '#EE8FB0', purple: '#7A4FB0', lilac: '#B9A2E0', silver: '#C3C8CF' };
+const SKIRT = 'M-13 26H13L23 76H-23Z';
+// Turns plain words such as "navy pants" into a drawing
+function drawing(text, fallback) {
+  const t = text.toLowerCase(), hit = Object.keys(PAINT).find(k => new RegExp('\\b' + k + '\\b').test(t));
+  const kind = [[/shoe|boot|sandal|sneaker|runner|heel|loafer|thong/, 'shoes'], [/sun ?glass/, 'shades'], [/belt/, 'belt'], [/\bbag|backpack|tote/, 'more'], [/\bhat\b|\bcap\b|beanie/, 'bits'], [/shorts/, 'sport'], [/jean|pant|trouser|legging|chino/, 'bottoms'], [/jacket|coat|blazer|parka/, 'layers'], [/jumper|cardigan|hoodie|sweater|long.sleeve|knit/, 'uniform'], [/t-?shirt|shirt|\btops?\b|\btee\b|blouse|polo|singlet/, 'tops'], [/skirt/, 'skirt'], [/dress|sari|gown|abaya|kurta|outfit/, 'big']].find(k => k[0].test(t))?.[1];
+  const paint = hit ? PAINT[hit] : /jean/.test(t) ? PAINT.denim : fallback || '#D8A5AE';
+  return `<li>${kind ? `<svg viewBox="-34 6 68 104" aria-hidden="true"><path fill-rule="evenodd" d="${kind === 'skirt' ? SKIRT : SHAPE[kind]}" fill="${paint}" stroke="var(--main)" stroke-width="2"/></svg>` : ''}<span>${esc(text)}</span></li>`;
+}
+const splitText = t => t.split(/,|\+|\band\b|\n/i).map(x => x.trim()).filter(Boolean).slice(0, 8);
+// Your own outfits first, the one you haven't worn for longest at the top. Then Kit's simple ones.
+function choices() {
+  const { day } = state.wear, sky = state.wear.sky || guessSky(), all = items();
+  const mine = state.outfits.filter(o => o.day === day && o.skies.includes(sky)).sort((a, b) => a.last.localeCompare(b.last)).map(o => ({ id: o.id, mine: true, last: o.last, parts: splitText(o.text).map(t => ({ t })) }));
+  const get = k => k.split('|').map(id => all.find(x => x.id === id)).find(x => x && have(x) !== 0), kit = OUTFITS[day][sky].map(list => list.map(get)).filter(l => l[0] && l.length > 1).map(l => [...new Set(l.filter(Boolean))]).map(l => ({ parts: l.map(x => ({ t: x.name, c: GROUPS[x.group][1] })) }));
+  return { sky, list: [...mine, ...kit], take: TAKE[sky].map(get).filter(Boolean).map(x => x.name) };
+}
+function looking() {
+  const all = items(), { sky, list, take } = choices(), w = state.wear, i = list[look.i % (list.length || 1)];
+  const chips = (label, src, act, on) => `<div class="row" role="group" aria-label="${label}">${src.map(k => `<button type="button" class="btn" data-do="${act}" data-id="${k[0]}" aria-pressed="${on(k[0])}">${k[1]}</button>`).join('')}</div>`;
+  if (look.add) return `<p class="soft">Save an outfit</p><h2>What goes together?</h2><div class="opts"><label for="wearing"><b>Write each piece, with its colour</b></label><textarea id="wearing" rows="3" maxlength="160" placeholder="White shirt, navy pants, brown shoes">${esc(look.add.text)}</textarea><b>Kind of day</b>${chips('Kind of day', dayTypes(all), 'addDay', k => k === look.add.day)}<b>Good for</b>${chips('Weather', Object.entries(SKY), 'addSky', k => look.add.skies.includes(k))}</div><div class="row go">${btn('addSave', 'Save outfit', 'main')}${btn('addEnd', 'Cancel')}</div>${howto(['outfit'], 'wear')}`;
+  return `<h2>What do I wear ${dayWord()}?</h2><div class="opts" style="margin-top:14px">${chips('Kind of day', dayTypes(all), 'wearDay', k => k === w.day)}${chips('Weather', Object.entries(SKY), 'wearSky', k => k === sky)}</div>
+  ${i ? `<div class="flat"><b>${i.mine ? 'One of yours' : 'A simple one'}${i.last ? `<span>Last worn ${nice(i.last)}</span>` : ''}</b><ul>${i.parts.map(p => drawing(p.t, p.c)).join('')}</ul></div>${take.length ? `<p style="margin-top:12px"><b>Take:</b> ${esc(take.join(', ').toLowerCase())}</p>` : ''}<div class="row go">${btn('wearIt', evening() ? 'That’s tomorrow sorted' : 'I’ll wear this', 'main')}${list.length > 1 ? btn('wearNext', 'Another one') : ''}</div>` : `<p style="margin-top:18px">You’ve told Kit you have none of the basics for this. Save an outfit of your own, or check your list.</p>`}
+  <div class="box"><h3>${state.outfits.length ? 'My outfits' : 'Save the ones that work'}</h3>${state.outfits.length ? state.outfits.map(o => `<div class="line"><span>${esc(o.text)}<br><span class="soft">${DAYTYPE[o.day][0]}, ${o.skies.map(k => SKY[k].toLowerCase()).join(' or ')}${o.n ? `. Worn ${o.n} ${o.n === 1 ? 'time' : 'times'}` : ''}</span></span>${btn('outDel', 'Remove', '', o.id)}</div>`).join('') : '<p class="soft">Three to five good outfits are enough for most weeks. Kit will offer the one you haven’t worn for longest.</p>'}<div class="row">${btn('addOpen', state.outfits.length ? 'Add another' : 'Add an outfit')}</div>${howto(['outfit'], 'wear')}</div>`;
+}
+const dayTypes = all => Object.keys(DAYTYPE).filter(k => all.some(x => x.id === DAYTYPE[k][1])).map(k => [k, DAYTYPE[k][0]]);
+// "Should this stay?" asks only what it still needs to know.
+function verdict(a, x) {
+  if (plain(x) && a.shape && a.shape !== 'worn') return !a.worn ? 'worn' : a.worn === 'yes' ? (a.shape === 'fix' ? '=mend' : '=keep') : a.shape === 'fix' ? '=worn' : '=give';
+  if (!a.shape) return 'shape'; if (a.shape === 'worn') return '=worn';
+  if (!a.fit) return 'fit'; if (a.fit === 'later' && a.shape === 'good') return '=box'; if (a.fit !== 'yes') return a.shape === 'fix' ? '=worn' : '=give';
+  if (!a.worn) return 'worn'; if (a.shape === 'fix') return a.worn === 'yes' ? '=mend' : '=worn'; if (a.worn === 'yes') return '=keep';
+  return !a.goes ? 'goes' : a.goes === 'yes' ? '=trial' : '=give';
+}
+function sorting() {
+  const x = items().find(i => i.id === sort.type), top = `<p class="soft">Should this stay?</p>`;
+  if (!sort.go) return `${top}<h2>What are you holding?</h2><div class="opts"><label for="kind"><b>What kind of thing?</b></label><select id="kind">${items().map(i => `<option value="${esc(i.id)}" ${i.id === sort.type ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select><label for="nick"><b>Which one?</b></label><input id="nick" type="text" maxlength="40" autocomplete="off" placeholder="Blue linen one (optional)" value="${esc(sort.name)}"></div>${feeling()}<div class="row go">${btn('sortGo', 'Next', 'main')}${btn('sortEnd', 'Cancel')}</div>`;
+  let v = verdict(sort.a, x);
+  if (v[0] !== '=') return `${top}<h2>${used(ASK[v][0], x)}</h2><div class="opts">${ASK[v][1].map(o => `<button type="button" class="btn" data-do="answer" data-id="${v}:${o[0]}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}</div><div class="row go">${btn('sortBack', 'Back')}</div>`;
+  v = v.slice(1); if (v === 'give' && x?.noGive) v = 'worn';
+  const [q, p, b] = {
+    keep: ['It stays', 'It fits, it’s in good shape and you wear it. That’s all clothes need to do.', 'Done'],
+    trial: ['Wear it this week', `You like it enough to keep, but you haven’t worn it for a year. Give it until ${nice(iso(14))}.`, 'Remind me'],
+    mend: ['Mend it', `You wear it, so it’s worth fixing. Do it by ${nice(iso(14))}, or take it to a repair café or tailor.`, 'Remind me'],
+    box: ['Box it, with a date', `Bodies change, and that’s fine. Put it out of sight and look again on ${nice(iso(180))}.`, 'Remind me'],
+    give: ['Pass it on', 'Someone else could be wearing this. Wash it, check the pockets, then sell it, give it to a friend or donate it.', 'It’s in the bag'],
+    worn: ['It’s done its work', x?.group === 'home' ? 'Op shops can’t sell thin or torn linen, but an animal shelter may be glad of it. If not, make rags or recycle it.' : sort.a.shape === 'worn' || x?.noGive ? 'Please don’t donate it. Cut it into rags, or use textile recycling. It can’t go in the home recycling bin.' : 'It needs fixing and you’re not wearing it. Offer it to someone who sews, or use textile recycling. Charities can’t sell damaged clothes.', 'It’s in the bag']
+  }[v];
+  return `${top}<h2>${q}</h2><p>${used(p, x)}</p><div class="row go">${btn('settle', b, 'main', v)}${btn('sortBack', 'Back')}</div><div style="margin-top:14px">${howto({ mend: x?.group === 'shoes' ? ['cobbler'] : ['button', 'hole', 'seam', 'zip', 'patch'], box: ['season'], give: x?.group === 'uniform' ? ['uniform'] : x?.group === 'under' || x?.group === 'home' ? howOf(x, 'go') : ['sell', 'donate'], worn: x?.group === 'under' || x?.group === 'home' ? howOf(x, 'go') : x?.group === 'shoes' ? ['cobbler', 'oldshoes'] : ['rags', 'recycle'] }[v], 'verdict')}</div>${v === 'mend' ? `<div class="row">${btn('places', 'Find a repair café', '', 'care')}</div>` : ''}${v === 'give' || v === 'worn' ? `<div class="row" style="margin-top:10px">${btn('places', 'Where can I take it?', '', 'go')}</div><div class="box"><h3>Finding it hard?</h3><dl>${HARD.map(h => `<dt>${h[0]}</dt><dd>${h[1]}</dd>`).join('')}</dl></div>` : ''}`;
+}
+// "Is it worth buying?" uses what Kit already knows, then asks the rest.
+function weigh(x) {
+  const a = buy.a, n = have(x), full = n !== undefined ? n >= need(x) : a.enough === 'yes';
+  if (n === undefined && !a.enough) return 'enough'; if (full && !a.swap) return 'swap'; if (full && a.swap === 'no') return '=enough';
+  if (!plain(x) && !a.fit) return 'fit'; if (a.fit === 'no') return '=fit';
+  if (!['under', 'sport', 'uniform', 'big', 'home'].includes(x.group) && !a.match) return 'match';
+  if (!a.care) return 'care'; if (!a.often) return 'often'; if (a.often === 'once') return '=once';
+  if (a.match === 'no') return '=match'; if (a.care === 'no') return '=care'; if (x.group !== 'big' && buy.price / WEARS[a.often] > 10) return '=price';
+  return '=buy';
+}
+function buying() {
+  const x = items().find(i => i.id === buy.type) || items()[0], top = `<p class="soft">Is it worth buying?${state.sizes.trim() ? ' Your sizes: ' + esc(state.sizes.trim()) : ''}</p>`;
+  if (!buy.go) return `${top}<h2>What have you found?</h2><div class="opts"><label for="kind"><b>What kind of thing?</b></label><select id="kind">${items().map(i => `<option value="${esc(i.id)}" ${i.id === x.id ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select><label for="nick"><b>Which one?</b></label><input id="nick" type="text" maxlength="40" autocomplete="off" placeholder="Green linen shirt (optional)" value="${esc(buy.name)}"><label for="price"><b>Price</b></label><input id="price" type="text" inputmode="decimal" autocomplete="off" placeholder="$ (optional)" value="${buy.price || ''}"></div>${feeling()}<div class="row go">${btn('buyGo', 'Next', 'main')}${btn('buyEnd', 'Cancel')}</div>`;
+  let v = weigh(x); const n = have(x);
+  if (v[0] !== '=') return `${top}<h2>${used(CHECK[v][0], x)}</h2>${v === 'swap' && n !== undefined ? `<p>You have ${n} and your plan is ${need(x)}.</p>` : ''}<div class="opts">${CHECK[v][1].map(o => `<button type="button" class="btn" data-do="weigh" data-id="${v}:${o[0]}">${o[1]}</button>`).join('')}</div><div class="row go">${btn('buyBack', 'Back')}</div>`;
+  v = v.slice(1); const w = WEARS[buy.a.often], each = buy.price && w ? `<p class="rule">About ${money(buy.price / w)} ${plain(x) ? 'a use' : 'a wear'}</p><p class="soft">${money(buy.price)} over two years, if you ${plain(x) ? 'use' : 'wear'} it ${{ week: 'every week', month: 'every month', few: 'about six times', once: 'once' }[buy.a.often]}.</p>` : '';
+  const [q, p] = {
+    buy: ['Good buy', (buy.a.swap === 'yes' ? 'It replaces something you use. Kit will ask which one goes.' : 'You need it, it works with what you have and you’ll wear it.') + (buy.a.fit === 'online' ? ' Check you can send it back if it doesn’t fit.' : ' Give the seams a gentle tug before you pay.')],
+    match: ['Wait a week', 'Nothing to wear it with means buying more, or never wearing it. If you think of two matches, come back for it.'],
+    care: ['Wait a week', 'If the washing doesn’t suit your life, it’ll sit in the basket. Look for the same thing in an easier fabric.'],
+    price: ['Wait a week', 'That’s a lot for how often you’ll wear it. Look for it second-hand, on sale or to hire.'],
+    enough: ['Leave it', 'You like it, and you already have enough. Liking something doesn’t mean you have to own it.'],
+    fit: ['Leave it', 'Buy for the body you have today. If it doesn’t fit in the shop, it won’t fit at home.'],
+    once: ['Hire or borrow it', 'One wear isn’t worth a place in your wardrobe. Ask a friend, or hire it.']
+  }[v], wait = ['match', 'care', 'price'].includes(v);
+  return `${top}<h2>${q}</h2><p>${used(p, x)}</p>${each}<div class="row go">${v === 'buy' ? btn('bought', 'I bought it', 'main') + btn('leave', 'Leave it') : wait ? btn('wait', 'Ask me in a week', 'main') + btn('leave', 'Leave it') + btn('bought', 'I bought it anyway') : btn('leave', 'Leave it', 'main') + (v === 'once' ? btn('places', 'Where can I hire?', '', 'buy') : '') + btn('bought', 'I bought it anyway')}${btn('buyBack', 'Back')}</div>${v === 'buy' || wait ? `<div style="margin-top:14px">${howto(howOf(x, 'buy'), 'verdict')}</div>` : ''}`;
+}
+const views = {
+  guide() {
+    const g = GUIDE[stage], links = [...LINKS, ...state.packs.flatMap(p => p.links)].filter(l => l.stage === stage);
+    return `${sort || buy ? `<div class="row" style="margin-bottom:20px">${btn('tab', 'Back to your item', 'main', 'today')}</div>` : back ? `<div class="row" style="margin-bottom:20px">${btn('goBack', back === 'top' ? 'Back to Wardrobe' : 'Back to your item', 'main')}</div>` : ''}<h2>From shop to goodbye</h2><div class="row" style="margin-top:18px">${Object.keys(GUIDE).map(k => `<button type="button" class="btn" data-do="guide" data-id="${k}" aria-pressed="${k === stage}">${GUIDE[k].name}</button>`).join('')}</div><p class="rule">${g.rule}</p><p style="margin-top:14px">${btn('places', 'Go to the links', '', stage)}</p><dl>${g.rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><h3 class="grp">Show me how</h3>${howto(Object.keys(HOWTO).filter(k => HOWTO[k][0] === stage), 'guide')}<h3 class="grp" id="where">Where</h3><div class="links">${near(stage)}${[...new Set(links.map(l => String(l.kind || '')))].map(k => (k ? `<h4>${esc(k)}</h4>` : '') + links.filter(l => String(l.kind || '') === k).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(l.name)}</b><span class="soft">${esc(l.note)}</span></a>`).join('')).join('')}</div><p class="soft" style="margin-top:16px">Links are for Australia and were found in December 2026. Councils change their rules, so check yours before you put bags out. They’re starting points, not recommendations, and nobody paid to be here.</p>`;
+  },
+  today() {
+    if (!state.ready) return setup();
+    const x = counting && items().find(i => i.id === counting);
+    if (x) return `<p class="soft">${GROUPS[x.group][0]}</p><h2>${esc(x.name)}</h2><p class="soft">Count only what fits and you’d be happy to wear.</p>${stepper('have', x.id, have(x) ?? 0, x.name, 'big')}<div class="row">${btn('counted', 'Next', 'main', x.id)}${btn('stop', 'Stop for now')}</div>`;
+    if (look) return looking(); if (buy) return buying(); if (sort) return sorting();
+    const list = ideas(), i = list[skip % list.length];
+    return `<h2>${esc(i.q)}</h2><p>${esc(i.p)}</p><div class="row go">${btn(i.a, i.b, 'main', i.id)}${i.b2 ? btn(i.a2, i.b2, '', i.id) : ''}${list.length > 1 ? btn('skip', 'Something else') : ''}</div>${howto(i.how, 'today')}<div class="asks"><h3>What’s happening?</h3>${btn('look', `What do I wear ${dayWord()}?`)}${btn('buy', 'I’m about to buy something')}${btn('sort', 'Should this stay?')}${btn('washday', 'It’s time to do the washing')}</div>${state.wear.date === wearDate() ? `<p style="margin-top:22px"><b>Wearing ${dayWord()}:</b> ${esc(state.wear.what)}</p>` : ''}${state.feel ? `<p style="margin-top:14px"><b>To feel ${state.feel}:</b> ${FEEL[state.feel][1]}</p>` : ''}${state.left.n ? `<p class="soft" style="margin-top:14px">You’ve left ${state.left.n} ${state.left.n === 1 ? 'thing' : 'things'} in the shop${state.left.money ? ` and kept ${money(state.left.money)}` : ''}.</p>` : ''}`;
+  },
+  wardrobe() {
+    if (!state.ready) return setup();
+    const all = items(), mine = all.filter(changed), k = mine.length, tabs = `<div class="modes">${[['list', 'My list'], ['space', 'Places'], ['wash', 'Wash day'], ['cost', 'Cost']].map(m => `<button type="button" class="btn" data-do="mode" data-id="${m[0]}" aria-pressed="${m[0] === mode}">${m[1]}</button>`).join('')}</div>`;
+    if (mode === 'space') return tabs + '<h2>A place for everything</h2>' + space(all);
+    if (mode === 'cost') return tabs + '<h2>What it costs</h2>' + costs(all);
+    if (mode === 'wash') return tabs + '<h2>Wash day</h2>' + washday();
+    return `${tabs}<h2>${k ? `Your plan is ${sum(all, need)} things` : `${sum(all, need)} things is plenty`}</h2><p class="soft">Worked out from your week, weather and washing. Open a group to change any number.</p>${k ? `<div class="line"><span>You changed ${k} ${k === 1 ? 'number' : 'numbers'}. Kit suggests ${sum(all, plan)} in all.</span>${btn('reset', 'Use Kit’s')}</div>` : ''}${shorts().length ? `<details data-id="shoplist" ${open.shoplist ? 'open' : ''}><summary><b>Shopping list</b><span>${shorts().length} ${shorts().length === 1 ? 'kind' : 'kinds'}</span></summary><ul>${shorts().map(x => `<li>${need(x) - have(x)} × ${esc(x.name)}</li>`).join('')}</ul><label for="sizes"><b>My sizes</b></label><input id="sizes" type="text" maxlength="200" autocomplete="off" placeholder="Tops M, pants 32, shoes 42" value="${esc(state.sizes)}"><div class="row" style="margin:12px 0 16px">${btn('copyList', 'Copy the list', 'main')}${btn('places', 'Where can I shop?', '', 'buy')}</div></details>` : ''}<div style="height:14px"></div>${GK.map(g => { const a = all.filter(x => x.group === g); if (!a.length) return ''; const t = tally(a), on = group === g;
+      return `<button type="button" class="gb" id="g-${g}" data-do="toggle" data-id="${g}" aria-expanded="${on}">${GROUPS[g][0]}<span>${t.word}${t.extra ? `, ${t.extra} extra` : ''}${t.todo && t.todo < a.length ? `, ${t.todo} to count` : ''}</span></button>${on ? `<div class="in">${a.map(card).join('')}</div>` : ''}`; }).join('')}
+    <div class="box"><h3>Make it fit your life</h3><div class="row">${btn('redo', 'Change my answers')}</div>${state.packs.map(p => `<div class="line"><b>${esc(p.name)}</b>${btn('drop', 'Remove', '', p.id)}</div>`).join('')}<label for="paste"><b>Add a pack or restore a backup</b></label><input id="file" type="file" accept=".json,application/json" aria-label="Choose a file"><textarea id="paste" placeholder="Or paste it here"></textarea><div class="row">${btn('paste', 'Add')}${btn('copy', 'Copy a backup')}</div><p class="soft">Everything stays on this device.</p></div>`;
+  }
+};
+// More than the plan: old, loved, unloved and spare each get their own answer.
+function extras(x) {
+  const n = have(x) - need(x), inner = x.group === 'under' || x.noGive;
+  const rows = [['Old or worn out', `Let these go first. ${inner ? 'Make rags or recycle them.' : 'Make rags, or recycle them.'}`], [`Good, and you wear them`, `Keep your best ${need(x)} at the front.`],
+    ['Good, but you never wear them', inner ? 'New and unopened? Donate them. If not, use them up at home.' : 'Sell them or give them away while they’re still worth having.'], ['Good spares', 'Box a few. Take one out when another wears out, and don’t buy any until the box is empty.'], ['New, with tags on', 'Check if the shop will still take them back.']];
+  return `<div class="part"><b>You have ${n} extra, about ${about(n * price(x))} worth when new</b><p>There’s no rush, and no need to throw out good clothes to reach a number. Lay them all out and make piles.</p><dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><div class="row">${btn('sort', 'Sort one now', 'main', x.id)}${btn('keepAll', `Keep all ${have(x)}`, '', x.id)}</div></div>`;
+}
+const price = x => state.cost[x.id] ?? Math.round((+x.price || COST[x.id] || 40) * SPEND[state.spend][1]);
+const rough = n => n < 100 ? Math.round(n / 5) * 5 : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50; // guesses shouldn't look exact
+const about = n => money(rough(n));
+function costs(all) {
+  const plan$ = sum(all, x => need(x) * price(x)), year = sum(all, x => need(x) * price(x) / LASTS[x.group]), c = all.filter(counted);
+  const gap = sum(c, x => Math.max(0, need(x) - have(x)) * price(x)), extra = sum(c, x => Math.max(0, have(x) - need(x)) * price(x)), n = sum(c, x => Math.max(0, have(x) - need(x)));
+  const rows = GK.map(g => [g, sum(all.filter(x => x.group === g), x => need(x) * price(x))]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), max = rows[0]?.[1] || 1;
+  return `<p class="soft">Rough guesses in Australian dollars, buying new. Choose what’s closest to you.</p><div class="row" style="margin-top:12px" role="group" aria-label="What you usually spend">${Object.keys(SPEND).map(k => `<button type="button" class="btn" data-do="spend" data-id="${k}" aria-pressed="${k === state.spend}">${SPEND[k][0]}</button>`).join('')}</div>
+  <p class="rule">Your whole plan is worth about ${about(plan$)}</p><p>Things wear out at different speeds. Replacing them as they do comes to about <b>${about(year)} a year</b>, or ${about(year / 12)} a month.</p>
+  <h3 class="grp">Where it goes</h3>${rows.map(x => `<div class="bar"><span>${GROUPS[x[0]][0]}</span><i><b style="width:${Math.max(3, x[1] / max * 100)}%;background:${GROUPS[x[0]][1]}"></b></i><span>${about(x[1])}</span></div>`).join('')}
+  ${c.length ? `<h3 class="grp">What you’ve counted so far</h3><div class="line"><span>Still to buy</span><b>${gap ? 'about ' + about(gap) : 'Nothing'}</b></div><div class="line"><span>More than you need${n ? `, ${n} ${n === 1 ? 'thing' : 'things'}` : ''}</span><b>${extra ? 'about ' + about(extra) : 'Nothing'}</b></div>${state.left.money ? `<div class="line"><span>Kept by leaving things in the shop</span><b>${money(state.left.money)}</b></div>` : ''}` : '<p class="soft" style="margin-top:16px">Count what you have and Kit will show what you’re short of and what’s extra.</p>'}
+  <h3 class="grp">What does keeping it cost?</h3><p>The money’s spent either way. What you go on paying is space, washing, moving it around, and a small “not today” each time you see it. If you can sell it, it’s usually worth more now than next year.</p><p style="margin-top:10px">Good spares you’ll really use are different. They save you buying later. And if money is tight, keeping extra makes sense.</p>
+  <h3 class="grp">How do you want to feel when you get dressed?</h3><div class="row" role="group" aria-label="How you want to feel">${Object.keys(FEEL).map(k => `<button type="button" class="btn" data-do="feel" data-id="${k}" aria-pressed="${k === state.feel}">${FEEL[k][0]}</button>`).join('')}</div>${state.feel ? `<p style="margin-top:12px"><b>Try today:</b> ${FEEL[state.feel][1]}</p>` : ''}
+  <h3 class="grp">Why am I keeping this?</h3><p class="soft">How we treat our clothes can show how we treat other things. Open the one that sounds like you. If none fit, that’s fine too.</p>${MIRROR.map((m, i) => { const id = 'mirror/' + i; return `<details class="how" data-id="${id}" ${open[id] ? 'open' : ''}><summary>${m[0]}</summary><div class="say"><p>${m[1]}</p><p><b>Try today:</b> ${m[2]}</p><p><b>Look wider:</b> ${m[3]}</p></div></details>`; }).join('')}
+  <p class="soft" style="margin-top:14px">If buying or keeping things is causing you real distress, a GP or counsellor can help.</p>`;
+}
+const keepOf = x => PLACES.some(p => p[0] === x.keep) ? x.keep : KEEP[x.group];
+// One little drawing per piece: filled if you have it, outlined if it's still to come.
+function pieces(x, place) {
+  const h = have(x) ?? 0, n = Math.max(h, need(x)), max = 14, c = GROUPS[x.group][1], svg = ['rail', 'floor', 'hook'].includes(place);
+  return `<div class="pcs">${Array.from({ length: Math.min(n, max) }, (_, i) => { const on = i < h, fill = on ? c : 'light-dark(#FFF3EE,#6B2A40)'; return svg ? `<svg viewBox="-32 ${place === 'rail' ? 0 : place === 'floor' ? 76 : 14} 64 ${place === 'rail' ? 108 : place === 'floor' ? 34 : 76}" class="${place}" aria-hidden="true">${place === 'rail' ? '<path d="M0 20V0M-15 25L0 17L15 25" fill="none" stroke="var(--main)" stroke-width="3"/>' : ''}<path fill-rule="evenodd" d="${SHAPE[x.group === 'bits' && !/hat/i.test(x.name) ? (/belt/i.test(x.name) ? 'belt' : /glasses/i.test(x.name) ? 'shades' : 'more') : /dress/i.test(x.name) ? 'big' : x.group]}" fill="${fill}" stroke="var(--main)" stroke-width="2.5"/></svg>` : `<i style="background:${fill}"></i>`; }).join('')}${n > max ? `<span>+${n - max}</span>` : ''}</div>`;
+}
+function space(all) {
+  const zone = p => { const a = all.filter(x => keepOf(x) === p[0]); return a.length ? `<section class="zone ${p[0]}"><h3>${p[1]}</h3><p>${p[2]}</p><div class="slots">${a.map(x => `<button type="button" class="slot" data-do="show" data-id="${esc(x.id)}">${pieces(x, p[0])}<span>${esc(x.name)}<br><b>${counted(x) ? `${have(x)} of ${need(x)}` : 'Plan ' + need(x)}</b></span></button>`).join('')}</div>${howto(p[3], 'space-' + p[0])}</section>` : ''; };
+  return `<p class="soft">Filled ones are yours. Outlined ones are planned. Tap anything to change it.</p>${howto(['setup', 'small'], 'space')}<div class="robe">${PLACES.slice(0, 6).map(zone).join('')}</div>${PLACES.slice(6).map(zone).join('')}`;
+}
+function washday() {
+  const l = state.laundry, w = state.me.wash, second = l.day === null ? '' : DAYS[(l.day + 3) % 7], due = washDue();
+  const when = l.day === null ? 'Pick a day and Kit will remind you when you open it.' : (w === 3 ? `${DAYS[l.day]} and ${second}` : w === 7 ? `Every ${DAYS[l.day]}` : `Every second ${DAYS[l.day]}`) + (l.last ? `. Last done ${nice(l.last)}.` : '.');
+  return `<h3 class="grp">When</h3><p>${when}</p><div class="week" role="group" aria-label="Wash day">${DAYS.map((d, i) => `<button type="button" class="btn" data-do="washDay" data-id="${i}" aria-pressed="${l.day === i}" aria-label="${d}">${d.slice(0, 3)}</button>`).join('')}</div>
+  <h3 class="grp">${due ? 'Today’s loads' : 'The loads'}</h3><p class="soft">Skip any you don’t need. The label on the clothes always wins.</p>${LOADS.map(x => { const on = l.done.includes(x[0]); return `<button type="button" class="load" data-do="load" data-id="${x[0]}" aria-pressed="${on}"><i>${on ? '&#10003;' : ''}</i><span><b>${x[1]}</b><br>${x[2]}</span></button>`; }).join('')}<div class="row" style="margin-top:16px">${btn('washed', 'Washing’s done', 'main')}${btn('guide', 'There’s a stain or a tear', '', 'care')}</div>
+  <h3 class="grp">Never done it? Follow this</h3><ol class="steps">${WASHING.map(t => `<li>${t}</li>`).join('')}</ol><p class="soft">Keep detergent and capsules out of children’s reach. Never mix bleach with other cleaners.</p>
+  <h3 class="grp">What needs washing, and when</h3><dl>${AFTER.map(a => `<dt>${a[0]}</dt><dd>${a[1]}</dd>`).join('')}</dl>`;
+}
+function card(x) {
+  const h = have(x), n = need(x), p = plan(x), ch = changed(x), why = x.per ? `Washed every ${state.me.wash === 3 ? 'three' : state.me.wash === 7 ? 'seven' : 'fourteen'} days, worn ${+x.wears > 1 ? x.wears + ' times' : 'once'} between washes, plus ${+x.spare || 0} spare.` : 'Enough for your weather.';
+  return `<details data-id="${esc(x.id)}" ${open[x.id] ? 'open' : ''}><summary><span><b>${esc(x.name)}</b><span class="soft">${esc(x.line)}</span></span><span class="${h !== undefined && h < n ? 'short' : ''}">${h === undefined ? n : `${h} of ${n}`}${ch ? `<small class="was">Kit says ${p}</small>` : ''}</span></summary>
+  <div class="line"><span>I have</span>${stepper('have', x.id, h ?? 0, x.name)}</div><div class="line"><span>My plan<br><span class="soft">${ch ? 'You chose this.' : 'Kit’s suggestion.'}</span></span>${stepper('want', x.id, n, x.name + ' plan')}</div><div class="line"><span class="soft">${p ? `Kit suggests ${p}. ${x.per ? used(why, x) : plain(x) ? '' : why}` : 'Kit suggests none for your week.'}</span>${ch ? btn('reset', 'Use ' + p, '', x.id) : ''}</div><div class="line"><label for="cost-${esc(x.id)}">Price each<br><span class="soft">${state.cost[x.id] === undefined ? 'A rough guess. Put in yours.' : 'You set this.'}</span></label><input class="cost" id="cost-${esc(x.id)}" data-cost="${esc(x.id)}" type="text" inputmode="numeric" autocomplete="off" value="${price(x)}"></div>
+  ${h > n ? extras(x) : ''}${[['Buying', x.buy, 'buy', btn('buy', 'Check one before I buy', '', x.id)], ['Looking after', x.care, 'care', ''], ['Letting go', x.done, 'go', btn('sort', 'Should one go?', '', x.id) + btn('places', 'Where can I take it?', '', 'go')]].map(p => `<div class="part"><b>${p[0]}</b>${p[1] ? `<p>${esc(p[1])}</p>` : ''}${howto(howOf(x, p[2]), x.id + '/' + p[2])}${p[3] ? `<div class="row">${p[3]}</div>` : ''}</div>`).join('')}</details>`;
+}
+function draw() {
+  const a = document.activeElement?.closest?.('#view [data-do]'), k = a && [a.dataset.do, a.dataset.id, a.dataset.by].join();
+  rail(); $('nav').innerHTML = [['today', 'Today'], ['wardrobe', 'Wardrobe'], ['guide', 'Guide']].map(t => `<button type="button" data-do="tab" data-id="${t[0]}" ${t[0] === tab ? 'aria-current="page"' : ''}>${t[1]}</button>`).join('');
+  $('view').innerHTML = views[tab]();
+  if (k) [...document.querySelectorAll('#view [data-do]')].find(b => [b.dataset.do, b.dataset.id, b.dataset.by].join() === k)?.focus({ preventScroll: true });
+}
+const top = () => {  draw(); scrollTo(0, 0); }, find = id => items().find(x => x.id === id);
+const act = {
+  look() { sort = buy = null; counting = null; if (!dayTypes(items()).some(d => d[0] === state.wear.day)) state.wear.day = dayTypes(items())[0]?.[0] || 'casual'; if (state.wear.date !== wearDate()) state.wear.sky = ''; look = { i: 0, add: null }; tab = 'today'; top(); },
+  wearDay(k) { state.wear.day = k; look.i = 0; save(); draw(); }, wearSky(k) { state.wear.sky = k; look.i = 0; save(); draw(); }, wearNext() { look.i++; draw(); },
+  wearIt() { const { list } = choices(), i = list[look.i % list.length], sky = state.wear.sky || guessSky(); look = null; skip = 0; change(evening() ? 'Lay it out now. Sleep well.' : 'Lovely. Enjoy your day.', () => { state.wear = { ...state.wear, sky, date: wearDate(), what: i.parts.map(p => p.t).join(', ') }; const o = state.outfits.find(x => x.id === i.id); if (o) { o.last = wearDate(); o.n++; } }); scrollTo(0, 0); },
+  addOpen() { look.add = { text: '', day: state.wear.day, skies: [state.wear.sky || guessSky()] }; top(); $('wearing').focus(); }, addEnd() { look.add = null; top(); }, addDay(k) { look.add.day = k; draw(); },
+  addSky(k) { const a = look.add.skies, i = a.indexOf(k); i < 0 ? a.push(k) : a.length > 1 && a.splice(i, 1); draw(); },
+  addSave() { const a = look.add, text = splitText(a.text).join(', '); if (!text) return toast('Write at least one piece.'); look = { i: 0, add: null }; change('Saved. Kit will offer it on days like this.', () => { state.outfits.push({ id: 'o' + Date.now(), text, day: a.day, skies: [...a.skies], last: '', n: 0 }); state.wear.day = a.day; if (!a.skies.includes(state.wear.sky || guessSky())) state.wear.sky = a.skies[0]; }); scrollTo(0, 0); },
+  outDel(id) { change('Outfit removed.', () => { state.outfits = state.outfits.filter(o => o.id !== id); }); },
+  spend(k) { state.spend = k; save(); draw(); }, feel(k) { state.feel = state.feel === k ? '' : k; save(); draw(); },
+  mode(m) { mode = m; top(); }, washday() { tab = 'wardrobe'; mode = 'wash'; sort = buy = look = null; top(); },
+  washDay(d) { state.laundry.day = +d; save(); draw(); },
+  load(k) { const d = state.laundry.done, i = d.indexOf(k); i < 0 ? d.push(k) : d.splice(i, 1); save(); draw(); },
+  washed() { change('Done. Now put it all back in its place.', () => { state.laundry.last = iso(0); state.laundry.done = []; }); scrollTo(0, 0); },
+  shop() { act.places('buy'); }, places(id) { back = tab === 'wardrobe' ? last || 'top' : ''; tab = 'guide'; stage = id; draw(); $('where').scrollIntoView(); },
+  show(id) { back = id; group = find(id).group; open[id] = true; act.goBack(); },
+  keepAll(id) { change('That’s your plan now.', () => { state.want[id] = have(find(id)); }); },
+  goBack() { tab = 'wardrobe'; mode = 'list'; const id = back; back = ''; draw(); [...document.querySelectorAll('.in > details')].find(d => d.dataset.id === id)?.scrollIntoView(); },
+  toggle(g) { group = group === g ? '' : g; draw(); if (group) $('g-' + g).scrollIntoView(); },
+  guide(id) { tab = 'guide'; stage = id; top(); },
+  buy(id) { sort = look = null; buy = { type: id || items()[0].id, name: '', price: 0, go: false, a: {} }; tab = 'today'; top(); },
+  buyGo() { buy.go = true; top(); }, buyEnd() { buy = null; top(); }, weigh(v) { const [k, a] = v.split(':'); buy.a[k] = a; top(); },
+  buyBack() { const k = Object.keys(buy.a).pop(); if (k) delete buy.a[k]; else buy.go = false; top(); },
+  wait() { const b = buy, x = find(b.type); buy = null; skip = 0; change('Kit will ask you on ' + nice(iso(7)) + '.', () => { state.later.push({ id: 'l' + Date.now(), type: b.type, name: b.name.trim() || x.name, kind: 'want', price: b.price, date: iso(7) }); }); scrollTo(0, 0); },
+  leave() { const p = buy.price; buy = null; skip = 0; change(p ? money(p) + ' stays with you.' : 'Left in the shop.', () => { state.left.n++; state.left.money += Math.round(p); }); scrollTo(0, 0); },
+  bought() { const b = buy, extra = b.a.swap === 'yes'; buy = null; skip = 0; change('Added. Enjoy it.', () => { if (state.have[b.type] !== undefined) state.have[b.type]++; if (extra) sort = { type: b.type, name: '', go: false, a: {}, from: '' }; }); scrollTo(0, 0); },
+  leaveLater(id) { const l = state.later.find(x => x.id === id); change('Left in the shop.', () => { state.later = state.later.filter(x => x !== l); state.left.n++; state.left.money += Math.round(l.price); }); },
+  boughtLater(id) { const l = state.later.find(x => x.id === id); change('Added. Enjoy it.', () => { state.later = state.later.filter(x => x !== l); if (state.have[l.type] !== undefined) state.have[l.type]++; }); },
+  sort(id) { buy = look = null; sort = { type: id || items()[0].id, name: '', go: false, a: {}, from: '' }; tab = 'today'; top(); },
+  sortLater(id) { const l = state.later.find(x => x.id === id); if (l) { sort = { type: l.type, name: l.name, go: true, a: {}, from: id }; top(); } },
+  sortGo() { sort.go = true; top(); }, sortEnd() { sort = null; top(); },
+  answer(v) { const [k, a] = v.split(':'); sort.a[k] = a; top(); },
+  sortBack() { const k = Object.keys(sort.a).pop(); if (k) delete sort.a[k]; else if (sort.from) sort = null; else sort.go = false; top(); },
+  settle(v) {
+    const { type, name, from } = sort, x = find(type), n = name.trim() || (x ? x.name : 'Something'); sort = null; skip = 0;
+    const msg = { keep: 'Good. Enjoy it.', give: 'In the bag to give.', worn: 'In the bag for rags or recycling.' }[v] || 'Kit will ask you on ' + nice(iso(WHEN[v])) + '.';
+    change(msg, () => { state.later = state.later.filter(l => l.id !== from); if (WHEN[v]) state.later.push({ id: 'l' + Date.now(), type, name: n, kind: v, date: iso(WHEN[v]) }); if (v === 'give' || v === 'worn') { state.bag[v]++; if (state.have[type]) state.have[type]--; } }); scrollTo(0, 0);
+  },
+  stays(id) { change('It stays.', () => { state.later = state.later.filter(l => l.id !== id); }); },
+  dropped() { change('Well done. That’s lighter.', () => { state.bag = { give: 0, worn: 0 }; }); },
+  tab(id) { if (tab === id && id === 'today') sort = buy = look = null; tab = id; counting = null; back = ''; skip = 0; top(); }, skip() { skip++; draw(); }, back() { step--; top(); },
+  pick(id) { const s = STEPS[step]; state.me[s.k] = s.k === 'wash' ? +id : id; if (id === 'child') state.me.smart = 0; save(); draw(); },
+  days(id, by) { const m = state.me, max = id === 'sport' ? 7 : 7 - (id === 'smart' ? m.uniform : m.smart); m[id] = int(m[id] + by, 0, max); save(); draw(); },
+  next() { if (step < STEPS.length - 1) step++; else { state.ready = true; step = 0; tab = 'wardrobe'; save(); } top(); },
+  redo() { state.ready = false; step = 0; tab = 'today'; save(); top(); },
+  group(g) { if (!state.ready) return; tab = 'wardrobe'; mode = 'list'; group = g; sort = buy = look = null; counting = null; draw(); $('g-' + g)?.scrollIntoView(); },
+  count(id) { counting = id; top(); }, stop() { counting = null; skip = 0; top(); },
+  counted(id) { state.have[id] ??= 0; save(); const nx = items().find(x => !counted(x)); counting = nx ? nx.id : null; skip = 0; top(); if (!nx) toast('All counted.'); },
+  have(id, by) { state.have[id] = int((state.have[id] ?? 0) + by, 0, 99); save(); draw(); },
+  want(id, by) { state.want[id] = int(need(find(id)) + by, 0, 99); if (!changed(find(id))) delete state.want[id]; save(); draw(); },
+  reset(id) { change(id ? 'Back to Kit’s number.' : 'Back to Kit’s numbers.', () => { if (id) delete state.want[id]; else state.want = {}; }); },
+  got(id) { change('Added. Enjoy it.', () => { state.have[id]++; }); }, 
+  drop(id) { change('Pack removed. Your counts are kept.', () => { state.packs = state.packs.filter(p => p.id !== id); }); },
+  paste() { bring($('paste').value); },
+  copyList() { (navigator.clipboard ? navigator.clipboard.writeText(listText()) : Promise.reject()).then(() => toast('Copied. Paste it in your notes or a message.'), () => toast('Copying is blocked here. Take a screenshot.')); },
+  copy() { (navigator.clipboard ? navigator.clipboard.writeText(JSON.stringify(state)) : Promise.reject()).then(() => toast('Copied. Paste it somewhere safe.'), () => { $('paste').value = JSON.stringify(state); $('paste').select(); toast('Copy the text in the box.'); }); }
+};
+function bring(t) {
+  let d; try { d = obj(JSON.parse(t)); } catch { return toast('That isn’t a Kit file. It should be JSON.'); }
+  if (d.app) return d.app === 'kit' ? change('Backup restored.', () => hydrate(d)) : toast('That backup belongs to another app.');
+  const p = cleanPack(d); if (!p.items.length && !p.links.length) return toast('No clothes found in that file.');
+  change(p.name + ' added.', () => { state.packs = [...state.packs.filter(x => x.id !== p.id), p]; });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) last = b.closest('.in > details')?.dataset.id || ''; if (b) act[b.dataset.do](b.dataset.id, +b.dataset.by); });
+document.addEventListener('toggle', e => { if (e.target.matches?.('details[data-id]')) open[e.target.dataset.id] = e.target.open; }, true);
+document.addEventListener('input', e => { if (e.target.id === 'wearing' && look?.add) look.add.text = e.target.value; if (e.target.id === 'sizes') { state.sizes = e.target.value; save(); } if (e.target.dataset.cost) { const v = e.target.value.replace(/[^0-9]/g, ''); if (v) state.cost[e.target.dataset.cost] = int(v, 0, 99999); else delete state.cost[e.target.dataset.cost]; save(); } if (e.target.id === 'place') { state.place = e.target.value; save(); document.querySelectorAll('[data-near]').forEach(a => a.href = nearUrl(a.dataset.near)); } const f = buy || sort, t = e.target; if (!f) return; if (t.id === 'nick') f.name = t.value; if (t.id === 'kind') f.type = t.value; if (t.id === 'price') f.price = Math.min(1e6, Math.max(0, parseFloat(t.value.replace(/[^0-9.]/g, '')) || 0)); });
+document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) e.target.files[0].text().then(bring); });
+let raw; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch {} hydrate(raw);
+const start = d => { d = obj(d); if (views[d.tab]) { tab = d.tab; step = int(d.step, 0, STEPS.length - 1); counting = d.counting || null; if (GUIDE[d.stage]) stage = d.stage; if (d.sort && d.sort.a) sort = d.sort; if (d.buy && d.buy.a) buy = d.buy; if (d.look && 'i' in d.look) look = d.look; group = d.group || ''; mode = d.mode || 'list'; } draw(); };
+window.claude?.hot?.snapshot?.(() => ({ tab, step, counting, stage, sort, buy, look, group, mode })); window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
