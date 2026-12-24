@@ -52,8 +52,8 @@ nav{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid va
       Every release: raise version, add a line to the top of changes, save as a new file.
    ============================================================ */
 const CONFIG = {
-  id: 'knot', name: 'Knot', version: '0.1',
-  changes: [{ v: '0.1', date: '24 December 2026', what: 'First version. Untie what’s heavy, keep what’s good as beads, and see what keeps coming back.' }],
+  id: 'knot', name: 'Knot', version: '0.1.1',
+  changes: [{ v: '0.1.1', date: '24 December 2026', what: 'The hum is higher, so you can hear it on a phone speaker.' }, { v: '0.1', date: '24 December 2026', what: 'First version. Untie what’s heavy, keep what’s good as beads, and see what keeps coming back.' }],
   seconds: 9, // how long a full untie takes
   loop: 3,    // how many times the same knot appears before it’s pointed out
   // ask: for a knot that keeps coming back.  say: words to share, if they want to
@@ -188,9 +188,9 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// ---- Sound, only if turned on: a tense hum that settles into a chord, then a bell ----
+// ---- Sound, only if turned on: a tense hum that settles into a chord, then a bell. Kept above 200 Hz so phone speakers can play it ----
 let ac, oscs = [], bus;
-function wake() { if (!state.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (!bus) { bus = ac.createGain(); bus.gain.value = 0; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 620; bus.connect(f); f.connect(ac.destination); [[110, 110], [117, 165], [155, 220], [233, 277.2]].forEach(([a, b]) => { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = a; o.connect(bus); o.start(); oscs.push([o, a, b]); }); } } catch { } }
+function wake() { if (!state.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (!bus) { bus = ac.createGain(); bus.gain.value = 0; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800; bus.connect(f); f.connect(ac.destination); [[220, 220], [311, 330], [466, 440], [587, 554.4]].forEach(([a, b]) => { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = a; o.connect(bus); o.start(); oscs.push([o, a, b]); }); } } catch { } }
 function hum(p, on) { if (!bus) return; const t = ac.currentTime; bus.gain.setTargetAtTime(on && state.sound && p < 1 ? .07 : 0, t, .35); oscs.forEach(([o, a, b]) => o.frequency.setTargetAtTime(a + (b - a) * ease(p), t, .1)); }
 function chime(kind) { if (bus) hum(1, false); if (!ac || !state.sound) return; (kind === 'good' ? [659.3, 880, 1318.5] : [440, 554.4, 659.3, 880]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .16; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + .015); g.gain.exponentialRampToValueAtTime(.0004, t + 2.6); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 2.7); }); }
 
