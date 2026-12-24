@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knot letting go app</title>
+<meta name="claude:search" content="A small private app for letting go of heavy thoughts and keeping good ones. You write what you’re carrying, such as a regret, resentment or expectation, then press and hold while a tangled cord unties and the words drift away as the screen turns from night to dawn. Good moments, gratitude and lessons become glass beads on the cord. A dated, tagged log shows where friction and flow come from, and points out knots that keep coming back. Similar to a mood journal, gratitude journal or worry release app.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700&display=swap">
+<style>
+/* main carries white text, accent carries dark text. */
+:root{color-scheme:light dark;--main:#3A3478;--accent:#FFCB52;--dark:#211D47;--page:light-dark(#FFFFFF,#17142F);--panel:light-dark(#EFEDFB,#28234F);--field:light-dark(#FFFFFF,#17142F);--ink:light-dark(#211D47,#F1EFFC);--soft:light-dark(#5D5885,#B9B4DE);--line:light-dark(#CBC6EA,#4B4580);--brand:light-dark(#3A3478,#FFCB52);--head:Gabarito,ui-rounded,"SF Pro Rounded","Trebuchet MS",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:130px}
+button,textarea,select,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}a{color:var(--brand)}
+h1,h2,h3,p,ul,fieldset{margin:0}h1,h2,h3,legend{font-family:var(--head);line-height:1.15}h2{font-size:clamp(1.6rem,6vw,2.1rem);text-wrap:balance}h3{font-size:1.2rem}small{color:var(--soft);font-size:.9rem}
+.wrap{max-width:640px;margin:auto;padding-inline:18px}.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+main{padding-block:18px 24px}label,legend{font-weight:700;display:block;margin-bottom:6px;padding:0}fieldset{border:0;padding:0}
+textarea,select,input[type=text]{display:block;width:100%;min-height:50px;border:2px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--field)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--main);flex:none;margin:0}.tick{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;font-weight:500}
+.btn{border:2px solid var(--line);background:var(--field);border-radius:14px;min-height:48px;padding:8px 18px;font-weight:600}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--dark)}.btn.wide{width:100%;min-height:56px;font-size:1.1rem}.btn.quiet{border-color:transparent;background:none;text-decoration:underline;padding-inline:8px}
+.chip{border:2px solid var(--line);background:none;border-radius:99px;min-height:44px;padding:4px 15px}.on{background:var(--main)!important;border-color:var(--main)!important;color:#fff!important}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three .btn,.two .btn{padding-inline:6px}
+.panel{background:var(--panel);border-radius:18px;padding:18px}.say{overflow-wrap:anywhere;white-space:pre-line}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:9;background:var(--dark);color:#fff;border:1px solid #8F88CC;border-radius:12px;padding:10px 16px;font-weight:600;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}#toast button{flex:none;border:0;border-radius:8px;min-height:44px;padding:0 14px;font-weight:700;color:var(--dark);background:#fff}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{position:relative;background:#2E2A5A;color:#fff}#top header{position:absolute;inset:0 0 auto;z-index:1;display:flex;align-items:center;gap:10px;justify-content:space-between;padding-block:8px}h1{font-size:1.5rem}#top canvas{display:block;width:100%;height:clamp(210px,34vh,300px)}
+#sound{border:0;background:none;color:inherit;min-height:44px;padding:0 4px;font-weight:600;text-decoration:underline}
+#top.slim{background:var(--main)}#top.slim canvas{display:none}#top.slim header{position:static}
+nav{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}nav button{border:0;background:none;min-height:50px;border-radius:12px;font-weight:700;color:var(--soft);padding:0}nav [aria-current]{background:var(--main);color:#fff}
+.log{list-style:none;padding:0}.log li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:start;border-top:1px solid var(--line);padding-block:12px}.log li:first-child{border:0}.log .btn{min-height:44px;padding-inline:4px;margin-top:-8px}.log svg{margin-top:2px}
+.where{display:grid;gap:12px}.where>div>span{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.cord{display:flex;flex-wrap:wrap;gap:2px 0;align-items:center;min-height:26px}.cord svg{display:block}
+#stage{position:fixed;inset:0;z-index:20;background:#2E2A5A;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#cue{position:absolute;inset:max(9vh,50px) 24px auto;text-align:center;font:700 clamp(1.6rem,7vw,2.3rem)/1.15 var(--head);pointer-events:none}
+#hands{position:absolute;inset:auto 20px calc(22px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;display:grid;gap:8px}#hold{position:relative;overflow:hidden;touch-action:none;border:0;border-radius:18px;min-height:66px;background:#fff;color:#211D47;font-weight:700;font-size:1.1rem;user-select:none;-webkit-user-select:none}#hold i{position:absolute;inset:0;background:#FFCB52;transform-origin:left;transform:scaleX(0)}#hold span{position:relative}#hands .two button{border:0;background:none;color:inherit;min-height:48px;text-decoration:underline;font-weight:600}
+</style>
+<div id="top"><header class="wrap"><h1>Knot</h1><button id="sound" data-do="sound"></button></header><canvas id="scene" role="img" aria-label="A cord with a knot in the middle"></canvas></div>
+<main class="wrap stack" id="view"></main>
+<div class="wrap"><textarea id="dump" rows="4" aria-label="Text to copy" readonly hidden></textarea></div>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<div id="stage" role="dialog" aria-modal="true" aria-labelledby="cue" hidden><canvas id="big" aria-hidden="true"></canvas><p id="cue" role="status"></p><div id="hands"><button id="hold" type="button"><i></i><span>Press and hold to untie</span></button><div class="two"><button type="button" data-do="auto">Untie it for me</button><button type="button" data-do="leave">Not now</button></div></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ============================================================
+   1. CONFIG: words and version. Ids are saved, so never change or reuse one.
+      Every release: raise version, add a line to the top of changes, save as a new file.
+   ============================================================ */
+const CONFIG = {
+  id: 'knot', name: 'Knot', version: '0.1',
+  changes: [{ v: '0.1', date: '24 December 2026', what: 'First version. Untie what’s heavy, keep what’s good as beads, and see what keeps coming back.' }],
+  seconds: 9, // how long a full untie takes
+  loop: 3,    // how many times the same knot appears before it’s pointed out
+  // ask: for a knot that keeps coming back.  say: words to share, if they want to
+  heavy: [
+    { id: 'regret', name: 'Regret', ask: 'If it happened again tomorrow, what would you do differently?', say: 'I’ve been thinking about ___. I’m sorry. I’d like to do it better.' },
+    { id: 'resent', name: 'Resentment', ask: 'Is there a request or a limit here that hasn’t been said aloud?', say: 'When ___ happened, I felt ___. Next time, could we ___?' },
+    { id: 'expect', name: 'Expectation', ask: 'What were you hoping for, and does anyone know?', say: 'I’d been hoping for ___ and never said so. Is that something you could do?' },
+    { id: 'worry', name: 'Worry', ask: 'Which part is yours to act on, and which part isn’t?', say: 'I’ve been worried about ___. Could I talk it through with you?' },
+    { id: 'hurt', name: 'Hurt', ask: 'What would help you feel cared for here?', say: 'I felt hurt when ___. What I needed was ___.' },
+    { id: 'anger', name: 'Anger', ask: 'What matters to you here that isn’t being looked after?', say: 'I’m still angry about ___, because ___ matters to me. Can we talk about it?' },
+    { id: 'envy', name: 'Envy', ask: 'What does it tell you that you’d like more of?', say: 'I’d love to have more ___ in my life. How did you start?' },
+    { id: 'sad', name: 'Sadness', ask: 'Who could sit with you in this?', say: 'I’m a bit sad about ___. You don’t need to fix it. Can you keep me company?' }
+  ],
+  good: [
+    { id: 'thanks', name: 'Gratitude', colour: '#FFCB52' }, { id: 'lesson', name: 'Lesson learnt', colour: '#1FA7A0' }, { id: 'joy', name: 'Joy', colour: '#FF6A4D' },
+    { id: 'kind', name: 'Kindness', colour: '#F58FB0' }, { id: 'proud', name: 'Proud of', colour: '#5B7BEA' }, { id: 'peace', name: 'Peace', colour: '#FFFFFF' }
+  ],
+  about: [{ id: 'me', name: 'Myself' }, { id: 'partner', name: 'Partner' }, { id: 'family', name: 'Family' }, { id: 'friend', name: 'Friends' }, { id: 'work', name: 'Work' }, { id: 'home', name: 'Home' }, { id: 'world', name: 'The world' }],
+  feel: [
+    { id: 'light', name: 'Lighter', note: 'Good. Notice what that’s like in your shoulders and your jaw.' },
+    { id: 'bit', name: 'A little', note: 'A little is real. It’s looser than it was.' },
+    { id: 'still', name: 'Still there', note: 'That’s all right. Some knots take more than one sitting, and some need another person.' }
+  ],
+  // Checked 24 December 2026. Check again before each release.
+  help: [
+    { name: 'Lifeline', phone: '13 11 14', what: 'When it feels like too much. Any hour, any day.', link: 'https://www.lifeline.org.au/' },
+    { name: 'Beyond Blue', phone: '1300 22 4636', what: 'For worry, low mood or a hard patch. Any hour, any day.', link: 'https://www.beyondblue.org.au/' },
+    { name: '1800RESPECT', phone: '1800 737 732', what: 'If someone is hurting, frightening or controlling you. Any hour, any day.', link: 'https://www.1800respect.org.au/' }
+  ],
+  idea: [
+    'What we don’t say tends to stay, and it goes round and round. Naming it, breathing out and watching it come undone gives your mind a clear ending.',
+    'The same knot can form again with the same person or in the same place. That isn’t a punishment or a fault. It’s often a sign that something still needs saying, changing or leaving.',
+    'The Yoga Sutras call the habits that stir up the mind kleshas: not seeing clearly, making it all about “me”, clinging, pushing away and fear. You don’t need the word to feel them loosen.',
+    'Letting go never means putting up with harm, or pretending it was fine.'
+  ],
+  // Words that mean a person is needed, not a knot
+  danger: /\b(kill(ing)? (myself|me)|suicid\w*|end(ing)? (my life|it all)|(want|wanted|wish) (to die|i (was|were) dead)|(don'?t|do not) want to (be here|live|be alive|wake up)|self[- ]?harm\w*|(hurt|harm|cut)(ting|ing)? myself|better off (without me|dead)|no reason to live)\b/i
+};
+</script>
+
+<script>
+/* ============================================================
+   2. ENGINE: write it, untie it or thread it, then see the pattern.
+   ============================================================ */
+{
+'use strict';
+const $ = id => document.getElementById(id), C = CONFIG, KEY = C.id + '-v1';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
+const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && !isNaN(Date.parse(s)), pad = n => String(n).padStart(2, '0');
+const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const nice = d => new Date(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---- State: only what people write or choose ----
+const blank = () => ({ kind: 'heavy', text: '', tag: '', about: '' });
+let state, timer, ui = { tab: 'now', step: 'write', draft: blank(), id: '', lesson: '', learn: {}, adding: false, newAbout: '', filter: '', show: 'all', span: '30', paste: '', sure: false };
+const tagOf = e => (e.kind === 'good' ? C.good : C.heavy).find(t => t.id === e.tag), abouts = () => [...C.about, ...state.abouts], aboutOf = id => abouts().find(a => a.id === id);
+function hydrate(raw) {
+  const s = obj(raw); state = { app: C.id, version: C.version, sound: s.sound === true, hide: s.hide === true, abouts: arr(s.abouts).filter(a => a.id && a.name).map(a => ({ id: String(a.id), name: String(a.name).slice(0, 24) })), learned: {}, log: [] };
+  Object.entries(obj(s.learned)).forEach(([k, v]) => { if (+v > 0) state.learned[k] = +v; });
+  const ids = new Set(); arr(s.log).forEach(e => { const id = String(e.id || ''); if (!id || ids.has(id) || !isDay(e.date)) return; ids.add(id);
+    const x = { id, at: +e.at || Date.parse(e.date), date: e.date, kind: e.kind === 'good' ? 'good' : 'heavy', text: String(e.text || ''), tag: String(e.tag || ''), about: String(e.about || ''), feel: C.feel.some(f => f.id === e.feel) ? e.feel : '', gone: e.gone === true };
+    if (!tagOf(x)) x.tag = ''; if (!aboutOf(x.about)) x.about = ''; state.log.push(x); });
+}
+let warned = false;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { if (!warned) { warned = true; setTimeout(() => toast('This browser isn’t saving. Copy a backup in More before you close.'), 100); } } }
+function toast(msg, undo) { const el = $('toast'); clearTimeout(timer); el.textContent = msg; el.hidden = false; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); el.hidden = true; }; el.append(b); } timer = setTimeout(() => el.hidden = true, undo ? 7000 : 3500); }
+function change(msg, fn) { const s = JSON.stringify(state), u = JSON.stringify(ui); fn(); save(); draw(); toast(msg, () => { hydrate(JSON.parse(s)); ui = JSON.parse(u); save(); draw(); }); }
+const entry = id => state.log.find(e => e.id === id), newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const add = e => { const x = { id: newId(), at: Date.now(), date: today(), kind: e.kind, text: e.text.trim(), tag: e.tag, about: e.about, feel: '', gone: false }; state.log.push(x); return x.id; };
+
+// ---- Knots that keep coming back: same feeling, same person or place, since it was last learned from ----
+function loops() {
+  const n = {}; state.log.forEach(e => { if (e.kind !== 'heavy' || !e.tag || !e.about) return; const k = e.tag + '/' + e.about; if (e.at > (state.learned[k] || 0)) n[k] = (n[k] || 0) + 1; });
+  return Object.entries(n).filter(x => x[1] >= C.loop).sort((a, b) => b[1] - a[1]).map(([key, count]) => { const [t, a] = key.split('/'); return { key, count, tag: C.heavy.find(x => x.id === t), about: aboutOf(a) }; });
+}
+function where(list) { const m = {}; list.forEach(e => { if (e.about) { const r = m[e.about] = m[e.about] || { about: aboutOf(e.about), heavy: [], good: [] }; r[e.kind].push(e); } }); return Object.values(m).sort((a, b) => b.heavy.length + b.good.length - a.heavy.length - a.good.length); }
+function top(rows, k) { const s = [...rows].sort((a, b) => b[k].length - a[k].length); return s[0] && s[0][k].length > 1 && (!s[1] || s[0][k].length > s[1][k].length) ? s[0].about.name : ''; }
+
+// ---- The picture: a cord that tangles and comes undone, from night to dawn ----
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), NIGHT = [46, 42, 90], ROSE = [232, 128, 128], DAWN = [255, 227, 160];
+const sky = t => t < .5 ? mix(NIGHT, ROSE, t * 2) : mix(ROSE, DAWN, t * 2 - 1), css = c => `rgb(${c})`, ease = t => t * t * (3 - 2 * t), clamp = t => Math.max(0, Math.min(1, t));
+function size(cv) { const r = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); return [g, w, h]; }
+function bead(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(33,29,71,.55)'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(x - r * .35, y - r * .38, r * .28, r * .18, -.6, 0, 7); g.fill(); }
+function paint(cv, o) { // o: tight 0-1, light 0-1, slip, mid, words, drift 0-1, gather, drop, beads
+  const [g, W, H] = size(cv); if (!W || !H) return; const time = still.matches ? 0 : performance.now() / 1000, bg = css(sky(o.light)), my = H * (o.mid || .56), cx = W / 2;
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = `rgba(255,255,255,${.05 + .3 * o.light})`; g.beginPath(); g.arc(cx, my, Math.min(W, H) * (.3 + .25 * o.light), 0, 7); g.fill();
+  const R = Math.min(W * .2, H * .25, 105) * o.tight, span = Math.min(W, 480), wide = W / span, twist = 26 + 62 * Math.min(1, o.tight * 1.7), at = s => { // s runs 0 to 1 along the cord
+    const u = (s - .5) * wide, e = Math.exp(-((u / .15) ** 2)), a = u * twist + (o.slip || 0) * 7, wave = Math.sin(s * 7 + time * .7) * 6 + Math.sin(s * 3 - time * .4) * 5;
+    return [cx + u * (span + 40) * (1 - e * .45 * Math.min(1, o.tight * 1.5)) + e * R * (Math.sin(a) + .42 * Math.sin(a * 1.63 + 1)), my + wave + e * R * .82 * (Math.cos(a * .91 + .5) + .45 * Math.sin(a * 2.17)) , Math.sin(a * 1.37 + .8)]; };
+  const raw = []; const steps = Math.round(900 * wide); for (let i = 0; i <= steps; i++) raw.push(at(i / steps));
+  const p = [raw[0]]; let left = 5; for (let i = 1; i < raw.length; i++) { let [x0, y0] = raw[i - 1]; const [x1, y1, z] = raw[i]; let d = Math.hypot(x1 - x0, y1 - y0); while (d >= left) { const f = left / d; x0 += (x1 - x0) * f; y0 += (y1 - y0) * f; p.push([x0, y0, z]); d -= left; left = 5; } left -= d; }
+  // Cut the cord where it changes height, then draw the lowest pieces first so it weaves over and under
+  const level = i => Math.floor((p[i][2] + 1) * 3.99), bits = []; for (let i = 0; i < p.length; i++) { const b = bits[bits.length - 1]; if (b && b.z === level(i)) b.to = i; else bits.push({ z: level(i), from: i, to: i }); }
+  const line = (a, b, c, w) => { a = Math.max(0, a); b = Math.min(p.length - 1, b); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(p[a][0], p[a][1]); for (let j = a + 1; j <= b; j++) g.lineTo(p[j][0], p[j][1]); g.stroke(); };
+  g.lineJoin = 'round'; g.lineCap = 'butt';
+  for (const b of bits.sort((x, y) => x.z - y.z)) {
+    line(b.from, b.to + 1, '#211D47', 13.5); line(b.from - 1, b.to + 2, '#FF6A4D', 10); g.strokeStyle = '#FFB9A3'; g.lineWidth = 1.8; g.beginPath();
+    for (let i = b.from; i <= b.to; i++) if (i % 2 && p[i + 1]) { const [x, y] = p[i], d = Math.hypot(p[i + 1][0] - x, p[i + 1][1] - y) || 1, dx = (p[i + 1][0] - x) / d, dy = (p[i + 1][1] - y) / d; g.moveTo(x - dy * 3.8 - dx * 2.5, y + dx * 3.8 - dy * 2.5); g.lineTo(x + dy * 3.8 + dx * 2.5, y - dx * 3.8 + dy * 2.5); } g.stroke();
+  }
+  const n = o.beads.length, edge = cx - span * .27, gap = 25, fit = Math.max(1, Math.floor((edge - 6) / gap));
+  const spot = i => { const side = i % 2 ? 1 : -1, k = Math.floor(i / 2); return cx + side * (cx - edge + 8 + k * gap); }, yAt = x => { let best = p[0]; for (const q of p) if (Math.abs(q[0] - x) < Math.abs(best[0] - x)) best = q; return best[1]; };
+  o.beads.slice(-fit * 2).forEach((c, i) => { const x = spot(i); bead(g, x, yAt(x), 11, c); });
+  if (o.drop != null) { const q = ease(clamp(o.drop)); bead(g, cx, my - (1 - q) * H * .12 + (yAt(cx) - my) * q, 8 + 18 * q, o.colour); }
+  if (o.words) { const fs = W < 500 ? 19 : 22; g.font = `600 ${fs}px Gabarito, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const max = Math.min(W - 48, 460), lines = [[]]; let w = 0; const sp = g.measureText(' ').width;
+    for (let t of o.words.split(/\s+/)) { while (g.measureText(t).width > max) t = t.slice(0, -2); const tw = g.measureText(t).width; if (w + tw > max) { if (lines.length === 5) { lines[4].push(['…', 12]); break; } lines.push([]); w = 0; } lines[lines.length - 1].push([t, tw]); w += tw + sp; }
+    const all = lines.flat().length; let i = 0; g.fillStyle = o.light > .22 ? '#211D47' : '#fff';
+    lines.forEach((l, r) => { const lw = l.reduce((s, x) => s + x[1] + sp, -sp); let x = cx - lw / 2; l.forEach(([t, tw]) => { const q = ease(clamp((o.drift - .72 * i / all) / .28)), y = my + H * .2 + r * fs * 1.4; g.globalAlpha = 1 - q; if (o.gather) g.fillText(t, x + (cx - x - tw / 2) * q, y + (my - y) * q); else g.fillText(t, x + q * W * .3 * (i % 3 ? 1 : .5), y - q * H * .3 - Math.sin(q * 5 + i) * 10 * q); x += tw + sp; i++; }); }); g.globalAlpha = 1; }
+}
+const beads = () => state.log.filter(e => e.kind === 'good').map(e => (tagOf(e) || C.good[5]).colour);
+let calm = { tight: .5, light: 0 }, held = false, auto = false, run = null, last = 0;
+function rest() { // where the home picture wants to be
+  const d = ui.draft; if (ui.step === 'after') return { tight: entry(ui.id) && entry(ui.id).feel === 'still' ? .16 : .02, light: 1 }; if (ui.step === 'kept' || d.kind === 'good') return { tight: .02, light: 1 };
+  return { tight: .5 + .5 * Math.min(1, d.text.length / 140), light: 0 };
+}
+function frame(now) {
+  const dt = Math.min(60, now - last); last = now;
+  if (run) {
+    if (run.kind === 'heavy') { if (held || auto) run.p = Math.min(1, run.p + dt / (C.seconds * 1000)); const e = ease(run.p);
+      paint($('big'), { tight: run.tight * (1 - e) + .02 * e, light: e, slip: run.p, mid: .42, words: run.text, drift: run.p, beads: run.beads });
+      $('hold').firstChild.style.transform = `scaleX(${run.p})`; $('stage').style.color = run.p > .22 ? '#211D47' : '#fff'; hum(run.p, held || auto);
+      const c = run.p >= 1 ? 'It’s undone' : !(held || auto) ? (run.p ? 'Keep going when you’re ready' : run.text ? 'You’ve carried this long enough' : 'Nothing to explain. Just loosen it.') : run.p < .34 ? 'Breathe in' : run.p < .8 ? 'And slowly out' : 'Let it go'; if ($('cue').textContent !== c) $('cue').textContent = c;
+    } else { run.p = Math.min(1, run.p + dt / 2600); paint($('big'), { tight: .02, light: 1, mid: .42, words: run.text, drift: run.p * 1.3, gather: true, drop: (run.p - .25) / .6, colour: run.colour, beads: run.beads }); }
+    if (run.p >= 1 && !run.over) { run.over = true; chime(run.kind); $('hands').hidden = true; if (run.kind === 'good') $('cue').textContent = 'Yours to keep'; setTimeout(finish, 1700); }
+  } else if (ui.tab === 'now' && !document.hidden) {
+    const r = rest(), k = still.matches ? 1 : 1 - Math.exp(-dt / 350); calm.tight += (r.tight - calm.tight) * k; calm.light += (r.light - calm.light) * k;
+    paint($('scene'), { ...calm, slip: 0, words: '', beads: beads() }); $('top').style.color = calm.light > .22 ? '#211D47' : '#fff'; $('top').style.background = css(sky(calm.light));
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---- Sound, only if turned on: a tense hum that settles into a chord, then a bell ----
+let ac, oscs = [], bus;
+function wake() { if (!state.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (!bus) { bus = ac.createGain(); bus.gain.value = 0; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 620; bus.connect(f); f.connect(ac.destination); [[110, 110], [117, 165], [155, 220], [233, 277.2]].forEach(([a, b]) => { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = a; o.connect(bus); o.start(); oscs.push([o, a, b]); }); } } catch { } }
+function hum(p, on) { if (!bus) return; const t = ac.currentTime; bus.gain.setTargetAtTime(on && state.sound && p < 1 ? .07 : 0, t, .35); oscs.forEach(([o, a, b]) => o.frequency.setTargetAtTime(a + (b - a) * ease(p), t, .1)); }
+function chime(kind) { if (bus) hum(1, false); if (!ac || !state.sound) return; (kind === 'good' ? [659.3, 880, 1318.5] : [440, 554.4, 659.3, 880]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .16; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + .015); g.gain.exponentialRampToValueAtTime(.0004, t + 2.6); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 2.7); }); }
+
+// ---- The full-screen moment ----
+function open(e, id) {
+  wake(); run = { ...e, text: e.text.trim(), id, p: 0, tight: .5 + .5 * Math.min(1, e.text.length / 140), beads: beads(), colour: (tagOf(e) || C.good[5]).colour }; held = auto = false;
+  $('stage').hidden = false; $('hands').hidden = e.kind === 'good'; $('cue').textContent = e.kind === 'good' ? 'Hold on to this one' : ''; $('stage').style.color = e.kind === 'good' ? '#211D47' : '#fff'; $('toast').hidden = true;
+  ['top', 'view', 'nav'].forEach(i => $(i).inert = true); if (e.kind === 'heavy') $('hold').focus({ preventScroll: true });
+}
+function close() { run = null; held = auto = false; if (bus) hum(0, false); $('stage').hidden = true; ['top', 'view', 'nav'].forEach(i => $(i).inert = false); }
+function finish() {
+  if (!run) return; const r = run; close();
+  if (r.id && entry(r.id)) { ui.id = r.id; entry(r.id).feel = ''; } else ui.id = add(r);
+  ui.step = r.kind === 'good' ? 'kept' : 'after'; ui.tab = 'now'; ui.draft = { ...blank(), kind: r.kind }; ui.lesson = ''; ui.adding = false; calm = { tight: .02, light: 1 }; save(); draw(); scrollTo(0, 0); const h = $('view').querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.style.outline = 'none'; }
+}
+$('stage').addEventListener('pointerdown', e => { if (run && run.kind === 'heavy' && !e.target.closest('[data-do]')) { held = true; auto = false; } });
+['pointerup', 'pointercancel', 'blur'].forEach(t => addEventListener(t, () => held = false)); $('stage').addEventListener('contextmenu', e => e.preventDefault());
+$('hold').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); held = true; } }); $('hold').addEventListener('keyup', () => held = false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && run && !run.over && run.kind === 'heavy') close(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { held = auto = false; if (bus) hum(0, false); } });
+
+// ---- Screens ----
+const btn = (act, label, cls = '', id = '') => `<button type="button" class="btn ${cls}" data-do="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
+const chips = (act, list, on) => list.map(x => `<button type="button" class="chip ${x.id === on ? 'on' : ''}" data-do="${act}" data-id="${esc(x.id)}" aria-pressed="${x.id === on}">${esc(x.name)}</button>`).join('');
+const helpList = () => C.help.map(h => `<div><h3>${esc(h.name)}, <a href="tel:${h.phone.replace(/ /g, '')}">${esc(h.phone)}</a></h3><p>${esc(h.what)} <a href="${esc(h.link)}" target="_blank" rel="noopener noreferrer">Website</a></p></div>`).join('');
+const icon = e => e.kind === 'good' ? `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M0 13h26" stroke="#FF6A4D" stroke-width="4"/><circle cx="13" cy="13" r="9" fill="${(tagOf(e) || C.good[5]).colour}" stroke="#211D47" stroke-width="1.500"/><ellipse cx="10" cy="9.500" rx="2.600" ry="1.600" fill="#fff" opacity=".8"/></svg>`
+  : `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M0 13C10 13 20 15 19 8S8 2 8 9s12 16 12 9S6 25 6 18 16 13 26 13" fill="none" stroke="#FF6A4D" stroke-width="3.500"/></svg>`;
+const nameTags = e => [tagOf(e) && tagOf(e).name, aboutOf(e.about) && aboutOf(e.about).name].filter(Boolean).join(', ');
+const loopCard = l => `<form class="panel stack" data-form="learn" data-id="${esc(l.key)}"><div><h3>This knot keeps coming back</h3><p>${esc(l.tag.name)} to do with ${esc(l.about.id === 'me' ? 'yourself' : l.about.id[0] === 'x' ? l.about.name : l.about.name.toLowerCase())}, ${l.count} times. ${esc(l.tag.ask)}</p></div><div><label for="learn-${esc(l.key)}">What I see now</label><textarea id="learn-${esc(l.key)}" data-learn="${esc(l.key)}" rows="2" maxlength="400">${esc(ui.learn[l.key] || '')}</textarea></div><div><button class="btn go">Keep it as a lesson</button></div><small>A knot that returns isn’t your fault. If someone keeps harming you, that’s a reason to get support, not to let go harder.</small></form>`;
+
+const views = {
+  now() {
+    const d = ui.draft, good = d.kind === 'good', e = entry(ui.id);
+    if (ui.step === 'danger') return `<h2>Please don’t carry this one alone</h2><p>What you wrote sounds really heavy, and it deserves a person. If you’re in danger right now, call 000, or your local emergency number.</p><div class="panel stack">${helpList()}</div><p>If you can, tell someone near you: “I’m not okay. Can you stay with me?”</p><div class="row">${btn('back', 'Back to my words')}${btn('safe', 'I’m safe, carry on', 'quiet')}</div>`;
+    if (ui.step === 'after' && e) {
+      const f = C.feel.find(x => x.id === e.feel), t = tagOf(e), l = loops().find(x => x.key === e.tag + '/' + e.about);
+      return `<h2>How does it feel now?</h2><div class="three" role="group" aria-label="How it feels">${C.feel.map(x => `<button type="button" class="btn ${x.id === e.feel ? 'on' : ''}" data-do="feel" data-id="${x.id}" aria-pressed="${x.id === e.feel}">${x.name}</button>`).join('')}</div>
+      ${f ? `<p>${esc(f.note)}</p>` : ''}${e.feel === 'still' ? `<div class="row">${btn('again', 'Loosen it again', '', e.id)}${btn('people', 'Someone to talk to', 'quiet')}</div>` : ''}
+      ${l ? loopCard(l) : `<form class="stack" data-form="lesson"><div><label for="lesson">Anything worth keeping from it?</label><textarea id="lesson" rows="2" maxlength="400" placeholder="I can ask sooner next time">${esc(ui.lesson)}</textarea></div><div><button class="btn">Keep it as a bead</button></div></form>`}
+      ${t ? `<details><summary>If you’d like to say it to someone</summary><div class="stack"><p class="say">“${esc(t.say)}”</p><p>Say it when you’re calm, and only if it’s safe to.</p><div>${btn('words', 'Copy the words', '', t.id)}</div></div></details>` : ''}
+      ${e.text ? `<div>${btn('forget', 'Erase the words too', 'quiet', e.id)}<br><small>Your thread would keep only the date and tags.</small></div>` : ''}
+      ${btn('fresh', 'Done', 'go wide')}`;
+    }
+    if (ui.step === 'kept') return `<h2>It’s on your thread</h2><p>Stay with it for one more breath before you go.</p>${btn('fresh', 'Done', 'go wide')}<div>${btn('more', 'Add another good one', 'quiet')}</div>`;
+    const kept = state.log.filter(x => x.kind === 'good' && x.text), one = kept.length ? kept[(Math.floor(Date.now() / 864e5)) % kept.length] : null;
+    return `<div class="two" role="group" aria-label="What would you like to do?"><button type="button" class="btn ${good ? '' : 'on'}" data-do="kind" data-id="heavy" aria-pressed="${!good}">Something heavy</button><button type="button" class="btn ${good ? 'on' : ''}" data-do="kind" data-id="good" aria-pressed="${good}">Something good</button></div>
+    <div><label for="text"><h2>${good ? 'What’s worth keeping?' : 'What are you carrying?'}</h2></label><textarea id="text" rows="3" maxlength="1500" placeholder="${good ? 'The way she laughed at breakfast' : 'I wish I’d said no'}">${esc(d.text)}</textarea><small>${good ? 'Small things count.' : 'Say it as it is. Or leave it blank and just let it loosen.'}</small></div>
+    ${btn('start', good ? 'Thread it on' : 'Let it go', 'go wide')}
+    <fieldset><legend>${good ? 'It’s a kind of' : 'It feels like'}</legend><div class="row">${chips('tag', good ? C.good : C.heavy, d.tag)}</div></fieldset>
+    <fieldset><legend>It’s to do with</legend><div class="row">${chips('about', abouts(), d.about)}${ui.adding ? '' : '<button type="button" class="chip" data-do="adding">Add your own</button>'}</div>${ui.adding ? `<form data-form="newAbout" class="row" style="margin-top:10px"><input type="text" id="newAbout" aria-label="A person, place or thing" placeholder="A person, place or thing" maxlength="24" style="flex:1;width:auto" value="${esc(ui.newAbout)}"><button class="btn">Add</button></form>` : ''}</fieldset>
+    <small>Tags are optional. They help you see what keeps coming back.</small>
+    ${one && !d.text ? `<div class="panel"><small>You kept this, ${esc(nice(one.date))}</small><p class="say">${esc(one.text)}</p></div>` : ''}`;
+  },
+  thread() {
+    if (!state.log.length) return `<h2>Your thread starts with one thing</h2><p>Each thing you let go or keep is added here with its date and tags. After a few, you’ll see where friction and flow come from.</p><div>${btn('tab', 'Add the first one', 'go', 'now')}</div>`;
+    const from = new Date(); from.setDate(from.getDate() - 29); const since = ui.span === '30' ? today(from) : '', list = state.log.filter(e => e.date >= since), rows = where(list), h = top(rows, 'heavy'), g = top(rows, 'good');
+    const shown = state.log.filter(e => (ui.show === 'all' || e.kind === ui.show) && (!ui.filter || e.tag === ui.filter || e.about === ui.filter)).sort((a, b) => b.at - a.at), used = [...C.heavy, ...C.good, ...abouts()].filter(t => state.log.some(e => e.tag === t.id || e.about === t.id));
+    return `${loops().map(loopCard).join('')}
+    <h2>Where friction and flow come from</h2><div class="row" role="group" aria-label="How far back">${chips('span', [{ id: '30', name: 'Last 30 days' }, { id: 'all', name: 'All time' }], ui.span)}</div>
+    ${h || g ? `<p>${esc(h && h === g ? `Most knots and most beads: ${h}.` : [h && `Most knots: ${h}.`, g && `Most beads: ${g}.`].filter(Boolean).join(' '))}</p>` : ''}
+    ${rows.length ? `<div class="where">${rows.map(r => `<div><span><b>${esc(r.about.name)}</b><small>${[r.heavy.length && `${r.heavy.length} ${r.heavy.length === 1 ? 'knot' : 'knots'}`, r.good.length && `${r.good.length} ${r.good.length === 1 ? 'bead' : 'beads'}`].filter(Boolean).join(', ')}</small></span><div class="cord" aria-hidden="true">${[...r.heavy.slice(-20), ...r.good.slice(-20)].map(icon).join('')}</div></div>`).join('')}</div>` : '<p>Nothing here has a person or place yet. Tap one under “It’s to do with” next time, and it’ll show up here.</p>'}
+    <h2>My thread</h2><div class="row" role="group" aria-label="Show">${chips('show', [{ id: 'all', name: 'All' }, { id: 'heavy', name: 'Let go' }, { id: 'good', name: 'Kept' }], ui.show)}</div>
+    ${used.length ? `<div><label for="filter">Tag</label><select id="filter"><option value="">Any tag</option>${used.map(t => `<option value="${esc(t.id)}" ${t.id === ui.filter ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>` : ''}
+    ${shown.length ? `<ul class="log">${shown.slice(0, 200).map(e => `<li>${icon(e)}<div><small>${esc(nice(e.date))}</small>${state.hide && e.text ? '<p>Words hidden</p>' : e.text ? `<p class="say">${esc(e.text)}</p>` : `<p><i>${e.gone ? 'Words erased' : 'No words'}</i></p>`}<small>${esc([nameTags(e), e.feel && C.feel.find(f => f.id === e.feel).name.toLowerCase() + (e.feel === 'light' ? ' after' : '')].filter(Boolean).join('; '))}</small>${e.feel === 'still' ? `<div>${btn('again', 'Loosen it again', 'quiet', e.id)}</div>` : ''}</div>${btn('remove', 'Remove', 'quiet', e.id)}</li>`).join('')}</ul>${shown.length > 200 ? '<small>Showing the latest 200. Choose a tag to see others.</small>' : ''}` : '<p>Nothing matches. Try another tag.</p>'}`;
+  },
+  more() {
+    return `<h2>The idea</h2>${C.idea.map(x => `<p>${esc(x)}</p>`).join('')}
+    <h2 id="people" tabindex="-1">If you need a person</h2><div class="panel stack">${helpList()}<p><small>These are Australian services, checked on 24 December 2026. If you’re in danger, call 000, or your local emergency number.</small></p></div>
+    <h2>Your words stay here</h2><p>They’re saved only in this browser, and never sent anywhere. Anyone who can open this browser can read them.</p><label class="tick"><input type="checkbox" id="hide" ${state.hide ? 'checked' : ''}>Hide words in My thread</label>
+    <div class="panel stack"><h3>Your backup</h3><p>Clearing your browser clears Knot too, so copy a backup now and then. It includes your words.</p><div class="row">${btn('backup', 'Copy a backup')}${btn('wipe', 'Clear everything', 'quiet')}</div><details><summary>Restore a backup</summary><form data-form="restore" class="stack"><div><label for="paste">Paste it here</label><textarea id="paste" rows="3">${esc(ui.paste)}</textarea></div><div><button class="btn go">Restore it</button></div></form></details></div>
+    <div class="panel stack"><h3>Version ${C.version}</h3>${C.changes.map(c => `<p>${esc(c.date)}. ${esc(c.what)}</p>`).join('')}</div><p><small>Knot is for everyday feelings. It isn’t medical care.</small></p>`;
+  }
+};
+function draw() {
+  const was = document.activeElement, k = was && was.dataset ? was.dataset.do : '', kid = k ? was.dataset.id : '';
+  $('nav').innerHTML = [['now', 'Now'], ['thread', 'My thread'], ['more', 'More']].map(([i, l]) => `<button data-do="tab" data-id="${i}" ${i === ui.tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
+  const slim = ui.tab !== 'now' || ui.step === 'danger'; $('top').className = slim ? 'slim' : ''; if (slim) $('top').style.cssText = ''; $('sound').textContent = state.sound ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', state.sound); $('dump').hidden = true;
+  if (slim) $('top').style.color = '#fff'; $('view').innerHTML = views[ui.tab]();
+  if (k) { const b = [...document.querySelectorAll('[data-do]')].find(e => e.dataset.do === k && (e.dataset.id || '') === (kid || '')); if (b) b.focus({ preventScroll: true }); }
+}
+function copy(txt, msg) { const show = () => { const d = $('dump'); d.hidden = false; d.value = txt; d.focus(); d.select(); toast('Copy the selected text.'); }; try { navigator.clipboard.writeText(txt).then(() => toast(msg), show); } catch { show(); } }
+function miss(id, msg) { toast(msg); const e = $(id); if (e) e.focus(); }
+
+const act = {
+  tab(t) { ui.tab = t; draw(); scrollTo(0, 0); }, sound() { state.sound = !state.sound; save(); wake(); if (state.sound) chime('good'); $('sound').textContent = state.sound ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', state.sound); },
+  kind(k) { if (ui.draft.kind !== k) { ui.draft.kind = k; ui.draft.tag = ''; } draw(); }, tag(t) { ui.draft.tag = ui.draft.tag === t ? '' : t; draw(); }, about(a) { ui.draft.about = ui.draft.about === a ? '' : a; draw(); },
+  adding() { ui.adding = true; draw(); $('newAbout').focus(); },
+  newAbout() { const n = ui.newAbout.trim(); if (!n) return miss('newAbout', 'Type a name first.'); const had = abouts().find(a => a.name.toLowerCase() === n.toLowerCase()), id = had ? had.id : 'x' + newId(); if (!had) state.abouts.push({ id, name: n }); ui.draft.about = id; ui.adding = false; ui.newAbout = ''; save(); draw(); },
+  start() { const d = ui.draft; if (d.kind === 'good' && !d.text.trim()) return miss('text', 'Write a few words so you can come back to it.'); if (!ui.sure && C.danger.test(d.text.replace(/’/g, "'"))) { ui.step = 'danger'; draw(); return scrollTo(0, 0); } ui.sure = false; open(d); },
+  back() { ui.step = 'write'; draw(); }, safe() { ui.step = 'write'; ui.sure = true; draw(); act.start(); }, auto() { auto = true; }, leave() { close(); draw(); },
+  feel(f) { const e = entry(ui.id); e.feel = e.feel === f ? '' : f; save(); draw(); }, again(id) { open(entry(id), id); }, people() { act.tab('more'); $('people').scrollIntoView(); $('people').focus({ preventScroll: true }); },
+  lesson() { const t = ui.lesson.trim(), e = entry(ui.id); if (!t) return miss('lesson', 'Write one line first.'); change('Kept. It’s a bead on your thread.', () => { add({ kind: 'good', text: t, tag: 'lesson', about: e.about }); ui.lesson = ''; }); },
+  learn(k) { const t = (ui.learn[k] || '').trim(); if (!t) return miss('learn-' + k, 'Write one line first.'); change('Kept. If this knot comes back, you’ll meet it knowing more.', () => { add({ kind: 'good', text: t, tag: 'lesson', about: k.split('/')[1] }); state.learned[k] = Date.now(); delete ui.learn[k]; }); },
+  words(id) { copy(C.heavy.find(t => t.id === id).say, 'Copied. Fill in the gaps.'); }, forget(id) { change('The words are gone.', () => { const e = entry(id); e.text = ''; e.gone = true; }); },
+  fresh() { ui.step = 'write'; ui.draft = blank(); ui.id = ''; ui.lesson = ''; draw(); scrollTo(0, 0); }, more() { act.fresh(); act.kind('good'); }, span(s) { ui.span = s; draw(); }, show(s) { ui.show = s; draw(); },
+  remove(id) { change('Removed.', () => { state.log = state.log.filter(e => e.id !== id); if (ui.id === id) { ui.id = ''; ui.step = 'write'; } if (!state.log.some(e => e.tag === ui.filter || e.about === ui.filter)) ui.filter = ''; }); },
+  backup() { copy(JSON.stringify(state), 'Backup copied. Keep it somewhere private.'); }, wipe() { change('Everything’s cleared.', () => { hydrate({ sound: state.sound }); ui = { ...ui, step: 'write', draft: blank(), id: '', lesson: '', learn: {}, filter: '' }; }); scrollTo(0, 0); },
+  restore() { let d; try { d = JSON.parse(ui.paste); } catch { return toast('That isn’t a complete backup. Copy all of it and try again.'); } if (!d || d.app !== C.id) return toast('That isn’t a Knot backup.'); change('Backup restored.', () => { hydrate(d); ui.paste = ''; ui.id = ''; ui.step = 'write'; }); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) { $('toast').hidden = true; act[b.dataset.do](b.dataset.id); } });
+document.addEventListener('submit', e => { e.preventDefault(); act[e.target.dataset.form](e.target.dataset.id); });
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'text') { ui.draft.text = t.value; ui.sure = false; } else if (t.dataset.learn) ui.learn[t.dataset.learn] = t.value; else if (['lesson', 'newAbout', 'paste'].includes(t.id)) ui[t.id] = t.value; });
+document.addEventListener('change', e => { if (e.target.id === 'filter') { ui.filter = e.target.value; draw(); $('filter').focus(); } else if (e.target.id === 'hide') { state.hide = e.target.checked; save(); } });
+
+// Open with #check at the end of the address to test the lists and the pattern finder
+function check() {
+  const bad = [], ids = {}; [...C.heavy, ...C.good, ...C.about].forEach(x => { if (ids[x.id]) bad.push('Repeated id ' + x.id); ids[x.id] = 1; }); C.heavy.forEach(x => { if (!x.ask || !x.say) bad.push(x.id + ' words'); });
+  const keep = JSON.stringify(state), e = (i, at, about = 'work') => ({ id: 'c' + i, at, date: '2026-01-0' + i, kind: 'heavy', tag: 'anger', about, text: '' });
+  hydrate({ log: [e(1, 1), e(2, 2)] }); if (loops().length) bad.push('Loop too early'); hydrate({ log: [e(1, 1), e(2, 2), e(3, 3), e(4, 4, 'home')] }); if (loops().length !== 1 || loops()[0].count !== 3) bad.push('Loop not found'); hydrate({ log: [e(1, 1), e(2, 2), e(3, 3)], learned: { 'anger/work': 3 } }); if (loops().length) bad.push('Learned loop still shown'); hydrate({ log: [e(1, 1), e(1, 2), { id: 'z' }] }); if (state.log.length !== 1) bad.push('Bad entries kept');
+  if (!C.danger.test("I don't want to be here") || C.danger.test('I want to live near the sea')) bad.push('Danger words'); if (C.changes[0].v !== C.version) bad.push('Version'); hydrate(JSON.parse(keep)); return bad;
+}
+const hot = window.claude && window.claude.hot;
+function boot(d) { d = obj(d); let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { } hydrate(raw || d.state); if (d.ui && views[d.ui.tab]) ui = { ...ui, ...d.ui }; draw(); calm = rest(); requestAnimationFrame(frame); if (location.hash === '#check') { const b = check(); toast(b.length ? b.length + ' to fix: ' + b.join('; ') : 'All checks passed.'); } }
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+if (hot && hot.snapshot) hot.snapshot(() => ({ state, ui }));
+}
+</script>
+<style>summary{cursor:pointer;font-weight:700;min-height:48px;padding-block:11px}</style>
+</body>
+</html>
