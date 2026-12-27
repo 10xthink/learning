@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Chaplin daily</title>
+<style>
+/* One fixed look: red velvet, black screen, white lettering. System fonts only, so it opens offline. */
+:root{color-scheme:dark;--red:#7d0f1f;--deep:#5c0915;--ink:#fff;--soft:#f6d9dc;--black:#0b0b0c;--card:Didot,"Bodoni 72","Bodoni MT","Playfair Display",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--red) repeating-linear-gradient(90deg,#7d0f1f 0,#8d1626 22px,#6b0b19 44px,#7d0f1f 60px) fixed;color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:auto;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+h1,h2,p{margin:0}
+h1{font-size:17px;font-weight:600}
+button,.link{font:inherit;color:inherit;min-height:44px;cursor:pointer}
+.link{background:none;border:0;padding:0;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.screen{position:relative;aspect-ratio:4/3;background:var(--black);box-shadow:0 14px 40px #0008}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.title{position:absolute;inset:0;width:100%;border:0;background:none;padding:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
+.title::before{content:"";position:absolute;inset:12px;border:5px double #cfcfcf;pointer-events:none}
+.title b{font:500 clamp(29px,8.4vw,48px)/1.08 var(--card);text-wrap:balance}
+.title span{display:inline-flex;align-items:center;gap:9px;background:#fff;color:#000;font-weight:600;padding:9px 20px 9px 17px;border-radius:99px}
+.when{margin:18px 0 6px;color:var(--soft);font-size:15px}
+.why{font-size:19px;line-height:1.42}
+.life{margin-top:12px;padding:12px 14px;background:var(--deep);font-size:16px}
+label{display:block;margin:20px 0 8px;font:500 23px/1.25 var(--card);text-wrap:balance}
+input{width:100%;height:50px;padding:0 14px;font:inherit;border:0;border-radius:4px;background:#fff;color:#111}
+input::placeholder{color:#666}
+.go{width:100%;height:54px;margin-top:10px;border:0;border-radius:4px;background:var(--black);color:#fff;font-weight:600}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 20px;margin-top:6px;font-size:15px}
+.note{margin-top:10px;padding:10px 14px;background:var(--black);font-size:15px}
+.said{margin-top:18px;font:italic 500 23px/1.3 var(--card);overflow-wrap:anywhere}
+.big{margin-top:20px;font:500 30px/1.15 var(--card)}
+dialog{width:min(640px,100%);max-width:none;height:100%;max-height:none;margin:0 auto;border:0;background:var(--black);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto}
+dialog h2{font:500 32px/1.1 var(--card)}
+dialog ul{list-style:none;margin:14px 0;padding:0}
+dialog li{padding:14px 0;border-top:1px solid #3a3a3c}
+dialog li p{color:#d6d6d8;overflow-wrap:anywhere}
+dialog li strong{font:500 21px/1.25 var(--card)}
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="day"></h1><button class="link" id="openJournal">Journal</button></header>
+  <div class="screen" id="screen"></div>
+  <p class="note" id="offline" hidden>You’re offline. Your journal still works; the film needs a connection.</p>
+  <p class="note" id="fileHint" hidden>Seeing “Error 153”? YouTube wants this app on a web address, not opened as a file. Use “Open on YouTube” for now.</p>
+  <p class="note" id="noStore" hidden>This browser isn’t saving your progress. Turn off private browsing, or open the app in your normal browser.</p>
+  <section id="body"></section>
+</main>
+
+<dialog id="journal" aria-labelledby="jt">
+  <header><h2 id="jt">Your journal</h2><button class="link" id="closeJournal">Close</button></header>
+  <div id="jbody"></div>
+</dialog>
+
+<script>
+{
+/* ---------- The library: [release date, title, YouTube id, why it matters, question, life note] ----------
+   Order is his life. To replace a dead video, change only the id. */
+const FILMS = [
+["1914-02-02","Making a Living","XY1csKCVZMg","His very first film. There’s no Tramp yet, just a swindler in a top hat, still looking for himself.","What rough first version are you afraid to show?","Born in London in 1889, Chaplin was in a workhouse by the age of seven. He learned his trade on the music-hall stage, and touring brought him to America."],
+["1914-02-07","Kid Auto Races at Venice","-j2K3A1S5ak","The public meets the Tramp. The whole joke is a man who won’t get out of the camera’s way.","Where could you simply refuse to leave the frame?"],
+["1914-02-09","Mabel’s Strange Predicament","fXpfD_2BQEI","Filmed before the last one, this is where the costume first went on. Everything is mismatched: tight coat, baggy trousers.","Which two things that don’t belong together could you combine?"],
+["1914-02-28","Between Showers","rPNNXZaFF2A","Two men, one umbrella, one puddle. He needs almost nothing to start a fight, or a story.","What could you make with only what’s within reach?"],
+["1914-03-02","A Film Johnnie","XDohPrPvnz4","A film fan wanders into the studio and wrecks the shoot. He’s already laughing at his own industry.","What’s funny about the work you take seriously?"],
+["1914-03-09","Tango Tangles","ebjhVIQjGb8","No moustache, no baggy trousers. Look at the young man underneath the character.","Who are you without your usual costume?"],
+["1914-03-16","His Favorite Pastime","uFRqgDKTBk8","Playing drunk was his stage speciality. Notice how much control it takes to look out of control.","What do you make look easy that took years?"],
+["1914-03-26","Cruel, Cruel Love","BFnZQATlWuA","He plays a rich gentleman and mocks the overblown melodramas of the day.","Where are you being more dramatic than the facts?"],
+["1914-04-04","The Star Boarder","LB6w1UyPvEE","A boy with a camera shows the whole boarding house its secrets. A picture tells the truth faster than words.","What would one honest photo of your week show?"],
+["1914-04-20","Twenty Minutes of Love","PK-iId7Mwpk","A park, a few couples, a stolen watch. It’s often named as his first try at directing, though historians disagree.","What are you ready to direct, rather than just perform?"],
+["1914-04-27","Caught in a Cabaret","YcZZ8JSfN_c","A waiter passes himself off as a dignitary. Class, and who gets to belong, would be his subject for life.","Where do you feel like an impostor?"],
+["1914-05-07","A Busy Day","oH7b7dHxipY","He plays a furious, jealous wife, and commits to it completely.","What would you try if looking silly didn’t matter?"],
+["1914-06-01","The Fatal Mallet","e0da0OWIpcs","Pure bricks-and-mallets slapstick. This is the crude style he would soon outgrow.","What habit got you here but won’t take you further?"],
+["1914-06-11","The Knockout","Gzmw16r40fQ","It’s Roscoe Arbuckle’s film. Chaplin has a few minutes as the referee and makes them count.","How can you make a small part unforgettable?"],
+["1914-06-13","Mabel’s Busy Day","ZP2mGsQwYSg","Mabel Normand sells hot dogs and he makes her day worse. Watch her: she was a star and a director too.","Who around you deserves more of the credit?"],
+["1914-06-20","Mabel’s Married Life","ftN-Gjqdyak","He comes home drunk and picks a fight with a boxing dummy. An object becomes a full scene partner.","What ordinary object could tell your story?"],
+["1914-07-09","Laughing Gas","j7GPgYwuCHk","The dentist’s helper decides he’s the dentist. Confidence without skill, played for laughs.","Where do you need more skill, not more confidence?"],
+["1914-08-01","The Property Man","nDX9_k5nzCc","Backstage chaos in a variety theatre, a world he knew from childhood.","What does only your past let you see?"],
+["1914-08-10","The Face on the Bar Room Floor","bThOgIYo_2Q","He turns a famously weepy poem into a parody. Same story, opposite feeling.","What sad story of yours could be told funny?"],
+["1914-08-27","The Masquerader","c71XZHli0Xk","Thrown out of the studio, he returns disguised as a woman and fools everyone.","If the door is shut, what’s your other way in?"],
+["1914-08-31","His New Profession","SBPDVxt7Las","Hired to push a man in a wheelchair, he’s easily distracted. The Tramp isn’t kind yet.","Who depends on your attention today?"],
+["1914-09-07","The Rounders","9eSDmWZfzec","Chaplin and Arbuckle, two drunks moving as one. A partnership of shape and rhythm.","Who makes you better by being your opposite?"],
+["1914-09-24","The New Janitor","s2Rftaf7xeE","The overlooked janitor saves the day. You start to care about him, not just laugh.","Who in your day is being overlooked?"],
+["1914-10-10","Those Love Pangs","lR4W7HE58rY","Two rivals, one park, endless jealousy. Watch how small a gesture he can get a laugh with.","What could you do smaller, and better?"],
+["1914-10-29","Gentlemen of Nerve","HZm7SCGZbGo","He tries to sneak into the races without paying. The little man against the turnstile.","Which rule deserves a playful challenge?"],
+["1914-11-07","His Musical Career","tlOePZ8jJng","Two men, one piano, the wrong address. A simple problem that keeps getting heavier.","What are you carrying to the wrong address?"],
+["1914-11-09","His Trysting Place","yEyyQPg6IQc","Two men take each other’s coats, and two marriages catch fire. Precise plotting from a tiny mistake.","What small mix-up needs clearing up?"],
+["1914-11-14","Tillie’s Punctured Romance","qFwvQKL5Goc","A full-length comedy when comedies were short. He supports the star, Marie Dressler, and learns the long form. Save it for a free evening.","What would you make if you gave it ten times the space?"],
+["1914-12-05","Getting Acquainted","x5wZYS0iXBQ","Two couples, one policeman, one park. Nearly his last at Keystone, and tidy as clockwork.","What have you repeated until it runs like clockwork?"],
+["1914-12-07","His Prehistoric Past","8inZh3QBKeA","He dreams he’s a caveman in a bowler hat. After dozens of films in a single year, he moves on.","What are you ready to graduate from?"],
+["1915-02-01","His New Job","6dz-Hi9oWZI","A new studio, and his first joke is about working in a film studio.","How could you start something new with humour?","A year after arriving in film, he joined Essanay for $1,250 a week. More money mattered less than more time and more control."],
+["1915-02-15","A Night Out","-3ewCBhlB98","Edna Purviance joins him here. She would be his leading lady for eight years.","Who is worth building with for the long run?"],
+["1915-03-11","The Champion","0nQmP49yDYU","Broke and hungry, he still shares his sandwich with his bulldog. One gesture and we’re on his side.","What small act shows who you are?"],
+["1915-03-18","In the Park","TJvTfl_1LNg","A quick return to the old park formula between bigger ideas.","When is quick and good enough the right call?"],
+["1915-04-11","The Tramp","4lmMWmRXuJE","He loses the girl, walks away alone, then shakes it off. Comedy learns to break your heart.","What do you need to shake off and walk on from?"],
+["1915-04-29","By the Sea","qZ8AOMNMyCI","Wind, a beach and two hats on strings. An idea, a location, done.","What could you finish in a single day?"],
+["1915-06-21","Work","Wk9ex9HPxjc","He hauls the cart while the boss rides. One image says everything about labour.","What single image sums up your point?"],
+["1915-07-12","A Woman","Z-4ALnPyH1o","He shaves off the famous moustache and plays a woman with surprising grace.","What trademark could you drop for a day?"],
+["1915-08-09","The Bank","TFdG1hODA6w","A janitor dreams he’s the hero, then wakes up. The laugh and the ache arrive together.","What dream deserves more than daydreaming?"],
+["1915-10-04","Shanghaied","MN20btk14Rw","Serving dinner on a ship that won’t stay level. The set itself becomes the joke.","How could you use the instability instead of fighting it?"],
+["1915-11-20","A Night in the Show","EIOVo6DrBMQ","His old stage hit, brought to film. He plays two troublemakers, one rich and one poor.","What old work of yours deserves a second life?"],
+["1915-12-18","A Burlesque on Carmen","0RfS1b-QRZk","A parody he made short. After he left, the studio padded it out, and he hated it.","What are you padding that should be shorter?"],
+["1916-05-15","The Floorwalker","sgTU-MXPxXs","He sees an escalator and builds a film on it. Going nowhere, very fast.","Where are you running and not moving?","At 27 he signed with Mutual for $670,000 a year, one of the highest salaries in the world. He later called these the happiest years of his career."],
+["1916-05-27","Police","ZpUO2mYtbLU","Out of prison with nowhere to go. Made before he left Essanay, it has a darker, kinder eye on the poor.","Who could use a second chance from you?"],
+["1916-06-12","The Fireman","uDSH1YRccXQ","A fire station run like a kitchen. Machines and routines turned into dance.","Which dull routine could you turn into play?"],
+["1916-07-10","The Vagabond","0nKlZAuh5-0","A street violinist rescues a girl. You can see The Kid coming, five years early.","What small project hints at your bigger one?"],
+["1916-08-07","One A.M.","coA8P45TIaU","One man, one house, trying to get to bed. Almost no one else appears.","What’s left if you take everything away but the core?"],
+["1916-09-04","The Count","eFD1UKSmRfs","A tailor’s assistant at a posh party, defeated by a slice of watermelon.","Where are you pretending when you could just be yourself?"],
+["1916-10-02","The Pawnshop","anDC0JLjtfM","He examines an alarm clock like a surgeon until it’s in pieces. He makes a thing become another thing.","What could you look at as if it were something else?"],
+["1916-11-13","Behind the Screen","noVv7gxp8gU","He does all the work while the boss naps. A studio comedy with a sharp edge.","Who is doing the work nobody sees?"],
+["1916-12-04","The Rink","KeIhdZw4pxs","A clumsy waiter becomes weightless on roller skates.","Where are you graceful? Spend time there today."],
+["1917-06-17","The Immigrant","ycLOeCLJ9V0","Hungry newcomers, a rough crossing, a coin that may be fake. Funny, tender and angry in under half an hour.","What did your own arrival somewhere new teach you?"],
+["1918-04-14","A Dog’s Life","A_RcMMnWC0M","A tramp and a stray dog, living the same life. The comparison does all the talking.","What comparison would make your idea obvious?","At 28 he had a million-dollar deal and his own studio in Hollywood. Now he could take as long as the work needed."],
+["1918-08-11","Triple Trouble","U8sB7NUMHYA","His old studio stitched this from leftovers, without him. See what’s missing when the maker leaves the room.","Which part of your work can’t be handed over?"],
+["1918-09-29","The Bond","8KJU6zLdlTs","A short made to sell war bonds. Black backdrops, a few props, one clear message.","What’s your message in one sentence?"],
+["1918-10-20","Shoulder Arms","VWY0JIXvfZE","A comedy set in the trenches, released while the war was still on. People told him not to.","What true thing are you avoiding because it’s risky?"],
+["1919-06-15","Sunnyside","2_FA6sfOTtI","Made while he was badly stuck. It’s uneven, and he kept going.","What can you finish even though you’re stuck?","In 1919 he founded United Artists with Mary Pickford, Douglas Fairbanks and D. W. Griffith, so artists could own their work."],
+["1919-12-15","A Day’s Pleasure","ORqWfQcSPKI","A family outing where everything goes wrong. A quick film to buy time for a big one.","What can you simplify to protect the big thing?"],
+["1921-02-06","The Kid","Lih7_P_hdNg","His first feature as director. He put his own childhood on screen and made the world laugh and cry. Save it for a free evening.","What painful thing could you turn into something useful?","His first child died in 1919, only three days old. Soon after, he began a film about a man who finds a baby."],
+["1925-06-26","The Gold Rush","UHME1t3r9-8","Starving, he eats his boot like a fine dinner. He said this was the film he wanted to be remembered for. Save it for a free evening.","How can you bring dignity to a hard moment?"],
+["1928-01-06","The Circus: the lion’s cage","79i84xYelZI","One scene. The door locks and the lion sleeps. Watch how long he lets you wait.","Where would a pause be stronger than a move?","The making of The Circus was a disaster: a studio fire, a bitter divorce, a breakdown. He finished it and received a special Academy Award."],
+["1936-02-05","Modern Times: the factory","6n9ESFJTnHs","One scene. The machine sets the pace until the man becomes part of it. It could have been made this year.","Which machine is setting your pace?","Sound had taken over years earlier. He kept the Tramp almost silent anyway, for one last film."],
+["1940-10-15","The Great Dictator: the final speech","J7GY1Xg6X20","After 26 years of silence, he drops the character and speaks straight to you.","If you had three minutes to speak to everyone, what would you say?","In 1952 he was barred from returning to America and settled in Switzerland. In 1972 he came back for an honorary Oscar and a very long standing ovation. He died on Christmas Day, 1977."]
+].map(([date,title,id,why,ask,life],i)=>({n:i+1,date,title,id,why,ask,life}));
+
+/* ---------- Saved state ---------- */
+const KEY="chaplin_daily_v1", $=i=>document.getElementById(i);
+const S={log:[],skip:[],draft:""};           // log: [{id, day, line}]
+try{
+  const x=JSON.parse(localStorage.getItem(KEY));
+  if(x&&Array.isArray(x.log)&&Array.isArray(x.skip)){S.log=x.log;S.skip=x.skip;S.draft=String(x.draft||"")}
+}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("noStore").hidden=false}}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const film=id=>FILMS.find(f=>f.id===id);
+const entry=id=>S.log.find(e=>e.id===id);
+const next=()=>FILMS.find(f=>!entry(f.id)&&!S.skip.includes(f.id));
+const doneToday=()=>S.log.find(e=>e.day===today());
+const age=f=>{const [y,m,d]=f.date.split("-").map(Number);return y-1889-(m<4||(m===4&&d<16)?1:0)};
+let replay=null, playing=null, shownDay=today();
+
+/* ---------- Screen ---------- */
+function drawScreen(f,label){
+  playing=null;$("fileHint").hidden=true;
+  $("screen").innerHTML=`<button class="title" id="play" aria-label="Play ${esc(f.title)}"><b>${esc(f.title)}</b><span><svg width="13" height="15" viewBox="0 0 13 15" aria-hidden="true"><path d="M0 0l13 7.5L0 15z"/></svg>${label}</span></button>`;
+  $("play").onclick=()=>{
+    if(!navigator.onLine){net();return}
+    playing=f.id;
+    $("screen").innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(f.id)}?autoplay=1&rel=0&playsinline=1" title="${esc(f.title)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    $("fileHint").hidden=/^https?:$/.test(location.protocol);
+  };
+}
+const yt=f=>`<a class="link" href="https://www.youtube.com/watch?v=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">Open on YouTube</a>`;
+const about=f=>`<p class="when">${f.date.slice(0,4)}. Chaplin is ${age(f)}.</p><p class="why">${esc(f.why)}</p>${f.life?`<p class="life">${esc(f.life)}</p>`:""}`;
+
+function render(){
+  shownDay=today();
+  const d=doneToday(), f=replay?film(replay):d?film(d.id):next(), B=$("body");
+  if(!f){                                       // nothing left
+    $("day").textContent="The end";playing=null;$("fileHint").hidden=true;
+    $("screen").innerHTML='<div class="title"><b>The End</b></div>';
+    B.innerHTML=`<p class="big">You watched ${S.log.length} of ${FILMS.length} films.</p><p class="why">${S.skip.length?"The ones you skipped are waiting in your journal.":"His life’s work, one day at a time."}</p>`;
+    return;
+  }
+  $("day").textContent=`Film ${f.n} of ${FILMS.length}`;
+  const e=entry(f.id);
+  drawScreen(f,e?"Watch again":"Play");
+  if(replay){
+    B.innerHTML=about(f)+(e&&e.line?`<p class="said">${esc(e.line)}</p>`:"")+`<div class="row"><button class="link" id="back">Back to today</button>${yt(f)}</div>`;
+    $("back").onclick=()=>{replay=null;render()};
+  }else if(d){
+    const up=next();
+    B.innerHTML=`<p class="big">${up?"Done. See you tomorrow.":"That was the last one."}</p>${d.line?`<p class="said">${esc(d.line)}</p>`:""}${up?`<p class="when">Next: ${esc(up.title)}</p>`:""}<div class="row"><button class="link" id="undo">Undo</button>${yt(f)}</div>`;
+    $("undo").onclick=()=>{S.log=S.log.filter(x=>x!==d);S.draft=d.line;save();render()};
+  }else{
+    B.innerHTML=about(f)+`<form id="f"><label for="line">${esc(f.ask)}</label><input id="line" maxlength="280" autocomplete="off" placeholder="One line, if you like"><button class="go">Done for today</button></form><div class="row"><button class="link" id="skip">Not playing? Skip</button>${yt(f)}</div>`;
+    $("line").value=S.draft;
+    $("line").oninput=ev=>{S.draft=ev.target.value;save()};
+    $("f").onsubmit=ev=>{ev.preventDefault();S.log.push({id:f.id,day:today(),line:$("line").value.trim()});S.draft="";save();render();scrollTo(0,0)};
+    $("skip").onclick=()=>{S.skip.push(f.id);S.draft="";save();render();scrollTo(0,0)};
+  }
+}
+
+/* ---------- Journal ---------- */
+function drawJournal(){
+  const log=S.log.filter(e=>film(e.id)).reverse(), sk=S.skip.map(film).filter(Boolean);
+  $("jbody").innerHTML=
+    (log.length?`<ul>${log.map(e=>`<li><strong>${esc(film(e.id).title)}</strong>${e.line?`<p>${esc(e.line)}</p>`:""}<button class="link" data-watch="${esc(e.id)}">Watch again</button></li>`).join("")}</ul><button class="link" id="copy">Copy my journal</button>`
+      :`<p style="margin-top:14px">Each film you finish lands here, with the line you wrote.</p>`)+
+    (sk.length?`<h2 style="margin-top:32px;font-size:25px">Skipped</h2><ul>${sk.map(f=>`<li><strong>${esc(f.title)}</strong><br><button class="link" data-retry="${esc(f.id)}">Put it back</button></li>`).join("")}</ul>`:"");
+  if($("copy"))$("copy").onclick=async()=>{
+    const t=S.log.filter(e=>film(e.id)).map(e=>`${e.day}  ${film(e.id).title}\n${film(e.id).ask}\n${e.line||"-"}`).join("\n\n");
+    try{await navigator.clipboard.writeText(t);$("copy").textContent="Copied"}catch(x){$("copy").textContent="Copying is blocked in this browser"}
+  };
+}
+$("openJournal").onclick=()=>{drawJournal();$("journal").showModal()};
+$("closeJournal").onclick=()=>$("journal").close();
+$("jbody").onclick=ev=>{
+  const w=ev.target.dataset.watch,r=ev.target.dataset.retry;
+  if(w){replay=w;$("journal").close();render();scrollTo(0,0)}
+  if(r){S.skip=S.skip.filter(x=>x!==r);save();drawJournal();if(!playing)render()}
+};
+
+/* ---------- Offline notice, and a new film when the date changes ---------- */
+function net(){$("offline").hidden=navigator.onLine}
+addEventListener("online",net);addEventListener("offline",net);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!==shownDay&&!playing)render()});
+net();save();render();
+}
+</script>
+</body>
+</html>
