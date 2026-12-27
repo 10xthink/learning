@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Influence Practice</title>
+<style>
+:root{--bg:#e9f0f7;--card:#fff;--ink:#17233a;--soft:#52607a;--line:#c9d5e3;--go:#2546c7;--goink:#fff;--good:#14734a;--goodbg:#dff3e8;--bad:#a83a1c;--badbg:#fce8e0;--sun:#ffc94a}
+@media(prefers-color-scheme:dark){:root{--bg:#121a29;--card:#1c273b;--ink:#eaf0fa;--soft:#a7b4cb;--line:#35435c;--go:#8fa8ff;--goink:#101a33;--good:#7bdcab;--goodbg:#163a2b;--bad:#ffab8f;--badbg:#45251b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(100px + env(safe-area-inset-bottom))}
+h1{font-size:28px;line-height:1.15;margin:0 0 8px;text-wrap:balance}
+h2{font-size:20px;line-height:1.25;margin:28px 0 10px}
+h1:focus{outline:none}
+p{margin:0 0 12px}
+.soft{color:var(--soft)}.small{font-size:15px}
+.card{background:var(--card);border-radius:20px;padding:18px;margin:0 0 14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.go{display:block;width:100%;border:0;border-radius:16px;background:var(--go);color:var(--goink);font-weight:700;padding:15px;margin:14px 0 0}
+.alt{display:block;width:100%;border:2px solid var(--line);border-radius:16px;background:transparent;font-weight:600;padding:13px;margin:10px 0 0}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:13px 15px;margin:0 0 10px;overflow-wrap:anywhere}
+.opt:disabled{color:var(--ink);opacity:1;cursor:default}
+.opt.right{border-color:var(--good);background:var(--goodbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.fb{border-radius:16px;padding:15px;margin-top:4px;background:var(--goodbg)}
+.fb.no{background:var(--badbg)}
+.face{display:block;width:112px;height:112px;margin:0 auto 12px}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:0 0 18px}
+.bar i{display:block;height:100%;background:var(--go);border-radius:9px}
+.line{border-radius:16px;background:var(--sun);color:#17233a;padding:15px;font-weight:650;margin:12px 0}
+.row{display:flex;align-items:center;gap:13px}
+.row .face{width:52px;height:52px;margin:0;flex:none}
+.row>div{flex:1;min-width:0}.row .bar{margin:6px 0 0}
+.locked{opacity:.6}
+.stats{display:flex;gap:10px;margin-bottom:14px}
+.stats div{flex:1;background:var(--card);border-radius:16px;padding:12px;font-size:14px;line-height:1.3;color:var(--soft)}
+.stats b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav div{display:flex;max-width:560px;margin:auto}
+nav button{flex:1;border:0;background:none;padding:15px 4px;font-weight:650;color:var(--soft)}
+nav button[aria-current=page]{color:var(--go);box-shadow:inset 0 3px var(--go)}
+textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px;min-height:84px}
+details{background:var(--card);border-radius:16px;margin-bottom:10px;padding:0 16px}
+summary{padding:14px 0;font-weight:650;cursor:pointer}
+details>div{padding-bottom:6px}
+.big body{font-size:21px}.big .small{font-size:18px}.big .stats div{font-size:17px}
+.q{font-size:1.3em;margin-bottom:16px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.modes button{border:2px solid var(--line);border-radius:14px;background:var(--card);padding:11px 8px;font-weight:650}.modes button[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--goink)}
+summary.row{list-style:none}summary.row::-webkit-details-marker{display:none}summary.row>span{flex:1;min-width:0}.row span.bar{display:block;margin:6px 0 0}
+.quit{border:0;background:none;color:var(--soft);padding:8px 0;margin-bottom:6px}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .3s ease-out}@keyframes pop{40%{transform:scale(1.1) rotate(-3deg)}}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="Main"><div>
+<button data-go="today">Today</button><button data-go="lines">Say this</button><button data-go="path">Progress</button>
+</div></nav>
+<script>
+"use strict";
+/* Scene: [situation, best, wrong, wrong, why]. Best answer is first; options are shuffled on screen. */
+const P=[
+{k:"rec",n:"Reciprocity",c:"#f2885f",
+ a:{t:"Give first",s:[
+  ["You want a busy colleague to review your work next week. What do you do today?","Help with something they're stuck on, with no strings","Remind them how often you've helped before","Offer to help them with it, but only if they review yours first","Real help, given first, makes people want to help back. Keeping score turns it into a debt, and a trade only gets you a trade."],
+  ["You run a café and want people to come back. Which gift works best?","A biscuit you chose for them, handed over with their name","A loyalty flyer slipped into every takeaway bag","A small discount for anyone who leaves a good review online","Gifts land hardest when they are personal and unexpected. The review discount is payment, not a gift."],
+  ["You helped a client, and they say \"Thanks so much!\" Your best reply?","\"Happy to. I know you'd do the same for me.\"","\"No worries, it was really nothing at all.\"","\"You're welcome. So you owe me one now!\"","\"It was nothing\" shrinks what you gave. A warm nod to mutual help keeps the goodwill alive without sending a bill."]],
+  i:"People like to return what they receive. Go first, make it personal, and mean it.",
+  m:"Do one small, useful thing for someone today. Ask for nothing.",l:"\"I saw this and thought of you. It might save you some time.\""},
+ b:{t:"Take gifts lightly",s:[
+  ["A salesperson hands you a free gift, then starts a pitch. What do you tell yourself?","\"This is a sales tool, so I owe nothing for it.\"","\"I took it, so I should at least buy something small.\"","\"I should never accept anything from anybody.\"","Rename it. A favour deserves a favour, but a sales device doesn't. You needn't refuse every kindness."],
+  ["You ask for $500 of sponsorship and hear no. What's an honest next move?","\"I understand. Would $100 for the prizes suit you better?\"","\"After all the publicity I've already given you?\"","\"Fine. I'll go and ask someone who really cares about this town.\"","Stepping back to a smaller request is a concession, and people often meet it with one of their own. It's fair if the first ask was real."],
+  ["A seller opens at $900, sighs, and \"drops\" to $600. What matters?","Whether it's worth $600 to you","That they came down by a third","That it's now your turn to give a little","A big opening number makes the second feel like a gift. Judge the final offer as if it were the first."]],
+  i:"Return real favours gladly. When a gift is a tactic, judge the offer alone.",
+  m:"Notice one freebie or \"special concession\" today. Ask: would I want this offer without it?",l:"\"Thanks for that. I'll look at the offer on its own.\""},
+ q:[["A charity's letter arrives with free address labels already printed with your name.",["sca","soc","aut"]],["A consultant sends you a useful two-page audit, unasked, a week before proposing paid work.",["com","sca","soc"]]]},
+{k:"com",n:"Commitment",c:"#6fa8f5",
+ a:{t:"Start with a small yes",s:[
+  ["You want to start running. Which first step is most likely to stick?","Tell a friend: \"I'm walking ten minutes at 7am tomorrow\"","Promise yourself that you'll get properly fit this year","Buy all of the gear so that you feel motivated","Small, specific, spoken aloud and chosen by you: that's a commitment you will want to live up to."],
+  ["A meeting ends with vague nodding. How do you get action?","\"What will each of us do, and by when?\"","\"Great, I think we're all on the same page.\"","\"I'll send round some notes when I can.\"","People follow through more on what they say themselves. Let them state the task and the date."],
+  ["You want a neighbour to help run the street clean-up. First ask?","\"Would you put this small poster in your window?\"","\"Would you organise the whole event this year?\"","\"Would you explain why you didn't help last time?\"","A small yes can shift how people see themselves: \"I'm someone who supports this.\" Bigger asks then fit that picture."]],
+  i:"Once we choose a position, we like to act in line with it. Small, voluntary and spoken beats big and vague.",
+  m:"Turn one vague plan today into a clear promise with a time.",l:"\"What's the first step, and when will you do it?\""},
+ b:{t:"Change your mind freely",s:[
+  ["You agreed to a car price. At signing, the dealer \"finds\" a $1,200 mistake. What do you ask?","\"Would I have picked this car at this price from the start?\"","\"Is it really worth walking away after a whole day here?\"","\"Can they throw in some floor mats to make up for it?\"","The low price won your yes, then vanished. Your decision deserves a fresh start with the real number."],
+  ["You're two years into a project that isn't working. Best question?","\"Knowing what I know now, would I start this today?\"","\"How much time and money have we already put into this?\"","\"What will people think if we stop it now?\"","Money and time already spent can't be recovered. Only what comes next should count."],
+  ["A teammate resists a change they once argued for. What do you say?","\"You raised this problem in May. Does this plan solve it?\"","\"You're contradicting yourself, and everyone can see it.\"","\"You already agreed to this, so the matter is closed.\"","Link the request to what they truly value and leave room to disagree. Cornering people makes them dig in."]],
+  i:"Consistency is useful until it defends a bad choice. New facts earn a new decision.",
+  m:"Pick one thing you keep doing out of habit. Ask if you'd start it today.",l:"\"That was right with what I knew then. I know more now.\""},
+ q:[["A gym asks new members to write down their goal and sign it.",["rec","sca","aut"]],["A caller asks, \"Do you care about clean rivers?\" You say yes. Then comes the donation request.",["rec","aut","sca"]]]},
+{k:"soc",n:"Social proof",c:"#59c29a",
+ a:{t:"Show who else does it",s:[
+  ["A small accountant is unsure about your service. What do you show?","A short story from another small accountant","A quote from a famous global airline","A chart of your total website visitors this year","We follow people like us. A close match beats a big name."],
+  ["Few staff do the safety training. Which message helps?","\"Most of the warehouse team finished it this week\" (it's true)","\"It's disappointing that so many people still haven't done it\"","\"Only 20% of staff have bothered to do this so far\"","Saying that many people skip it makes skipping look normal. Point to the good behaviour that is really happening."],
+  ["Your new product has just four customers. What's honest and useful?","Share one customer's real result in detail","Say \"hundreds of happy customers\" for now","Say nothing until you have a thousand","One specific, true story is evidence. Invented numbers cost you trust when they are found out."]],
+  i:"When unsure, we look at what others do, especially people like us.",
+  m:"Next time you recommend something, mention one similar person it truly helped.",l:"\"Someone in your position tried this. Here's what happened.\""},
+ b:{t:"Think past the crowd",s:[
+  ["Someone collapses in a busy street and nobody moves. What do you do?","Point: \"You in the red jacket, call an ambulance\"","Shout: \"Can somebody please do something?\"","Wait, since others would act if it were serious","In a crowd, everyone waits for everyone else. Pick one person and give one clear job. Then help too."],
+  ["A product has 900 five-star reviews, all posted in one week. You…","Look for detailed, mixed reviews on other sites","Buy it, because 900 people can't all be wrong","Trust it if the average is above four and a half","Social proof can be faked. Sudden bursts and vague praise are signs to check elsewhere."],
+  ["Everyone in the meeting agrees quickly. You have a doubt. Say:","\"Before we decide, what could go wrong here?\"","\"I'm fine with whatever the group prefers.\"","\"You're all just following each other on this.\"","Others may be silently reading the room too. A neutral question makes doubt safe to voice."]],
+  i:"A crowd is a clue, not proof. Ask what they know and whether they are real.",
+  m:"Before one choice today, set the ratings aside and name your own reason.",l:"\"What do we know, apart from others doing it?\""},
+ q:[["A menu marks one dish \"our most ordered\".",["aut","sca","rec"]],["A busker drops a few of his own coins in the hat before he starts.",["rec","lik","com"]]]},
+{k:"lik",n:"Liking",c:"#f29ac0",
+ a:{t:"Find the real connection",s:[
+  ["You're about to negotiate with someone new. How do you begin?","Chat briefly and find something you truly share","Get straight to the numbers to save time","Copy their accent and agree with everything they say","A real shared interest builds warmth, and warm talks tend to go better. Faking it usually shows."],
+  ["Which compliment is most likely to land?","\"Your question changed how I saw the problem.\"","\"You're honestly amazing at absolutely everything.\"","\"Nice work, and by the way, I need a favour.\"","Specific and true wins. Praise attached to a favour sounds like a payment."],
+  ["Two teams don't get along. What helps most?","Give them a problem that they must solve together","Put them in a room to list their complaints","Run a contest with a prize to see which team is better","Working toward a shared goal builds liking. Mere contact, or competition, can make things worse."]],
+  i:"We say yes to people we like: those who are similar, who appreciate us, and who work with us.",
+  m:"Give one specific, true compliment today. Ask for nothing after it.",l:"\"The way you handled that made it easier for everyone.\""},
+ b:{t:"Split person from deal",s:[
+  ["You really like the salesperson after ten minutes. What now?","Picture the same offer from someone dull","Buy, since good people sell good products","Act coldly so that they lose their advantage","You can like the person and still judge the deal. You will be living with the product, not the seller."],
+  ["A friend invites you to a sales party at their home. You don't need anything. Say:","\"I'd love to see you, but I won't be buying.\"","\"I'll just get the cheapest thing to be nice.\"","\"I can't believe you'd use our friendship this way.\"","The pull comes from the friendship, not the product. Name both kindly and keep them apart."],
+  ["You must give a client bad news. How do you protect the relationship?","Tell them early, plainly, and with a next step","Have someone they've never met send them the email","Bury it between two cheerful updates","People do link messengers with bad news. Honesty and a plan earn the trust back; hiding it loses more."]],
+  i:"Enjoy the person. Judge the offer separately.",
+  m:"When you feel instant rapport with a seller, pause and review the deal alone.",l:"\"I've enjoyed talking to you. I'll decide on the offer tomorrow.\""},
+ q:[["A rep notices your surfboard and mentions that he surfs too, then compliments your car.",["aut","rec","sca"]],["A brand pays a charming, funny comedian with no expertise to appear in its ads.",["aut","sca","com"]]]},
+{k:"aut",n:"Authority",c:"#a48be8",
+ a:{t:"Show why you're credible",s:[
+  ["You're introducing a colleague to a client. Best line?","\"Priya has fixed this exact problem for twelve years.\"","\"Priya will be looking after you from now on.\"","\"Priya is honestly the best in the entire world.\"","Relevant, true expertise matters most. It also sounds better from someone else than from yourself."],
+  ["Your proposal has one real weakness. When do you mention it?","Early, followed by the strengths that outweigh it","Only if the client happens to notice it","In small print on the final page, so you can say you did","Admitting a small flaw first shows honesty, so people believe what comes next."],
+  ["You're new and must win trust in a meeting. You…","Share one relevant result, then ask a good question","List every qualification that you have ever earned","Apologise in advance for your lack of experience","One relevant proof is enough. A long list feels insecure, and an apology undoes you before you start."]],
+  i:"We trust real, relevant expertise, and even more when it admits its limits.",
+  m:"Before you give advice today, say briefly why you know, and one thing you don't.",l:"\"I've done this a few times. The one downside is…\""},
+ b:{t:"Check the expert",s:[
+  ["\"Your bank's security team\" calls and wants a code from your phone. You…","Hang up and call the number on your card","Ask for a staff ID and then read out the code","Give it quickly, because the matter is urgent","A title over the phone proves nothing, and neither does an ID number. Call back on a number you already trust."],
+  ["An actor famous for playing a doctor recommends a vitamin. You ask:","\"Is this person an expert in this subject?\"","\"Is this person well known and respected?\"","\"Does this person sound sure about it?\"","Fame, costume and confidence look like authority. Knowledge of the subject is what counts."],
+  ["Your boss proposes something you think is a mistake. Say:","\"Can I check one risk before we go ahead?\"","\"You're the boss, so I'm sure it's fine.\"","\"That won't work and I'm not doing it.\"","Rank isn't the same as being right. A short, respectful question lets the facts in."]],
+  i:"Ask two questions: Is this a real expert here? What do they gain if I agree?",
+  m:"Pick one claim you hear today and check who is behind it.",l:"\"What's that based on?\""},
+ q:[["A clinic hangs its physiotherapists' diplomas where patients wait.",["soc","lik","sca"]],["A scammer in a hi-vis vest and lanyard is waved through a staff door.",["sca","rec","com"]]]},
+{k:"sca",n:"Scarcity",c:"#f0b429",
+ a:{t:"Name what could be lost",s:[
+  ["You run a workshop with 12 real seats, and 9 are gone. You write:","\"12 seats so that everyone gets feedback. 3 left.\"","\"Hurry!!! Nearly gone! Don't miss out!!!\"","\"Seats are available now. Please book whenever you like.\"","A true limit with a reason is useful information. Empty urgency teaches people to ignore you."],
+  ["You want your team to fix a slow process. Which line has more pull?","\"We lose six hours every week by leaving it.\"","\"It would be nice to be more efficient.\"","\"Other companies have probably fixed theirs.\"","Losses often feel heavier than equal gains. Name the real cost of doing nothing."],
+  ["What makes your offer worth choosing? Say:","\"We're the only local team that does same-day repairs.\"","\"We're passionate about quality and good service.\"","\"We do more or less what the other firms do.\"","Uniqueness is a kind of scarcity. If it's true, say what they can't get elsewhere."]],
+  i:"We want more of what we might lose. Share real limits and give the reason.",
+  m:"In one request today, include the true cost of waiting.",l:"\"If we leave this until Friday, we lose the chance to…\""},
+ b:{t:"Slow the clock",s:[
+  ["A site says \"2 left! 14 people are looking!\" Your heart speeds up. You…","Step away for ten minutes and ask why you want it","Buy it now, and then decide later whether to return it","Refresh the page to see if the number drops","The rush is the signal. Scarcity makes a thing harder to get, not better to have."],
+  ["\"This price is only good if you sign today.\" You reply:","\"If it's a good deal, I'd like a night to check it.\"","\"OK, I don't want to lose it. Where do I sign?\"","\"That's a scam, and you should be ashamed of yourself.\"","Asking for time tests the deadline. If it's real, you may lose the deal, so weigh that calmly."],
+  ["Another buyer appears for a used sofa you half wanted. Now you really want it. Ask:","\"Did I want it this much five minutes ago?\"","\"How much more would I have to pay to win?\"","\"What does the other buyer know that I don't?\"","Rivals raise desire, but the sofa hasn't changed. Go back to your earlier price."]],
+  i:"When you feel rushed, stop. Ask if you want to use it or just not miss it.",
+  m:"Delay one \"last chance\" purchase until tomorrow.",l:"\"I don't decide on the spot. I'll come back to you tomorrow.\""},
+ q:[["A shop puts out a \"limited batch, never to be repeated\" jam.",["soc","aut","rec"]],["An online course shows a countdown to when enrolment shuts.",["soc","rec","lik"]]]},
+{k:"uni",n:"Unity",c:"#4fb8cf",
+ a:{t:"Speak as \"we\"",s:[
+  ["You want your manager's input on a plan. Which words draw them in?","\"Could I get your advice on this?\"","\"Could I get your opinion on this?\"","\"Could I get your approval on this?\"","Advice invites someone to stand beside you. Opinion makes them a judge, and approval makes them a gate."],
+  ["You need volunteers from your old school. Your opening?","\"We all sat in that freezing hall. Let's fix its roof.\"","\"Your donation would be tax efficient this year.\"","\"The hall roof requires urgent repairs before next winter.\"","A shared memory says \"one of us\". It's more than liking; it's belonging."],
+  ["You want people to care about a new team plan. You…","Build part of it together with them","Present it once it's completely perfect","Email it with a request for comments","People value what they helped to make. Building together also makes them feel like one group."]],
+  i:"We say yes to our own: family, place, team, and people we have built things with.",
+  m:"Ask one person for advice today, and use some of it.",l:"\"I'd love your advice. How would you approach this?\""},
+ b:{t:"Keep \"us\" honest",s:[
+  ["A stranger from your home town offers a \"just for us\" investment. You…","Check it exactly as you'd check a stranger's","Trust them, since people from home look out for each other","Put in a small amount to show some loyalty","Scams often travel through communities because trust does. Shared roots tell you nothing about the investment."],
+  ["\"If you were a real team player, you'd stay late.\" You say:","\"I'm on the team, and tonight I need to go at five.\"","\"OK, sorry. I don't want to let everybody down.\"","\"Then I suppose that I'm not really a part of this team.\"","You can belong and still say no. Don't accept that one request is the test."],
+  ["Your group is about to dismiss an idea because outsiders suggested it. Say:","\"Would we like this if one of us had said it?\"","\"They're outsiders and don't really understand our work.\"","\"Let's just move on to the next item.\"","Belonging can make us deaf to good ideas. Swap the source and judge again."]],
+  i:"Belonging is powerful, so use it only where it's true. Loyalty doesn't replace checking.",
+  m:"Find one good idea today from someone outside your usual group.",l:"\"I'm with you, and my answer on this one is no.\""},
+ q:[["A fundraiser opens: \"As a fellow nurse, I'm asking our own to help.\"",["aut","rec","sca"]],["A company invites customers to design a product with its team, then calls them co-creators.",["sca","aut","rec"]]]}
+];
+const TOOLS=[
+["I need a favour",[["uni","I'd love your advice on something. How would you do it?"],["com","Could you spare ten minutes on Tuesday to look at one page?"]],"Pick a small, clear ask. Make it easy to say no."],
+["I want a pay rise",[["aut","This year I took on X and it led to Y."],["com","You said Z was the priority. Here's what I did on it."],["sca","These are the results that would be hard to replace."]],"Bring true numbers. Don't bluff about another offer."],
+["I'm selling something",[["soc","A customer much like you had this problem. Here's what changed."],["aut","It isn't right for everyone. It's weak at X and strong at Y."],["sca","I can take two more this month, because I do each one myself."]],"Would you be happy if the buyer knew exactly why you said it?"],
+["Someone is rushing me",[["sca","I don't decide on the spot. I'll answer tomorrow."],["aut","Please send that in writing so I can check it."]],"If waiting one day kills the offer, ask why."],
+["I feel guilty saying no",[["rec","Thank you for that. My answer on this is still no."],["uni","I care about you, and I can't do this one."]],"You can be grateful without paying."],
+["I want to change my mind",[["com","I said yes before I had all the facts. I need to change that."]],"Say it early and offer what help you can."],
+["People agree but nothing happens",[["com","What will you do first, and by when?"],["soc","Three of us have finished ours. Who's next?"]],"Let them say the date. Only use true counts."],
+["I'm meeting someone important",[["lik","I read your piece on X. The part about Y stuck with me."],["rec","I found something that may help with the problem you mentioned."]],"Do ten minutes of homework. Be specific."]
+];
+/* Age > mode > 14 scenes: for each principle in order, one on using it, one on resisting it. */
+const SC={
+teen:{work:[
+["You'd like a classmate to help you with maths next week. What do you do now?","Share your science notes with them, no strings","Tell them they owe you for last term","Promise to pay them back at some point later in the year","Going first with something useful makes people want to help back. Bringing up debts does the opposite."],
+["Someone gives you a snack, then asks to copy your homework. You say:","\"Thanks for the snack. I can't share my homework.\"","\"OK, but only because you gave me some food.\"","\"Take your snack back, I don't want anything from you.\"","A snack earns a thank you, not your work. You can be friendly and still say no."],
+["Your group project is going nowhere. What gets it moving?","Ask each person to pick one job and a day","Tell everyone the project really matters","Do all of it yourself and complain later","People stick to jobs they chose and said aloud."],
+["You told everyone you'd do drama, but you now hate it. You think:","\"I can finish this term, then choose again.\"","\"I said I love it, so I'm stuck with it.\"","\"I'll just stop turning up and say nothing.\"","Changing your mind is allowed. Finishing fairly and telling people keeps their trust."],
+["You're asking classmates to join a recycling plan. Which true line works best?","\"Most of Year 9 already use the new bins.\"","\"Hardly anyone here bothers to recycle.\"","\"You should all feel bad about the rubbish.\"","\"Hardly anyone does it\" makes skipping seem normal. Point to the people who already do it."],
+["Nobody asks a question, but you're lost. What's likely true?","Others are probably confused as well","Everyone else understands it perfectly","It's too late to ask about it now","Silence looks like understanding. Often everyone is just reading everyone else's silence."],
+["You're put in a group with someone you don't know. First move?","Ask what they're into and find something shared","Wait for them to start talking, so it isn't awkward","Laugh at the teacher so they'll like you","Real things in common make teamwork easier. Mocking someone else is a shaky start."],
+["A popular student is running for council. You like them. You ask:","\"What would they actually change here?\"","\"Will they be annoyed if I don't vote for them?\"","\"Which one would my friends want me to pick?\"","You can like someone and still judge their plan."],
+["You're giving a talk. How do you get people to trust your facts?","Say where each main fact came from","Speak loudly and never sound unsure","Use the longest words that you know","Good sources are real authority. Volume and big words are only the costume."],
+["Your boss at your weekend job tells you to use a machine nobody has shown you. Say:","\"I haven't been trained on that. Who can show me?\"","\"Sure, I'll just work it out for myself as I go along.\"","\"You can't make me do anything you say.\"","A boss's title doesn't make it safe. Asking for training is reasonable. If they push you, tell a parent or another adult you trust."],
+["The school play needs crew, and two spots are left. You say:","\"Two spots left, and sign-up shuts on Friday.\"","\"If you don't join, you'll regret it forever.\"","\"Join some time, whenever you feel like it.\"","A real limit helps people decide. Made-up drama wears off fast."],
+["A site says its essay deal ends in 9 minutes. You:","Close it and ask your teacher for more time","Pay quickly before the timer runs out","Pay for it, but only use a part of the essay you get","The timer is there to stop you thinking. Asking for help early costs nothing."],
+["You want your coach to give you more game time. You ask:","\"What should I work on? I'd like your advice.\"","\"Why do you always pick the same few people to start?\"","\"Will you put me on for the next match?\"","Advice makes the coach part of your progress. They'll notice when you use it."],
+["Your friends say, \"We're all skipping last class. You're one of us, right?\" You:","\"I'm one of you, and I'm going to class.\"","\"Fine, I don't want to be the odd one out.\"","\"You're all idiots. I'm finding new friends.\"","Being in a group doesn't mean doing everything it does."]],
+family:[
+["You want a lift to a friend's on Saturday. What helps most this week?","Do a job at home before anyone asks","Mention how little you ever ask for","Offer to tidy up only if they say yes","Help that comes first feels like care. Help with a condition is just a trade."],
+["Your brother says, \"I lent you my charger, so do my chores.\" You say:","\"Thanks for that. You can borrow mine any time.\"","\"I suppose I have to, since you lent it.\"","\"You never do anything nice for me without a reason!\"","Return a favour with something its own size. A small one doesn't buy a big one."],
+["You want a later bedtime. What's your best first ask?","\"Can we try 30 minutes later for one week?\"","\"Can I just decide for myself from now on?\"","\"Why does everybody else get to stay up?\"","A small trial is easy to agree to. Keep your side of it, and the next step is easier."],
+["You shouted \"I'm never coming on a family trip again!\" Now you want to go. You:","\"I was angry. I'd like to come.\"","Stay home, because you said you would","Go, but sulk so that you look consistent","You don't have to defend something you said in anger. Owning it takes more strength."],
+["You want your parents to let you go to a concert. What helps?","Offer a chat with a parent who's taking a group","Say that literally everyone in your year is going to it","Say that they're the strictest parents alive","\"Everyone\" is hard to believe. One real parent they can talk to is proof."],
+["Your cousins all tease the youngest one, and you feel pulled in. You:","Change the game and bring the little one in","Join in a bit, since all of them are doing it","Watch, because it isn't really your problem","It takes one person to break the pattern. Others often follow with relief."],
+["You and your sister keep fighting. What's a good reset?","Make something together, like dinner","List everything she's done wrong lately","Stop talking until she apologises first","Working on the same thing builds warmth faster than arguing over the past."],
+["Your fun uncle wants you to keep a secret from your parents, and it feels wrong. You:","Tell a parent or another adult you trust","Keep it, because he's always kind to you","Wait and see if he asks you a second time","Liking someone doesn't make a secret safe. If a secret feels wrong, tell someone. You won't be in trouble for it."],
+["You want your dad to stop sharing a false health post. You:","Show him what a trusted health site says","Tell him he's too old to understand it","Reply under it in front of his friends","A good source does the work, and doing it in private saves his pride."],
+["Your older sister says, \"I'm older, so I'm right.\" You reply:","\"Maybe. How do you know that one?\"","\"OK, you must be right about it then.\"","\"You're wrong about every single thing.\"","Age can bring experience, but it isn't evidence. A calm question finds out."],
+["You want a day out with your busy mum. You say:","\"It's our last free Saturday before exams.\"","\"You never have any time for me at all.\"","\"We could do something one of these days.\"","A true limit makes it real. Blame makes people defend themselves."],
+["Your brother shouts, \"Swap now or the deal's off!\" for your favourite game. You:","\"I'll think about it and tell you tonight.\"","\"OK, quick, before you change your mind!\"","\"Only if you add something, right now!\"","Rushing helps him, not you. A fair swap will still be fair tonight."],
+["You want fewer arguments about phone rules. You suggest:","\"Can we write the rules together?\"","\"Can you send me the rules to read?\"","\"Can we just not have rules at all?\"","People keep rules they helped to make, and that includes your parents."],
+["\"If you loved this family, you'd do what I say,\" says a relative. You think:","I can love them and still disagree","Real love means that I always say yes","I must not love them if I disagree","Love isn't measured by one yes. If someone often uses it to push you, talk to an adult you trust."]],
+social:[
+["You've just joined a club and want to make friends. You:","Bring something to share and offer help","Wait and see who comes over to you","Give a gift to the most popular person","Small kindness to everyone invites kindness back. Buying one person's attention rarely works."],
+["A person you only know online sends you game credits, then wants a photo of you. You:","Say no, block them and tell a trusted adult","Send just one, since they paid for it","Send an old one of you, so that it doesn't really count","A gift never buys a photo. Tell an adult you trust, even if you took the credits. It isn't your fault."],
+["You want friends to really turn up on Saturday. You message:","\"Who can bring snacks, and who's got a ball?\"","\"We should all hang out at some point soon.\"","\"Come if you want, I don't mind either way.\"","When someone says \"I'll bring the ball\", they've made a promise they'll want to keep."],
+["You agreed to a dare, but it has become dangerous. You say:","\"I've changed my mind. I'm out.\"","\"I said yes, so I have to do it now.\"","\"I'll go second, after somebody else.\"","A yes to one thing isn't a yes to something riskier. You can stop at any point."],
+["You want friends to try your favourite sport. You:","Bring along a friend who started last month","Show them a video of the world champion","Tell them that they're lazy if they don't","Someone just like them, who began recently, is the best proof."],
+["Everyone is passing round an embarrassing photo of a classmate. You:","Don't share it, and check they're OK","Share it once, since it's out there anyway","Laugh along so that you don't stand out","A crowd makes it look normal, not right. If it's cruel or private, tell an adult too."],
+["You want to give a friend a compliment that means something. You say:","\"You noticed I was quiet. That helped.\"","\"You're the best person in the universe.\"","\"You're much nicer than your friends are.\"","Specific and true is what people remember."],
+["An influencer you love is selling a skin cream. You ask:","\"Are they being paid to say this?\"","\"Would they like me if I bought it?\"","\"Is it nearly sold out by any chance?\"","You may feel you know them, but it's still an ad. Look for paid tags."],
+["A friend asks for advice, and it's a serious problem. You say:","\"I'm glad you told me. Who could we ask?\"","\"Trust me, I know exactly what to do here.\"","\"That's too much for me. Ask someone else.\"","Knowing your limits is honest. Stay with them and bring in an adult who can help."],
+["Someone messages: \"I'm a moderator. Send your password or lose your account.\" You:","Don't reply. Report it inside the app","Send it, because moderators are in charge","Ask them to prove that they're a moderator","Real staff don't need your password. Anyone can type a title."],
+["You're planning a movie night. Your message?","\"I've got room for six. Tell me by Thursday.\"","\"Reply NOW or you're never invited again!!\"","\"It's on, probably. Maybe let me know?\"","A true number and date help people choose. Threats just feel bad."],
+["Limited shoes drop tonight, and your feed is going wild. You ask:","\"Would I want these if no one else did?\"","\"How fast can I get to the checkout page?\"","\"Who could lend me the money by tonight?\"","Hype sells the chase. Ask about the shoes themselves."],
+["Someone new sits alone at lunch. You say:","\"Come and sit with us. We need a tiebreak.\"","\"Why are you sitting by yourself over here?\"","\"You can sit there if you like, I suppose.\"","\"Us\" plus a little job makes someone belong at once."],
+["Your group says real members must be mean to one person. You:","Refuse, and be kind to that person","Do it once so that you stay in the group","Leave it to the others and say nothing","A group that needs a target is asking too much. If it goes on, tell an adult you trust."]]},
+adult:{work:[
+["A new team has joined your floor, and you'll need them later. This week you:","Send them the shortcut sheet you wish you'd had","Introduce yourself when you need something","Let them know what your team expects of them","Useful help before you need anything starts the relationship in credit."],
+["A supplier takes you to a lavish lunch just before the tender closes. You:","Declare it, and score every bid the same way","Give them a slight edge, since they were kind","Take the lunch and tell no one on the panel","Even small gifts can tilt judgment. Declaring it protects you, and your workplace may have rules on this."],
+["You want a stakeholder to back a big change. First ask?","\"Could we test it with one team for two weeks?\"","\"Will you sign off on the full plan and budget today?\"","\"Do you generally like the idea of change?\"","A small real step lets them see themselves as a backer. Vague support costs nothing and means little."],
+["You publicly backed a hire who isn't working out. You:","Judge the results as if someone else hired them","Defend them, because you chose them","Say nothing for now and wait until the next yearly review","Having picked someone makes us see what we hoped for. Look with fresh eyes, then support or act."],
+["You want your team to adopt a new tool. You:","Ask a respected peer to show how they use it","Send round the vendor's customer list","Tell them that they're the last ones to switch","A peer with the same job is far more convincing than a logo."],
+["\"All our competitors are doing it,\" says a director. You ask:","\"Do we know if it's working for them?\"","\"Then how quickly could we do the same?\"","\"Why do we always copy everybody else?\"","Others may be copying too. Ask for results."],
+["A tense client call is coming up. You start by:","Thanking them for something they did well","Reading out the contract terms to them","Agreeing with every complaint they raise","Real appreciation lowers the heat. Agreeing with everything only creates new problems."],
+["Two candidates are equal on paper, but one went to your school. You:","Score both on the same set of questions","Pick the one you'd rather have lunch with","Pick the other one, just to be safe","Similarity feels like merit. Set questions keep the choice fair to both."],
+["You're presenting to senior leaders. You open with:","\"I ran this for six months. Here's what I missed.\"","\"I'm no expert, so please bear with me today.\"","\"As the leading voice on this subject, I can tell you…\"","Experience plus a frank limit makes you believable."],
+["An urgent email from the \"CEO\" asks you to pay a new supplier now. You:","Call the CEO on a number you already have","Pay it, because the CEO outranks you","Reply to the email and ask the CEO if it's really them","Replying may reach the scammer. Check through a separate channel you trust."],
+["You need a decision by Friday. You write:","\"After Friday, the launch slips by a month.\"","\"This is EXTREMELY urgent. Please respond!!\"","\"Just a gentle nudge whenever you're free.\"","A true consequence does the persuading. Capital letters don't."],
+["A recruiter says, \"This job offer expires at 5pm.\" You say:","\"I'm keen. Can I confirm by noon tomorrow?\"","\"I'll take it. Please don't give it away!\"","\"Then keep it. I don't respond to threats.\"","A polite request for time often works. If it's refused, you've learned something and can still choose."],
+["You're merging two teams. What builds \"us\" fastest?","Fix one shared problem side by side","A new logo and a team name from the top","A long email about our shared values","Doing things together creates belonging. A label alone doesn't."],
+["\"We're a family here,\" says your manager, asking for unpaid weekends. You say:","\"I care about this team. Weekends don't work.\"","\"Of course. Family always comes first.\"","\"This place is nothing like a real family, and you know it.\"","Warm words don't change the terms. Stay friendly and clear."]],
+family:[
+["You'd like your partner to take on more at home. You start by:","Taking a job they hate, without announcing it","Keeping a tally on the fridge of who does what","Saying you'll do more once they do more","Going first lowers defences. Then you can have a frank talk about sharing the load."],
+["Your in-laws paid for the holiday and now expect to plan it all. You say:","\"We're so grateful. We'd like two days on our own.\"","\"You paid, so of course it's all up to you.\"","\"If we'd known you'd do this, we'd have stayed at home.\"","Thanks and a boundary can sit in the same sentence."],
+["Your child won't tidy up. You ask:","\"Which will you do first, books or blocks?\"","\"Why do I have to ask you every single day?\"","\"Tidy up now or there's no screen for a week!\"","A choice they make themselves is one they're more likely to finish."],
+["You've always hosted the big family meal, and you're worn out. You think:","\"What I did before doesn't bind me this year.\"","\"I've always done it, so I have to do it.\"","\"I'll do it again, but I'll make sure they all feel bad.\"","A tradition is a choice you can make again. Tell people early so they can plan."],
+["Your child is scared of swimming lessons. What helps?","Let them watch a child their age enjoy it","Tell them that being scared is silly","Show them a clip of the winner of an Olympic final","Children look to others like themselves. Seeing a peer cope builds courage."],
+["\"All the other parents allow it,\" says your teen. You say:","\"Maybe. Tell me the plan, and I'll decide.\"","\"Oh. Then I suppose that I should too.\"","\"I don't care what any other parent does.\"","The number of parents isn't the point. The plan is, and listening keeps them talking."],
+["You need to raise money worries with your partner. How do you begin?","\"I love how we solve things. Can we look at this?\"","\"We need to talk about your spending habits.\"","\"It's probably nothing, but I might be a little bit worried.\"","Start with warmth and a shared problem. Blame starts a fight."],
+["Your favourite cousin wants a big loan. You ask yourself:","\"Would I agree if a quieter cousin asked?\"","\"Will they still like me if I say no?\"","\"How can I say no without ever replying?\"","Take the charm away and look at the request. Then answer kindly and clearly."],
+["Your child asks you something, and you don't know. You say:","\"I'm not sure. Let's look it up together.\"","\"Because I said so, and I'm the parent.\"","Make up an answer that sounds right","Admitting a gap makes them trust you more on what you do know."],
+["Your father insists on an old remedy for your baby's fever. You:","\"Thanks, Dad. I'll check with the doctor first.\"","Try it, because he raised four children","Tell him that he knows nothing at all about modern babies","Love and age aren't medical training. For a baby's fever, get medical advice promptly."],
+["You want your teen to come on the family trip. You say:","\"This may be our last one before you move out.\"","\"You'll be sorry when we're all dead and gone.\"","\"Come or don't come. It makes no difference.\"","The true limit is enough, and guilt spoils it."],
+["A funeral home says a package price is \"for today only\". You:","Take the quote home and ask someone to help","Agree now, because it's a hard time for all","Pick the dearest one to show your respect","Grief and time pressure are a poor mix. You can ask for an itemised quote and compare."],
+["You're setting money rules as a couple. You say:","\"Let's each write a draft, then build one.\"","\"I've made our budget. Please follow it.\"","\"You do it. You're better with numbers.\"","A plan you built together is a plan you'll both protect."],
+["\"Family always helps family,\" says your brother, wanting you to co-sign. You:","\"I'll help you look at options. I won't co-sign.\"","\"You're right. Where do I put my name?\"","\"You've never once helped me with anything, so forget it.\"","Co-signing can make you liable for the debt. Get independent advice before signing, and offer help you can afford."]],
+social:[
+["You've moved to a new street. You:","Drop off some baking and say hello","Wait for a neighbour to welcome you","Ask next door to watch your house","Going first, with something small, is how neighbours become friends."],
+["At a market, someone ties a \"free\" bracelet on you, then asks for money. You:","Hand it back, say no thanks and walk on","Pay a bit, since you're wearing it now","Stay to explain why you shouldn't pay","It was never a gift. You don't owe money, or an explanation."],
+["You want your book club to last. At the first meeting:","Everyone picks one month to lead","You promise to organise everything","You agree to meet whenever it suits","A turn of their own gives everyone a stake."],
+["You're an hour into a terrible paid event. You think:","\"The money's gone. What's best for tonight?\"","\"I paid for it, so I have to stay.\"","\"If I leave, then I've wasted the money.\"","The cost is the same whether you stay or go. Only your evening is left to decide."],
+["You're raising money for a local park. You share:","\"41 homes on our street have chipped in\" (true)","\"So few people care about this park now\"","\"Millions of people around the world support good parks\"","Nearby and similar beats large and distant."],
+["Friends all rave about one investment app. You:","Read how it makes money and what you could lose","Join, since six friends can't all be wrong","Put in exactly as much as they did, so that it's fair","Friends may all be early and lucky, or just repeating each other. Check that it's licensed too."],
+["You're at a party where you know nobody. You:","Ask people about themselves and listen closely","Tell your best stories, one after another","Agree with everything that everyone says to be liked","People warm to those who show real interest."],
+["A charming new friend soon brings up a \"business opportunity\". You say:","\"I like our friendship. I'm not joining.\"","\"I'll come along to one meeting to be polite.\"","\"I knew you weren't a real friend to me.\"","Say no to the scheme and leave the door open to the person. You'll soon see which they wanted."],
+["You're recommending a restaurant to friends. You say:","\"The service is slow, but the noodles are superb.\"","\"It's perfect. You can't fault one thing.\"","\"A food critic somewhere said it's good, so it must be.\"","One honest flaw makes the praise believable."],
+["At a barbecue, a confident guest says he's a finance expert and tells everyone what to buy. You:", "Ask if he's licensed, and check it later yourself", "Buy what he said, since he clearly knows the field", "Buy a small amount, so that you don't miss out on it", "Sounding sure isn't a qualification. A real adviser is licensed, and won't mind that you check."],
+["You want friends to commit to a weekend away. You say:","\"The cabin is on hold for us until Sunday.\"","\"Book now or I'm never organising again!\"","\"No rush, let's see how everyone feels.\"","A real deadline moves a group. No rush means no trip."],
+["Friends want concert tickets, and the site says \"3 left at this price\". You:", "Agree on a top price together before you look again", "Buy extra ones in case some other friends want to go", "Buy now and let everyone work out their budget later", "A limit you set calmly beats one you set in a hurry."],
+["You want neighbours to help plan a street party. You ask:","\"What would make this feel like our street?\"","\"Can you fill in this form by Monday?\"","\"Will you come along if I organise it all for you?\"","Shared planning turns guests into hosts."],
+["A stranger online shares your faith and home town, then needs money. You:","Don't send any, and talk to someone you trust","Send a little, since you're the same people","Ask for a photo to be sure and then send it","Shared identity is easy to fake, and so are photos. Never send money to someone you've only met online."]]},
+senior:{work:[
+["You've joined a volunteer group and have ideas to share. First, you:","Help with the job that nobody wants","Explain how you ran things in your career","Offer ideas if they'll make you a leader","Pitch in first, and people will be keen to hear what you think."],
+["A company gives a free lunch, then a talk about retirement plans. Afterwards you:","Take the papers home and get separate advice","Sign up that day, because they've been so generous","Feel rude and book a private meeting","Lunch is part of their sales budget. You owe a thank you and nothing more."],
+["You're training a younger volunteer. How do you help it stick?","Ask them to tell you their plan for next week","Give them a thick folder of notes to read","Tell them to call you at home if anything goes wrong","A plan in their own words is one they'll follow."],
+["You've used the same insurer for 30 years, and the price has jumped. You ask:","\"If I were new, would I choose this one?\"","\"Is it disloyal to leave after all this time?\"","\"Isn't it easier to stay with what I know?\"","Loyalty is lovely between people. With a company, compare every year."],
+["Your club needs more members. Which true story helps?","\"Joan came alone in March. Now she runs quizzes.\"","\"We've lost so many members in recent years.\"","\"We're the oldest and proudest club in the entire region.\"","A newcomer wants to know how it went for someone like them."],
+["A salesman says, \"Everyone on your street has signed.\" You:","Ask a neighbour yourself before deciding","Sign, so that you aren't the only one left","Ask to see all of their signatures","It's easy to say and easy to check. A signature list can be faked; a neighbour can't."],
+["You want better service from a busy office. You begin:","\"I can see it's busy. Thanks for helping me.\"","\"I've been a customer since you were born.\"","\"I want your manager before we even start.\"","Kindness and a name often get you further. You can still be firm after that."],
+["A friendly phone caller chats about your garden, then asks for bank details. You:","Hang up. Ring the company on a number you trust","Give them this once, because he was such a nice man","Give half of the number, just to be careful","Friendliness is the method. No honest caller needs your bank details on a surprise call."],
+["You're offering advice to a younger colleague. You say:","\"I've seen this go wrong once. May I share?\"","\"In my day, we did all of this properly.\"","\"Don't listen to me, I'm out of date now.\"","Your experience counts. Asking first makes it welcome."],
+["At an appointment, you don't follow what the doctor said. You say:","\"Can you explain that again in plain words?\"","\"You're the doctor. Whatever you think.\"","Say nothing, nod politely and try to look it up later","Good professionals welcome questions. You can also bring someone, or ask for it in writing."],
+["You're finding helpers for the charity shop. Your notice says:","\"Without a Tuesday helper, we close that day.\"","\"Help urgently needed at all times, always!\"","\"Volunteers may enquire if they so wish.\"","It names a real, specific loss that one person can prevent."],
+["A caller says your computer is infected and you must act now. You:","Hang up, and ask someone you trust for help","Follow the steps before the virus spreads","Stay on the line but refuse to pay them","The hurry is the trick. If you've already let someone in, call your bank straight away on a trusted number."],
+["You want the committee to accept a change. You:","Shape the plan with two members first","Present it finished, with every detail done","Tell them that it's the modern way to do it","People support what they helped to shape."],
+["\"As a fellow veteran, I'd never cheat you,\" says a seller. You:","Check the business as you would any other","Trust him, since you served the same flag","Give him a small job to show support","The claim may be false. Even if it's true, it says nothing about the work."]],
+family:[
+["You'd love more calls from your grandchildren. You:","Send a photo with a story they'd enjoy","Remind them that they never ring you","Say there's money for the one who calls most","Small, warm gifts of attention draw the same back. Guilt and prizes don't last."],
+["Your daughter helps with your shopping, then wants to run your bank account. You say:","\"I'm so thankful. I'll keep doing my banking.\"","\"You do so much. I suppose I should agree.\"","\"So that's the real reason you've been helping me!\"","Help doesn't buy control. If you do want help with money, get independent advice on doing it safely."],
+["You'd like a weekly family meal. How do you start?","\"Could we try the first Sunday next month?\"","\"Families used to eat together every week.\"","\"From now on, I expect you every Sunday.\"","One easy date gets a yes. If it goes well, the habit can grow."],
+["You always said you'd never leave this house. Now the stairs hurt. You think:","\"I can choose again, now things are different.\"","\"I told everyone never, so I have to stay.\"","\"If I move now, it means that the stairs have beaten me.\"","New facts, new choice. It's yours to make, in your own time."],
+["Your husband won't try a hearing test. What may help?","Ask his friend with hearing aids to have a chat","Tell him that the whole family is tired of shouting","Show him an ad with a famous actor","A friend in the same boat is better proof than a star, or a complaint."],
+["\"All your friends have already moved into units,\" says your son. You say:","\"That suited them. Let's look at what suits me.\"","\"Then I suppose that it must be my turn.\"","\"I won't hear another word from you about this, thanks.\"","Their choice is information, not an instruction. Listen, then weigh your own needs."],
+["You and your teenage grandson have little to say. You:","Ask him to teach you his favourite game","Tell him what's wrong with games today","Give him some cash and leave him to it","Interest in his world, and doing it together, builds real closeness."],
+["Your most charming nephew asks you to change your will. You:","See your own lawyer, alone, before anything","Do it, since he visits more than the rest","Tell him yes so that the visits continue","Affection and legal choices need separating. Your own lawyer works only for you."],
+["Your new-parent daughter is anxious. How do you share what you know?","\"I found this hard too. Want to hear what helped?\"","\"I raised three, so just do it my way.\"","\"You'll work it out. I'd better not interfere.\"","Admitting it was hard makes your experience easy to accept."],
+["Your son says, \"I work in finance, so sign this for me.\" You say:","\"I'll read it, and have someone separate check.\"","\"You know best. Where does my name go?\"","\"I don't trust you with my money, whatever your job is.\"","He may be skilled and mean well. It's still your signature, so get a view from someone with no stake."],
+["You want to pass on family stories. You say:","\"I'm the last one who knows these. Got an hour?\"","\"No one will care about this once I'm gone.\"","\"Some day I might write a few things down.\"","It's true, it's rare and it's a clear ask."],
+["A \"grandchild\" texts from a new number: \"Lost my phone, need $900 now!\" You:","Ring their old number or their parents first","Send it at once, as they sound frightened","Reply and ask them if it's really them","Hurry plus a new number is a well-known scam. Check using a number you already have."],
+["You're planning a family reunion. You:","Give each household a part to plan","Do it all yourself so that it's perfect","Ask them only to turn up on time","When everyone builds a piece, everyone feels it's theirs."],
+["\"Good grandparents help with the deposit,\" says a relative. You reply:","\"I love them dearly, and I can't do that.\"","\"I'd hate to look like a bad grandparent.\"","\"What have they ever done for me, though?\"","Your love isn't measured in money. Protecting your own security is reasonable."]],
+social:[
+["You'd like to know your new neighbour better. You:","Offer some herbs from your garden","Watch for a chance to ask a favour","Mention that nobody visits these days","A small gift with no strings opens a door gently."],
+["A new friend fixed your gate. Now he wants to borrow $2,000. You say:","\"I'm grateful for the gate. I don't lend money.\"","\"You were so kind. I'll go to the bank.\"","\"Could we make it only $1,000, as you did fix my gate?\"","Thank him in kind, such as with a meal. A gate doesn't cost $2,000."],
+["You want a walking partner who sticks with it. You say:","\"Shall we say Tuesday at nine, by the gate?\"","\"We really ought to walk more, you and I.\"","\"Ring me if you ever feel like walking.\"","A day, a time and a place turn a wish into a promise."],
+["You joined the choir, but you don't enjoy it. You:","Thank them, finish the term and try something else","Keep going, because you've paid the fees","Keep going to the end of the year, because you said you would","Your time matters more than the fees. A kind goodbye is enough."],
+["You want a shy friend to try the art class. You say:","\"Half of us had never held a brush before.\"","\"The teacher has won some major awards.\"","\"You'll be the only beginner, but come!\"","Hearing that others began the same way takes the fear out of it."],
+["Everybody in your group is sharing a miracle cure online. You:","Ask your doctor or pharmacist about it","Try it, since so many say it works","Pass it on in case it helps somebody","Many shares aren't many tests. Some \"cures\" also clash with medicines you take."],
+["You're meeting people at a new club. A good opener is:","\"What brought you here? I came for the music.\"","\"I don't suppose anyone here knows me.\"","\"It was all so much better run at my last club, you know.\"","A question plus a little about you helps people find common ground."],
+["Someone you met online is loving and attentive, but can't ever meet. They need money. You:","Send nothing, and tell a friend or family member","Send a little to show them that you care","Send it once they promise in writing to pay it all back","Warm words, no meeting and a need for money is the pattern of a romance scam. It fools clever people, so there's no shame in telling someone."],
+["A friend asks which phone to buy. You say:","\"I know mine well. For others, ask my niece.\"","\"Get mine. It's the best one ever made.\"","\"I'm hopeless with all of that. Don't ask.\"","Say what you know and where it stops. Both halves help."],
+["A man at your club says he used to be a doctor and tells you to stop taking a tablet. You:", "Keep taking it, and ask your own doctor or pharmacist", "Stop it for a week or so and see how you feel after that", "Stop it, because a doctor would know about these things", "He may mean well, but he doesn't know your history. Never stop a prescribed medicine on a stranger's word."],
+["You'd like friends to join a day trip. You say:","\"The bus has eight seats, and five are taken.\"","\"You never come to anything I organise.\"","\"There may be a trip, some time or other, if you like.\"","A true count helps people make up their minds."],
+["At lunch, a friend of a friend sells coach tours: \"Pay me today, and it's half price!\" You:", "Take the details home and look at them tomorrow", "Pay the deposit now, before the lunch is over", "Pay for two, in case one of your friends will come", "If you still want it tomorrow, you can compare prices and check that the company is real."],
+["Your building has old and new residents who don't mix. You suggest:","\"Let's plant the front garden together.\"","\"Let's put up a sign about being friendly.\"","\"Let's have a meeting about the problem.\"","A shared job turns two groups into one."],
+["Your group is unkind about a member who's away. You say:","\"She's one of us. Let's ask her when she's back.\"","Nod along, so you aren't the next one","\"You're all dreadful people, and I'll tell her so too.\"","You used belonging to include someone. That's unity at its best."]]}
+};
+/* Mode > principle in order: [task, line] */
+const MI={
+work:[["Do one small useful thing for somebody. Ask for nothing.","\"I saw this and thought of you. It might save you time.\""],["Turn one vague plan into a job with a day.","\"Who does what, and by when?\""],["When you recommend something, mention one real person it helped.","\"Someone in your position tried this. Here's what happened.\""],["Tell one person exactly what they did well.","\"The way you explained that made it easy for me.\""],["Ask politely what one claim is based on.","\"How do we know that?\""],["Take an hour before you answer one rushed request.","\"Let me check, and I'll come back to you.\""],["Ask someone for advice, and use a part of it.","\"I'd like your advice. How would you do this?\""]],
+family:[["Do a job at home that isn't yours. Don't announce it.","\"I had a minute, so I did it.\""],["Make one plan with a day and a time.","\"Shall we say Saturday at ten?\""],["Share a story of someone who managed what your relative finds hard.","\"They were nervous too. Here's what helped.\""],["Thank someone at home for one exact thing.","\"I noticed you did that. It helped me.\""],["Admit one thing you don't know.","\"I'm not sure. Let's find out together.\""],["Name one real, limited moment and suggest using it.","\"We've got one free evening this week. Shall we use it?\""],["Decide one small thing together.","\"What would work for all of us?\""]],
+social:[["Give a friend or neighbour something small and personal.","\"This made me think of you.\""],["Turn one \"we should catch up\" into a date.","\"Are you free on Thursday? Let's fix it now.\""],["Before you follow the crowd once today, find your own reason.","\"What do we know, apart from others doing it?\""],["Ask someone a question, and then a second one about their answer.","\"What was that like?\""],["Recommend something, and include its flaw.","\"It's not perfect, because… but I'd still go.\""],["Wait until tomorrow on one \"last chance\" offer.","\"I don't decide on the spot.\""],["Include someone who's on the edge of a group.","\"Come and join us.\""]]
+};
+/* Age > mode > [situation, [[principle, line]], check] */
+const SAY={
+teen:{work:[
+["I need more time from a teacher",[["com","I've done the first half. Could I hand in the rest on Friday?"],["aut","This is the part I got stuck on."]],"Ask before the due date, and tell the truth about why."],
+["My group isn't doing its share",[["com","Which part do you want, and what day will it be done?"],["uni","We all get the same mark, so let's split it fairly."]],"Still stuck? Show the teacher your plan early."],
+["Someone wants to copy my work",[["lik","I like you, and I can't share my answers."],["rec","I can show you how I did the first one."]],"Helping someone learn is fine. Giving them the work isn't."]],
+family:[
+["I want more freedom",[["com","Can we try it for one week and then talk?"],["rec","You let me go last time, and I was home on time."]],"Keep your side. That's your best argument next time."],
+["We're arguing",[["lik","I don't want to fight with you. Can we start again?"],["com","I said that because I was angry. I take it back."]],"Pick a calm time. A car or a walk helps."],
+["I need to tell them something hard",[["uni","I need your help with something. Please listen first."]],"If you don't feel safe telling a parent, choose another adult you trust or a kids' helpline."]],
+social:[
+["Friends are pushing me",[["uni","I'm with you, just not for this one."],["com","I've changed my mind. I'm out."]],"Real friends can take a no. Have a way to get home."],
+["I want to join a group",[["lik","I like that too. Can I join in?"],["rec","Do you want a hand with that?"]],"Start with one person rather than the whole group."],
+["Someone online wants something from me",[["sca","No. I don't do that."]],"Stop replying, keep the messages and tell an adult you trust. It isn't your fault."]]},
+adult:{work:[
+["I want a pay rise",[["aut","This year I led X, and it brought in Y."],["com","You said Z was the priority. Here's what I did on it."]],"Bring true numbers. Don't bluff about another offer."],
+["I need to say no to more work",[["sca","I can do this or that by Friday. Which matters more?"],["lik","I'd like to help. I can't do it well this week."]],"Offer one real alternative, if you have one."],
+["People agree but nothing happens",[["com","What will you do first, and by when?"],["soc","Three of us have finished ours. Who's next?"]],"Let them name the date. Use only true counts."]],
+family:[
+["I need more help at home",[["uni","How can we make this work for both of us?"],["com","Which of these two would you take on this week?"]],"Pick a calm moment, not the middle of the mess."],
+["A relative wants money",[["lik","I love you, and I can't lend it."],["rec","I can help you go through the options tonight."]],"Only lend what you could live without getting back."],
+["My child won't cooperate",[["com","Which one do you want to do first?"],["lik","That's hard work. I'll do it alongside you."]],"Offer only choices you can accept."]],
+social:[
+["Someone is rushing me to buy",[["sca","I don't decide on the spot. I'll answer tomorrow."],["aut","Please send that in writing so I can check it."]],"If one day kills the offer, ask why."],
+["I want to make new friends",[["lik","I liked what you said about X. Do you come here often?"],["com","I'm going again on Thursday. Want to come?"]],"Suggest one easy thing with a date."],
+["I want to get out of a plan",[["com","I said yes too quickly. I can't make it, and I'm sorry."]],"Say it early, and skip the made-up excuse."]]},
+senior:{work:[
+["A caller wants money or details",[["aut","I don't do this by phone. I'll ring the company myself."],["sca","I never decide on a call. Goodbye."]],"You're allowed to just hang up. Find the number on a bill or your card."],
+["I don't understand the professional",[["aut","Please say that again in plain words."],["com","Could you write down what I should do first?"]],"Bring someone along if it helps. Never sign on the day if you're unsure."],
+["I want my experience to be heard",[["aut","I've seen this before. May I share what happened?"],["uni","Could we work on it together?"]],"Ask first, then keep it short."]],
+family:[
+["I'd like to see them more",[["com","Could you come on the first Sunday in the month?"],["lik","I loved our talk last week. Shall we do it again?"]],"One easy date works better than a general wish."],
+["They're deciding things for me",[["uni","I value your help. I want us to decide this together."],["com","This one is my decision. I'll tell you what I choose."]],"If you feel pressured over money or your will, speak to your own lawyer or an elder support service."],
+["Family asks me for money",[["lik","I love you, and my answer is no."],["sca","I don't decide on money the same day."]],"Check any urgent request by ringing a number you already have."]],
+social:[
+["I'd like to meet people",[["lik","What brought you here?"],["com","I'm here every Tuesday. Shall I save you a seat?"]],"Going to the same place each week does half the work."],
+["Someone at my door is selling",[["sca","I don't buy at the door. Goodbye."],["aut","Leave a leaflet, and I'll look into it."]],"Keep the door shut or on the chain. You don't have to be polite for long."],
+["An online friend asks for money",[["lik","I don't send money to anyone I haven't met."]],"Tell someone you trust today. If you've sent some already, ring your bank straight away."]]}
+};
+/* Age > mode > "which principle?" question per principle in order; optional extra note */
+const NM={
+teen:{work:[["A classmate lends you their calculator, then asks for your lab notes."],["Your teacher has everyone sign a promise to hand work in on time."],["A poster says 8 in 10 students at your school read for fun."],["A man selling tutoring says that he loves your band too, and that you've got great taste."],["An ad for a study app shows a professor in a white coat."],["The school shop says that this hoodie won't be made again."],["Your house captain says, \"We're Blue House. Blue House turns up.\""]],
+family:[["Your cousin helps you finish a game level, then asks you to do the dishes."],["Dad says, \"You told me you'd be ready by eight, didn't you?\""],["Mum says, \"All of your cousins have tried the soup.\""],["Your aunt jokes with you and praises your cooking before she asks you to babysit."],["Grandad says, \"I was a mechanic for 40 years. That tyre needs changing.\""],["Your sister says, \"Last slice! It'll be gone in a minute.\""],["Gran says, \"In this family, we look after our own.\""]],
+social:[["Someone likes ten of your posts, then asks you to follow them."],["A friend says, \"You told everyone you'd come, so you have to.\""],["A video says, \"Two million people have done this challenge.\""],["A player in a game chat calls you funny and chats about your favourite team, then offers a trade."],["An account with a fake blue tick tells you to change your password.","The tick is only the look of authority. Check in the app itself."],["A game sells an outfit for the next 24 hours only."],["A gamer posts, \"We're one family. Back our petition.\""]]},
+adult:{work:[["A vendor sends you a hamper a week before the contract renewal."],["Your manager asks each person to say their target aloud in the meeting."],["A pitch slide says, \"Nine of your ten nearest rivals use us.\""],["A supplier finds out that you both keep bees and praises your taste, then gives a quote."],["A consultant's proposal opens with her degrees and awards."],["A software rep says that the discount ends with the quarter."],["A colleague says, \"We night-shift people look after our own.\""]],
+family:[["Your sister minds the kids on Friday, then asks to borrow the car."],["Your partner says, \"You told the kids we'd go, so we're going.\""],["Your mother says, \"Every other couple in the family does it this way.\""],["Your son tells you how great you look, then asks for money."],["Your partner settles a bedtime argument by quoting a paediatrician."],["A photographer says, \"I've got one slot left before the baby is a toddler.\""],["Your brother says, \"We're blood. We do this together.\""]],
+social:[["A friend buys you lunch, then asks you to help him move house."],["A neighbour has you sign a small petition, then asks you to join the committee."],["A long queue outside one bar makes you want to go in."],["A party host selling candles compliments you and laughs at all your jokes."],["A friend wins a wine debate by saying she's a trained sommelier."],["Your local club says it has four memberships left this year."],["A stranger in your team's colours asks for a lift: \"We're one tribe.\""]]},
+senior:{work:[["A hearing clinic gives you a free torch, then invites you to a sales talk."],["An organiser has volunteers write down the shifts they'll do."],["A brochure says, \"Chosen by 5,000 retirees in your area.\""],["A travel agent admires your scarf and chats about the garden you both love, then suggests a cruise."],["A caller says he's a police officer and tells you to move your savings.","Real police don't ask you to move money. Hang up, and call them on a number you find yourself."],["An agent says that only one unit with a garden is left."],["A committee member says, \"We founders are one family. Vote with us.\""]],
+family:[["Your grandson fixes your phone, then asks you for a lift to practice."],["Your daughter says, \"You told the doctor you'd walk every day.\""],["Your son says, \"Most people on your street have a cleaner.\""],["Your niece says how funny and stylish you are, then asks you to mind her dog."],["Your granddaughter, who's a nurse, tells you which bandage to use."],["Your son says, \"This is the only weekend this year when we're all free.\""],["A cousin says, \"They're our people,\" and asks for help with the family grave."]],
+social:[["A neighbour brings you soup, then asks you to feed her cat."],["Your walking group has each person say which days they'll come."],["The noticeboard says, \"Most residents have joined the lunch club.\""],["A new club member laughs at your stories and praises your singing, then sells you raffle tickets."],["A retired vet at your club tells you what to feed your dog."],["The theatre trip has two tickets left."],["The choir leader says, \"We altos are sisters. We turn up for each other.\""]]}
+};
+const byK=Object.fromEntries(P.map(p=>[p.k,p])),CARDS={},T={};
+const AGES={teen:"Teen",adult:"Adult",senior:"Older adult"},MODES=["work","family","social","basic"];
+const LABEL={teen:{work:"School & work"},adult:{work:"Work"},senior:{work:"Work & services"}};
+const label=(m,a=S.age)=>m==="work"?LABEL[a].work:{family:"Family",social:"Social",basic:"Basics"}[m];
+const bl=[],bids=[];
+P.forEach(p=>{["a","b"].forEach(x=>{const ids=p[x].s.map((s,i)=>{const id=p.k+x+i;CARDS[id]={p,q:s[0],o:s.slice(1,4),w:s[4]};return id});bids.push(...ids);bl.push({p,ids,names:x==="b"?[p.k+"n0",p.k+"n1"]:[],t:p[x].t,i:[p[x].i],m:p[x].m,l:p[x].l})});
+ p.q.forEach((q,i)=>{const id=p.k+"n"+i;bids.push(id);CARDS[id]={p,name:1,q:q[0],o:[p.n],w:"This is "+p.n.toLowerCase()+". "+p.a.i}})});
+T.basic={les:bl,ids:bids};
+for(const a in SC)for(const m in SC[a]){const les=P.map((p,i)=>{const ids=[0,1].map(j=>{const s=SC[a][m][i*2+j],id=[a,m,p.k,j].join("-");CARDS[id]={p,q:s[0],o:s.slice(1,4),w:s[4]};return id});
+ const nq=NM[a][m][i],nid=[a,m,p.k,"n"].join("-");CARDS[nid]={p,name:1,q:nq[0],o:[p.n],w:"This is "+p.n.toLowerCase()+". "+(nq[1]||p.a.i)};ids.push(nid);return {p,ids,names:[],t:p.a.t,i:[p.a.i,p.b.i],m:MI[m][i][0],l:MI[m][i][1]}});T[a+"-"+m]={les,ids:les.flatMap(l=>l.ids)}}
+/* Close cousins are never offered against each other, so there is one fair answer. */
+const NEAR={rec:["lik","aut"],com:[],soc:["uni"],lik:["uni","rec"],aut:["lik"],sca:[],uni:["lik","soc"]};
+const options=c=>c.name?shuf([c.p.n,...shuf(P.filter(p=>p!==c.p&&!NEAR[c.p.k].includes(p.k))).slice(0,3).map(p=>p.n)]):shuf(c.o);
+const GAP=[0,1,3,7,21],MASTER=4,KEY="influence-practice-v1";
+const fresh=()=>({v:1,box:{},due:{},done:0,dn:{},ex:{},ld:{},days:[],tried:0,mission:null,notes:[],exam:0,age:null,mode:null,big:null});
+let S=fresh(),canSave=true;
+const obj=o=>o&&typeof o==="object"&&!Array.isArray(o);
+function valid(o){return obj(o)&&o.v===1&&obj(o.box)&&obj(o.due)&&Number.isInteger(o.done)&&o.done>=0&&o.done<=14&&Array.isArray(o.days)&&Array.isArray(o.notes)&&Number.isInteger(o.tried)&&(o.dn===undefined||obj(o.dn))&&(o.ex===undefined||obj(o.ex))}
+function load(o){S=Object.assign(fresh(),o);if(!AGES[S.age])S.age=null;if(!MODES.includes(S.mode))S.mode=S.done?"basic":"work";if(S.exam&&!S.ex.basic)S.ex.basic=S.exam;
+ if(!obj(S.ld))S.ld={};
+ for(const k in S.dn)if(T[k])T[k].les.slice(0,S.dn[k]).forEach(l=>l.ids.forEach(i=>{if(S.box[i]===undefined){S.box[i]=0;S.due[i]=0}}));look()}
+function look(){document.documentElement.classList.toggle("big",S.big===null?S.age==="senior":!!S.big)}
+try{const o=JSON.parse(localStorage.getItem(KEY));load(valid(o)?o:{});localStorage.setItem(KEY+"-t","1");localStorage.removeItem(KEY+"-t")}catch(e){load({});canSave=false}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){canSave=false}}
+function day(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const key=(m=S.mode)=>m==="basic"?"basic":S.age+"-"+m,trk=m=>T[key(m)];
+const done=(m=S.mode)=>m==="basic"?S.done:(S.dn[key(m)]||0);
+const setDone=n=>{if(S.mode==="basic")S.done=n;else S.dn[key()]=n};
+const dueIds=m=>trk(m).ids.filter(i=>S.box[i]!==undefined&&(S.due[i]||0)<=day());
+const mast=(ids)=>ids.filter(i=>S.box[i]>=MASTER).length;
+function face(p,m){const mouth={calm:"M38 66H62",yes:"M32 60Q50 82 68 60",no:"M36 71Q50 58 64 71"}[m||"calm"],
+ brow=m==="no"?"M29 36L42 40M71 36L58 40":m==="yes"?"M29 34Q36 28 43 34M57 34Q64 28 71 34":"M30 35H42M58 35H70";
+ return `<svg class="face ${m==="yes"?"pop":""}" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="6" width="88" height="88" rx="${28+P.indexOf(p)*2.6}" fill="${p.c}"/><g fill="none" stroke="#17233a" stroke-width="4.5" stroke-linecap="round"><path d="${brow}"/><path d="${mouth}"/></g><circle cx="36" cy="47" r="4.5" fill="#17233a"/><circle cx="64" cy="47" r="4.5" fill="#17233a"/></svg>`}
+function show(html,tab){app.innerHTML=html;$("#nav").hidden=!tab;document.querySelectorAll("nav button").forEach(b=>b.dataset.go===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));scrollTo(0,0);const h=app.querySelector("h1");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+const switcher=()=>`<div class="modes" role="group" aria-label="Mode">${MODES.map(m=>`<button data-m="${m}" aria-pressed="${m===S.mode}">${esc(label(m))}</button>`).join("")}</div>`;
+const wire=f=>app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();f();const n=app.querySelector(`[data-m="${S.mode}"]`);if(n)n.focus({preventScroll:true})});
+
+function setup(){
+ const first=!S.age;
+ show(`<h1>Who is practising?</h1><p class="soft">This sets the situations you'll see. You can change it at any time and keep your progress.</p>
+ ${Object.entries({teen:"School, friends, home and life online",adult:"Work, partner, children, friends and money",senior:"Family, community, services and spotting scams"}).map(([a,d])=>`<button class="opt" data-a="${a}" ${a===S.age?'aria-current="true"':""}><b>${AGES[a]}</b>${a===S.age?" (current)":""}<br><span class="soft small">${d}</span></button>`).join("")}
+ ${first?(S.done?"<p class='small soft'>Your earlier lessons are safe. They're now called Basics.</p>":""):`<h2>Text size</h2><button class="alt" id="size">${document.documentElement.classList.contains("big")?"Use standard text":"Use larger text"}</button><button class="go" id="back">Done</button>`}`);
+ app.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{S.age=b.dataset.a;look();save();today()});
+ on("#size",()=>{S.big=!document.documentElement.classList.contains("big");look();save();setup()});on("#back",today);
+}
+function today(){
+ if(!S.age)return setup();
+ const les=trk().les,L=les[done()],d=dueIds().length,did=S.ld[key()]===day(),M=S.mission,ask=M&&M.d!==day();let h=`<button class="quit" id="who">${AGES[S.age]} · Change</button>`;
+ if(ask)h+=`<h1>Did you try it?</h1><div class="card"><p>${esc(M.m)}</p><div class="line">${esc(M.l)}</div><label for="note" class="small soft">What happened? (optional)</label><textarea id="note"></textarea><button class="go" id="tried">I tried it</button><button class="alt" id="skip">Not this time</button></div><h2>What do you want to practise?</h2>`;
+ else h+=`<h1>What do you want to practise?</h1>`;
+ h+=switcher()+'<div class="card">';
+ if(L&&!did)h+=`${face(L.p)}<p><b>${esc(L.t)}</b><br><span class="soft">${esc(label(S.mode))} lesson ${done()+1} of ${les.length}. ${d?`${Math.min(d,6)} quick review${d===1?"":"s"}, then 3`:"3"} situations. About 5 minutes.</span></p><button class="go" id="start">Start</button>`;
+ else if(d)h+=`<p><b>${d} review${d===1?" is":"s are"} ready.</b> Short reviews are what make it stick.</p><button class="go" id="review">Review now</button>`;
+ else h+=`<p>${L?"You've done today's lesson. Use your line in real life, and come back tomorrow.":"You've finished these lessons, and no reviews are due today."}</p>`;
+ if(L&&did)h+=`<button class="alt" id="more">Do ${done()?"another":"a"} ${esc(label(S.mode))} lesson anyway</button>`;
+ h+=`<button class="alt" id="quick">Quick practice: 5 situations</button></div>`;
+ if(M&&!ask)h+=`<h2>Your line for today</h2><div class="card"><p>${esc(M.m)}</p><div class="line">${esc(M.l)}</div><button class="alt" id="tried">I tried it</button></div>`;
+ const o=MODES.filter(m=>m!==S.mode&&dueIds(m).some(i=>!CARDS[i].name));
+ if(S.mode==="basic"&&S.age!=="adult")h+=`<p class="small soft">Basics uses general adult examples. The other three are written for ${S.age==="teen"?"teens":"older adults"}.</p>`;
+ if(o.length)h+=`<p class="small soft">Reviews are also waiting in ${o.map(m=>esc(label(m))).join(" and ")}.</p>`;
+ h+=`<div class="stats"><div><b>${S.days.length}</b>day${S.days.length===1?"":"s"} practised</div><div><b>${S.tried}</b>tried in real life</div><div><b>${mast(trk().ids)}/${trk().ids.length}</b>mastered here</div></div>`;
+ if(!canSave)h+=`<p class="small card">This viewer isn't saving your progress. Open the file in a full browser such as Chrome, Edge or Firefox.</p>`;
+ show(h,"today");wire(today);
+ on("#who",setup);
+ on("#tried",()=>{S.tried++;const e=$("#note"),n=e?e.value.trim():"";if(n)S.notes.unshift({t:M.t,n:n.slice(0,1000)});S.mission=null;save();today()});
+ on("#skip",()=>{S.mission=null;save();today()});
+ on("#start",()=>run(true));on("#more",()=>run(true));on("#review",()=>run(false));
+ on("#quick",()=>play({quick:1,i:0,again:new Set(),q:shuf(trk().ids.filter(i=>!CARDS[i].name)).slice(0,5)}));
+}
+function run(withLesson){
+ const L=withLesson?trk().les[done()]:null,rev=shuf(dueIds()).filter(i=>!L||!L.ids.includes(i)).sort((a,b)=>S.due[a]-S.due[b]).slice(0,withLesson?6:12);
+ play({q:[...rev,...(L?L.ids:[])],L,i:0,again:new Set()});
+}
+function play(s){
+ if(s.i>=s.q.length)return s.test?testEnd(s):finish(s);
+ const id=s.q[s.i],c=CARDS[id],opts=options(c);
+ show(`<button class="quit" id="quit">Stop here</button><div class="bar"><i style="width:${s.i/s.q.length*100}%"></i></div><div id="f">${c.name?"":face(c.p)}</div><h1 class="q">${esc(c.q)}</h1>${c.name?'<p class="soft">Which principle is at work?</p>':""}<div id="o">${opts.map(o=>`<button class="opt">${esc(o)}</button>`).join("")}</div><div id="fb" role="status"></div>`);
+ on("#quit",today);
+ app.querySelectorAll(".opt").forEach((b,k)=>b.onclick=()=>{
+  const ok=opts[k]===c.o[0];
+  app.querySelectorAll(".opt").forEach((x,j)=>{x.disabled=true;if(opts[j]===c.o[0])x.classList.add("right");else if(j===k)x.classList.add("wrong")});
+  if(!c.name)$("#f").innerHTML=face(c.p,ok?"yes":"no");
+  if(s.test){if(ok)s.score++}else{
+   if(!s.quick&&!s.again.has(id)){const seen=S.box[id]!==undefined,old=S.box[id]||0;
+    if(!ok){S.box[id]=Math.max(0,old-2);S.due[id]=day()+1}
+    else if(!seen||(S.due[id]||0)<=day()){S.box[id]=Math.min(MASTER,old+1);S.due[id]=day()+GAP[S.box[id]]}
+    save()}
+   if(!ok){s.again.add(id);s.q.push(id)}
+  }
+  $("#fb").innerHTML=`<div class="fb ${ok?"":"no"}"><b>${ok?"Yes.":"Not quite."}</b> ${esc(c.w)}${!ok&&!s.test?" You'll see this one again shortly.":""}</div><button class="go" id="next">Next</button>`;
+  $("#next").onclick=()=>{s.i++;play(s)};$("#next").focus({preventScroll:true});$("#next").scrollIntoView({block:"nearest"});
+ });
+}
+function finish(s){
+ const d=day();if(!S.days.includes(d))S.days.push(d);
+ if(!s.L){save();show(`<h1>${s.quick?"Nice practice":"Reviews done"}</h1><div class="card"><p>${s.quick?"Quick practice is a warm-up, so it doesn't change your mastery score.":"Anything you missed comes back tomorrow. The rest waits longer each time."}</p><button class="go" id="ok">Done</button></div>`);return on("#ok",today)}
+ const L=s.L;setDone(done()+1);S.ld[key()]=d;S.mission={t:L.t,m:L.m,l:L.l,d};
+ L.names.forEach(i=>{if(S.box[i]===undefined){S.box[i]=0;S.due[i]=d+1}});
+ save();
+ show(`${face(L.p,"yes")}<h1>${esc(L.p.n)}</h1><div class="card">${L.i.length>1?`<p><b>Use it:</b> ${esc(L.i[0])}</p><p><b>Resist it:</b> ${esc(L.i[1])}</p>`:`<p>${esc(L.i[0])}</p>`}</div><h2>Use it today</h2><div class="card"><p>${esc(L.m)}</p><div class="line">${esc(L.l)}</div><p class="small soft">Put it in your own words. We'll ask how it went next time.</p><button class="go" id="ok">I'll try it</button></div>`);
+ on("#ok",today);
+}
+function lines(){
+ if(!S.age)return setup();
+ const list=S.mode==="basic"?TOOLS:SAY[S.age][S.mode];
+ show(`<h1>What's happening right now?</h1><p class="soft">Pick your situation and adapt a line. Only say what's true.</p>${switcher()}${list.map(t=>`<details><summary>${esc(t[0])}</summary><div>${t[1].map(x=>`<div class="line">"${esc(x[1])}"</div><p class="small soft">${byK[x[0]].n}</p>`).join("")}<p><b>Check:</b> ${esc(t[2])}</p></div></details>`).join("")}`,"lines");wire(lines);
+}
+function path(){
+ if(!S.age)return setup();
+ const t=trk(),dn=done(),n=t.les.length,k=key();
+ show(`<h1>${mast(t.ids)} of ${t.ids.length} mastered</h1><p class="soft">A situation is mastered after you handle it well on four separate days, with longer gaps each time.</p>${switcher()}
+ ${P.map(p=>{const ids=t.ids.filter(i=>CARDS[i].p===p),m=mast(ids),pl=t.les.filter(l=>l.p===p),d=pl.filter(l=>t.les.indexOf(l)<dn).length;return `<details><summary class="row">${face(p,m===ids.length?"yes":"calm")}<span><b>${p.n}</b><br><span class="small soft">${d}/${pl.length} lesson${pl.length>1?"s":""}, ${m}/${ids.length} mastered</span><span class="bar"><i style="width:${m/ids.length*100}%"></i></span></span></summary><div><p><b>Use it:</b> ${esc(p.a.i)}</p><p><b>Resist it:</b> ${esc(p.b.i)}</p></div></details>`}).join("")}
+ <h2>${esc(label(S.mode))} test</h2><div class="card"><p>${dn<n?`Opens after all ${n} ${esc(label(S.mode))} lessons.`:"21 mixed situations. Get 19 right to pass."}${S.ex[k]?` Best score: ${S.ex[k]}/21.`:""}</p>${dn<n?"":'<button class="go" id="test">Take the test</button>'}</div>
+ ${S.notes.length?`<h2>Your real-life notes</h2>${S.notes.map(n=>`<div class="card"><b>${esc(n.t)}</b><br>${esc(n.n)}</div>`).join("")}`:""}
+ <h2>Backup</h2><div class="card"><p class="small soft">Progress lives in this browser only. Copy this text to keep it or move it to another device.</p><textarea id="bk" aria-label="Backup text"></textarea><button class="alt" id="restore">Restore from this text</button><p id="msg" role="status" class="small"></p></div>
+ <p class="small soft">An independent practice tool based on the ideas in Robert Cialdini's Influence. All situations and wording are original. The book has the full research and stories.</p>`,"path");wire(path);
+ $("#bk").value=JSON.stringify(S);
+ on("#restore",()=>{try{const o=JSON.parse($("#bk").value);if(!valid(o))throw 0;load(o);save();path();const m=$("#msg");if(m)m.textContent="Progress restored."}catch(e){$("#msg").textContent="That text isn't a complete backup. Copy all of it and try again."}});
+ on("#test",()=>play({test:1,score:0,i:0,q:shuf(S.mode==="basic"?P.flatMap(p=>[...shuf(t.ids.filter(i=>CARDS[i].p===p&&!CARDS[i].name)).slice(0,2),p.k+"n"+Math.floor(Math.random()*2)]):t.ids)}));
+}
+function testEnd(s){const k=key();S.ex[k]=Math.max(S.ex[k]||0,s.score);save();const ok=s.score>=19;
+ show(`${face(P[2],ok?"yes":"calm")}<h1>${s.score} out of 21</h1><div class="card"><p>${ok?"You passed. Keep doing reviews until every situation is mastered.":"You need 19 to pass. Do your reviews for a few days, then try again."}</p><button class="go" id="ok">Done</button></div>`);on("#ok",path)}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>({today,lines,path})[b.dataset.go]());
+today();
+</script>
+</body>
+</html>
