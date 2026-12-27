@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiosk</title>
+<meta name="claude:search" content="Kiosk keeps small HTML apps together in one place. Add any app from an .html file, a link or pasted code, then open it from an illustrated newsstand shelf, offline, with its data kept apart from the others. Pass on a whole shelf of apps as one file or one link. Similar to an app launcher, a personal app store, or PocketPal for web pages.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* main carries white text, sun carries dark text */
+:root{color-scheme:light dark;--main:#1B3A9C;--deep:#122764;--sun:#FFC72C;--red:#E9472B;--dark:#0E1A40;--page:light-dark(#FFFFFF,#0C1330);--panel:light-dark(#E9EEFF,#1A2550);--ink:light-dark(#0E1A40,#EDF1FF);--soft:light-dark(#4B5784,#B4BFE6);--line:light-dark(#BCC7EC,#43518A);--brand:light-dark(#1B3A9C,#FFC72C);--head:"Arial Rounded MT Bold",ui-rounded,"SF Pro Rounded",Nunito,"Trebuchet MS",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:100px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px var(--dark)}a{color:var(--brand)}
+h1,h2,h3,p,ul,ol{margin:0}h1,h2,h3{font-family:var(--head);line-height:1.15;font-weight:800;overflow-wrap:anywhere}h2{font-size:clamp(1.6rem,6vw,2rem)}h3{font-size:1.15rem}small{color:var(--soft);font-size:.9rem}ol{padding-left:22px;display:grid;gap:8px}
+.wrap{max-width:720px;margin:auto;padding-inline:18px}.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}main{padding-block:22px}
+label{font-weight:700;display:block;margin-bottom:6px}input:not([type=checkbox]),textarea{display:block;width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--page)}
+.btn{border:2px solid var(--line);background:var(--page);border-radius:12px;min-height:48px;padding:8px 18px;font-weight:700}.btn.go{background:var(--sun);border-color:var(--sun);color:var(--dark)}.btn.wide{width:100%;min-height:56px;font-size:1.08rem}.btn.quiet{border-color:transparent;background:none;text-decoration:underline;padding-inline:6px}
+.panel{background:var(--panel);border-radius:16px;padding:18px}summary{cursor:pointer;font-weight:700;min-height:48px;padding-block:11px}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:30;background:var(--dark);color:#fff;border:1px solid #8794CE;border-radius:12px;padding:10px 16px;font-weight:600;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}#toast button{flex:none;border:0;border-radius:8px;min-height:44px;padding:0 14px;font-weight:700;color:var(--dark);background:#fff}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stand{background:var(--main);color:#fff}
+#stand header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:12px}#stand h1{font-size:1.9rem}
+.awning{height:44px;background:repeating-linear-gradient(90deg,var(--red) 0 36px,#fff 36px 72px);-webkit-mask:linear-gradient(#000 0 0) top/100% 27px no-repeat,radial-gradient(circle at 18px 0,#000 17.5px,#0000 18px) 0 26px/36px 18px repeat-x;mask:linear-gradient(#000 0 0) top/100% 27px no-repeat,radial-gradient(circle at 18px 0,#000 17.5px,#0000 18px) 0 26px/36px 18px repeat-x}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));padding-block:20px 26px;row-gap:20px}
+.app{border:0;background:none;color:#fff;padding:0 4px;display:grid;grid-template-rows:auto auto 1fr;justify-items:center;text-align:center;font-weight:700;font-size:.95rem;line-height:1.2;align-content:start}
+.app .ic{width:72px;height:72px}.app::after{content:"";grid-row:2;grid-column:1;width:calc(100% + 8px);height:8px;background:var(--deep);border-top:2px solid #5F7BDC;margin-bottom:8px}.app span{grid-row:3;overflow-wrap:anywhere}.app .ic{grid-row:1}
+.ic{display:block;border-radius:16px 16px 3px 3px;overflow:hidden;flex:none}.ic img,.ic svg{display:block;width:100%;height:100%;object-fit:cover}
+.app.add .ic{border:2px dashed #A9BAF5;display:grid;place-items:center;font-size:2rem;font-weight:400}.app.edit .ic{outline:3px solid var(--sun)}
+#stand .btn{background:none;color:#fff;border-color:#7F95E6;min-height:44px;padding:4px 14px}
+nav{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}nav button{border:0;background:none;min-height:50px;border-radius:12px;font-weight:700;color:var(--soft)}nav [aria-current]{background:var(--main);color:#fff}
+.item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding-block:12px;border-top:1px solid var(--line)}.item .ic{width:52px;height:52px;border-radius:12px}.item p{font-size:.95rem}
+label.item{margin:0;font-weight:400;cursor:pointer}label.item input{width:26px;height:26px;accent-color:var(--main)}
+.drop{border:3px dashed var(--line);border-radius:16px;padding:22px 18px;text-align:center;display:grid;gap:10px;justify-items:center}.drop.over{border-color:var(--brand);background:var(--panel)}
+dialog{border:0;border-radius:20px;background:var(--page);color:var(--ink);padding:22px;width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}dialog::backdrop{background:#060B1FB0}dialog .top{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center}dialog .ic{width:72px;height:72px;border-radius:16px}
+#run{position:fixed;inset:0;z-index:20;background:var(--page);display:grid;grid-template-rows:auto minmax(0,1fr)}#run>div{background:var(--deep);color:#fff;display:flex;align-items:center;gap:8px;padding:env(safe-area-inset-top,0px) 6px 0}#run>div button{border:0;background:none;color:#fff;font-weight:700;min-height:46px;padding:0 12px;white-space:nowrap}#run b{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#run iframe{border:0;width:100%;height:100%;background:#fff;color-scheme:normal}
+</style>
+<section id="stand"><div class="wrap"><header><h1>Kiosk</h1><button class="btn" data-do="edit" id="edit">Manage</button></header></div><div class="awning" aria-hidden="true"></div><div class="wrap" id="shelf"></div></section>
+<main class="wrap stack" id="view"></main>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<dialog id="sheet"></dialog>
+<div id="run" hidden></div>
+<input type="file" id="file" multiple accept=".html,.htm,.json,text/html,application/json" hidden aria-label="Choose app files">
+<div id="toast" role="status" hidden></div>
+<!-- Apps that travel inside this file. Kiosk writes this when someone saves a copy with apps in it. -->
+<script type="application/json" id="kiosk-shelf">{"app": "kiosk-shelf", "v": 1, "name": "Starter shelf", "apps": [{"id": "jot", "name": "Jot", "about": "One page to write on. It keeps what you type.", "version": "0.1", "main": "#0B6E69", "accent": "#FFD23F", "html": "\u003c!DOCTYPE html>\n\u003chtml lang=\"en\">\u003chead>\u003cmeta charset=\"utf-8\">\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\u003ctitle>Jot\u003c/title>\n\u003cmeta name=\"description\" content=\"One page to write on. It keeps what you type.\">\n\u003cstyle>:root{color-scheme:light dark;--main:#0B6E69;--accent:#FFD23F}*{box-sizing:border-box}html,body{height:100%}body{margin:0;display:grid;grid-template-rows:auto 1fr;font:18px/1.6 system-ui,sans-serif;background:light-dark(#fff,#0b1f1e);color:light-dark(#10302e,#e6f5f3)}header{background:var(--main);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;gap:12px}h1{margin:0;font-size:1.3rem}textarea{border:0;padding:18px;font:inherit;color:inherit;background:none;resize:none;outline-offset:-4px;width:100%}\u003c/style>\u003c/head>\n\u003cbody>\u003cheader>\u003ch1>Jot\u003c/h1>\u003cspan id=\"n\" role=\"status\">\u003c/span>\u003c/header>\u003ctextarea id=\"t\" aria-label=\"Your page\" placeholder=\"Write anything. Leave, come back, and it’s still here.\">\u003c/textarea>\n\u003cscript>const t=document.getElementById('t'),n=document.getElementById('n'),c=()=>{const w=t.value.trim().split(/\\s+/).filter(Boolean).length;n.textContent=w?w+(w===1?' word':' words'):''};try{t.value=localStorage.getItem('jot-v1')||''}catch{}c();t.oninput=()=>{c();try{localStorage.setItem('jot-v1',t.value)}catch{n.textContent='Not saving'}}\u003c/script>\u003c/body>\u003c/html>\n"}]}</script>
+<script>
+{
+'use strict';
+const VERSION = '0.1', $ = id => document.getElementById(id);
+const SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML + '\n</body>\n</html>\n'; // A clean copy of this page, taken before anything is drawn
+const inClaude = !!(window.claude && window.claude.use), web = /^https?:$/.test(location.protocol);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60) || 'app';
+const size = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB', many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const newer = (a, b) => { const x = String(a).split('.'), y = String(b).split('.'); for (let i = 0; i < 4; i++) { const d = (+x[i] || 0) - (+y[i] || 0); if (d) return d; } return 0; };
+
+/* ---- Keeping things: apps, and what each app saves, live in this browser's own database ---- */
+let db = null, warned = false; const apps = new Map(), data = new Map(); let meta = { shelves: [], started: false };
+const open = () => new Promise((ok, no) => { const r = indexedDB.open('kiosk', 1); r.onupgradeneeded = () => ['apps', 'data', 'meta'].forEach(s => r.result.createObjectStore(s)); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const all = s => new Promise((ok, no) => { const out = [], r = db.transaction(s).objectStore(s).openCursor(); r.onsuccess = () => { const c = r.result; if (c) { out.push([c.key, c.value]); c.continue(); } else ok(out); }; r.onerror = () => no(r.error); });
+const notSaving = () => { if (!warned) { warned = true; setTimeout(() => toast('This browser isn’t saving. Save a backup before you close.'), 100); } };
+function put(store, key, value) { if (!db) return notSaving(); try { const t = db.transaction(store, 'readwrite'); value === undefined ? t.objectStore(store).delete(key) : t.objectStore(store).put(value, key); t.onerror = t.onabort = notSaving; } catch { notSaving(); } }
+const setApp = a => { apps.set(a.id, a); put('apps', a.id, a); }, setData = (id, d) => { d ? data.set(id, d) : data.delete(id); put('data', id, d); }, dropApp = id => { apps.delete(id); put('apps', id); setData(id); }, saveMeta = () => put('meta', 'main', meta);
+const snap = ids => ids.map(id => [id, apps.get(id), data.has(id) ? { ...data.get(id) } : undefined]);
+const undo = s => () => { s.forEach(([id, a, d]) => { a ? setApp(a) : dropApp(id); if (a) setData(id, d); }); draw(); };
+
+/* ---- Reading an app: its name, version, colours, and what it needs from the internet ---- */
+const HEX = /^#[0-9a-f]{6}$/i, grab = (h, r) => (h.match(r) || [])[1] || '';
+const plain = s => { const t = document.createElement('textarea'); t.innerHTML = s.replace(/<[^>]*>/g, ''); return t.value.replace(/\s+/g, ' ').trim(); };
+const tagText = (h, name) => { const t = (h.match(new RegExp(`<meta[^>]+name=["']${name}["'][^>]*>`, 'i')) || [''])[0]; return plain(grab(t, /content="([^"]*)"/i) || grab(t, /content='([^']*)'/i)); };
+function read(html, file = '') {
+  const head = html.slice(0, 200000), title = plain(grab(head, /<title[^>]*>([\s\S]*?)<\/title>/i));
+  const base = file.replace(/\.(html?|txt)$/i, '').replace(/\s*\(\d+\)$/, ''), fv = grab(base, /[-_ ]v?(\d+(?:\.\d+)*)$/i), clean = base.replace(/[-_ ]v?\d+(?:\.\d+)*$/i, '').replace(/[-_]+/g, ' ').trim();
+  const dull = !clean || /^(index|untitled|download|app|page|main|artifact|document|new|file|test)$/i.test(clean);
+  const name = dull ? title || 'My app' : title.toLowerCase().startsWith(clean.toLowerCase()) ? title.slice(0, clean.length) : clean[0].toUpperCase() + clean.slice(1);
+  const about = tagText(head, 'description') || tagText(head, 'claude:search') || (title !== name ? title : ''), first = about.match(/^.{12,150}?[.!?](?=\s|$)/);
+  const col = n => { const c = grab(html, new RegExp(`--${n}\\s*:\\s*(#[0-9a-f]{6})\\b`, 'i')) || grab(html, new RegExp(`\\b${n}\\s*:\\s*['"](#[0-9a-f]{6})['"]`, 'i')); return HEX.test(c) ? c : ''; };
+  const icon = (head.match(/<link[^>]+rel=["'][^"']*icon[^>]*>/i) || [''])[0], art = grab(icon, /href="(data:image\/[^"]+)"/i) || grab(icon, /href='(data:image\/[^']+)'/i);
+  return { name: name.slice(0, 60), about: (first ? first[0] : about).slice(0, 160), version: fv || grab(html, /\b(?:version|VERSION)\s*[:=]\s*['"]v?(\d+(?:\.\d+)*)['"]/), main: col('main') || (HEX.test(tagText(head, 'theme-color')) ? tagText(head, 'theme-color') : ''), accent: col('accent'), art: art.length < 60000 ? art : '' };
+}
+const looksHtml = t => /<(!doctype html|html|head|body|script|style|div|main|svg|canvas)\b/i.test(t.slice(0, 5000));
+// Files an app loads from elsewhere: scripts and stylesheets
+const outside = h => { const out = []; h.replace(/<script\b[^>]*?\ssrc\s*=\s*["']([^"']+)["'][^>]*>|<link\b[^>]*>/gi, (t, src) => { const u = src || (/rel=["']?stylesheet/i.test(t) ? grab(t, /href=["']([^"']+)["']/i) : ''); if (u && !/^(data|blob):/i.test(u) && !out.includes(u)) out.push(u); return t; }); return out; };
+const b64 = buf => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+const real = u => u.replace(/&amp;/g, '&');
+const get = async u => { const r = await fetch(u, { credentials: 'omit' }); if (!r.ok) throw new Error(r.status); return r; };
+async function styleFor(css, base, left = { n: 40 }) { // Keep only the font files Latin text needs, so an app stays small
+  const faces = css.match(/@font-face\s*{[^}]*}/g) || [];
+  for (const f of faces) { const range = grab(f, /unicode-range\s*:\s*([^;}]+)/i); if (range && !/U\+0{1,4}-0{0,2}FF/i.test(range)) css = css.replace(f, ''); }
+  for (const u of new Set([...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map(m => m[1]))) { if (/^(data:|#)/.test(u) || left.n-- <= 0) continue; try { const r = await get(new URL(u, base)), t = (r.headers.get('content-type') || 'font/woff2').split(';')[0]; css = css.split(u).join(`data:${t};base64,` + b64(await r.arrayBuffer())); } catch { left.bad = true; } }
+  return css;
+}
+async function collect(html, base) { // Bring those files in too, so the app still opens with no internet
+  const assets = {}; let missing = [];
+  await Promise.all(outside(html).map(async u => { try { const full = base ? new URL(real(u), base) : new URL(real(u).replace(/^\/\//, 'https://')); const r = await get(full), css = /css/.test(r.headers.get('content-type') || '') || /\.css(\?|$)/.test(full.pathname); if (css) { const left = { n: 40 }, t = await styleFor(await r.text(), full.href, left); assets[u] = 'data:text/css;base64,' + b64(new TextEncoder().encode(t)); } else assets[u] = 'data:text/javascript;base64,' + b64(await r.arrayBuffer()); } catch { missing.push(u); } }));
+  return { assets, missing };
+}
+const talks = h => /\bfetch\s*\(|XMLHttpRequest|new\s+WebSocket|EventSource|sendBeacon|\bimport\s*\(?\s*["']https?:|\bfrom\s*["']https?:|@import\s|<(img|video|audio|iframe|source)\b[^>]*\ssrc=["']https?:/i.test(h);
+const needs = a => { const m = outside(a.html).filter(u => !obj(a.assets)[u]), local = m.filter(u => !/^(https?:)?\/\//i.test(u)); return local.length ? `It’s missing ${many(local.length, 'file')} it was built with, so parts may not work.` : m.length ? /fonts\.googleapis/.test(m.join()) && m.length === 1 ? 'Works offline. Its special font needs the internet.' : 'It loads parts from the internet, so it may not open offline.' : talks(a.html) ? 'Opens offline. Some parts may use the internet.' : 'Works offline.'; };
+
+/* ---- Icons: an app's own if it has one, or one made from its name and colours ---- */
+const TONES = [['#0B6E69', '#FFD23F'], ['#B3261E', '#FFD9A0'], ['#5A2350', '#FF946B'], ['#17524F', '#FFA692'], ['#8A2F1D', '#FFC857'], ['#2D2A6E', '#7FE0D0'], ['#0F5C8C', '#FFE08A'], ['#3B3B3B', '#FF6B4A']];
+const SHAPES = [c => `<circle cx="36" cy="40" r="19" fill="${c}"/><path d="M0 52h72v20H0z" fill="#fff" opacity=".9"/>`, c => `<path d="M0 72 26 28l18 26 10-14 18 32z" fill="${c}"/><circle cx="54" cy="19" r="8" fill="#fff"/>`, c => `<path d="M12 72V38a24 24 0 0 1 48 0v34H46V38a10 10 0 0 0-20 0v34z" fill="${c}"/><circle cx="36" cy="60" r="8" fill="#fff"/>`, c => `<path d="M0 26q18-16 36 0t36 0v12q-18 16-36 0T0 38z" fill="${c}"/><path d="M0 50q18-16 36 0t36 0v8q-18 16-36 0T0 58z" fill="#fff"/>`, c => `<path d="M36 10 62 36 36 62 10 36z" fill="${c}"/><circle cx="36" cy="36" r="8" fill="#fff"/>`, c => `<path d="M14 14h20v20H14zM38 38h20v20H38z" fill="${c}"/><circle cx="48" cy="24" r="10" fill="#fff"/><circle cx="24" cy="48" r="10" fill="#fff"/>`, c => `<path d="M36 62C8 46 14 16 36 10c22 6 28 36 0 52z" fill="${c}"/><path d="M36 24v38" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`, c => `<path d="M14 58V30h10v28zM31 58V14h10v44z" fill="${c}"/><path d="M48 58V38h10v20z" fill="#fff"/>`, c => `<circle cx="36" cy="36" r="24" fill="${c}"/><circle cx="46" cy="30" r="18" fill="#fff"/>`, c => `<path d="M8 20h56v8H8zM8 44h56v8H8z" fill="#fff"/><circle cx="24" cy="24" r="10" fill="${c}"/><circle cx="48" cy="48" r="10" fill="${c}"/>`];
+const icon = a => { if (/^data:image\/(png|jpeg|webp|gif|x-icon|svg\+xml)[;,]/i.test(a.art || '')) return `<i class="ic" style="background:#fff"><img alt="" src="${esc(a.art)}"></i>`; const n = parseInt(hash(slug(a.name)).slice(-6), 36), t = TONES[n % TONES.length], bg = HEX.test(a.main) ? a.main : t[0], c = HEX.test(a.accent) ? a.accent : t[1]; return `<i class="ic"><svg viewBox="0 0 72 72" aria-hidden="true"><path d="M0 0h72v72H0z" fill="${bg}"/>${SHAPES[(n >> 3) % SHAPES.length](c)}</svg></i>`; };
+
+/* ---- Bringing apps in ---- */
+const make = (html, info, more = {}) => ({ id: slug(info.name), html, hash: hash(html), assets: {}, added: today(), opened: 0, net: null, from: '', ...info, ...more });
+function takeIn(list, how) { // list: ready-made apps. how: 'update' or 'both'
+  const s = snap([...new Set(list.map(a => a.id))]); let up = 0, last;
+  for (const a of list) { let had = apps.get(a.id); if (had && how === 'both') { let i = 2; while (apps.has(a.id + '-' + i)) i++; a.id += '-' + i; a.name += ' ' + i; s.push([a.id, undefined, undefined]); had = null; }
+    if (had) { up++; setApp({ ...a, name: had.named ? had.name : a.name, named: had.named, added: had.added, opened: had.opened, net: had.net, prev: had.hash === a.hash ? had.prev : { html: had.html, assets: had.assets, version: had.version, hash: had.hash } }); } else setApp(a); last = apps.get(a.id); }
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch { }
+  const n = list.length - up; ui.tab = 'home'; draw(); scrollTo(0, 0);
+  toast(list.length === 1 ? up ? `${last.name} updated. What you saved in it is still there.` : `${last.name} is on your shelf.` : [n && many(n, 'app') + ' added', up && many(up, 'app') + ' updated'].filter(Boolean).join(', ') + '.', undo(s));
+}
+function offer(list) {
+  const best = new Map(); list.forEach(a => { const b = best.get(a.id); if (!b || newer(a.version, b.version) >= 0) best.set(a.id, a); }); list = [...best.values()]; if (!list.length) return;
+  const clash = list.filter(a => apps.has(a.id) && apps.get(a.id).hash !== a.hash), same = list.filter(a => apps.has(a.id) && apps.get(a.id).hash === a.hash); list = list.filter(a => !same.includes(a));
+  if (!list.length) return toast(same.length === 1 ? `You already have ${same[0].name}.` : 'You already have all of these.');
+  if (!clash.length) return takeIn(list, 'update');
+  const old = clash.filter(a => a.version && apps.get(a.id).version && newer(a.version, apps.get(a.id).version) < 0);
+  pending = list; sheet(`<h2>${clash.length === 1 ? `You already have ${esc(clash[0].name)}` : `You already have ${clash.length} of these`}</h2><p>Updating keeps what you’ve saved inside. If it’s a different app with the same name, keep both.</p>${old.length ? `<p><b>${esc(old.map(a => a.name).join(', '))}:</b> the one you’re adding looks older than yours.</p>` : ''}${btn('clash', 'Update', 'go wide', 'update')}<div class="row">${btn('clash', 'Keep both', '', 'both')}${btn('close', 'Cancel', 'quiet')}</div>`);
+}
+let pending = null, busy = false;
+async function bring(texts, base) { // texts: [{ text, file }]
+  if (busy) return; busy = true; toast('Opening…', null, 60000); const list = []; let odd = 0;
+  try { for (const { text, file } of texts) {
+    let d = null; if (/^\s*[{[]/.test(text)) try { d = JSON.parse(text); } catch { }
+    if (!d) { const inner = text.match(/<script type="application\/json" id="kiosk-shelf">([\s\S]*?)<\/script>/); if (inner && inner[1].trim() !== 'null') try { d = JSON.parse(inner[1]); } catch { } }
+    if (d && d.app === 'kiosk-backup') { busy = false; return restore(d); }
+    if (d && d.app === 'kiosk-shelf') { list.push(...await fromShelf(shelfOf(d), null, base)); continue; }
+    if (d || !looksHtml(text) || text.length > 25e6) { odd++; continue; }
+    list.push(make(text, read(text, file), { assets: (await collect(text, base)).assets }));
+  } } finally { busy = false; }
+  $('toast').hidden = true; if (list.length) offer(list); if (odd) toast(list.length ? `${many(odd, 'file')} skipped. Kiosk opens .html apps.` : 'That isn’t an app Kiosk can open. Choose an .html file.');
+}
+
+/* ---- Shelves: a list of apps in one .json file, to hand to someone or put on the web ---- */
+function shelfOf(raw, url = '') { const d = obj(raw); return { name: str(d.name, 60) || 'A shelf', url, apps: (Array.isArray(d.apps) ? d.apps : []).map(obj).filter(a => str(a.name, 60) && (typeof a.html === 'string' || typeof a.url === 'string')).slice(0, 300).map(a => ({ id: slug(str(a.id, 60) || a.name), name: str(a.name, 60), about: str(a.about, 160), version: str(a.version, 20), main: HEX.test(a.main) ? a.main : '', accent: HEX.test(a.accent) ? a.accent : '', art: str(a.art, 60000), html: typeof a.html === 'string' ? a.html : '', url: str(a.url, 500), hash: typeof a.html === 'string' ? hash(a.html) : '', assets: Object.fromEntries(Object.entries(obj(a.assets)).filter(([, v]) => /^data:text\/(css|javascript);base64,[\w+/=]*$/.test(v))) })) }; }
+async function fromShelf(s, ids, base) { const out = []; for (const a of s.apps) { if (ids && !ids.includes(a.id)) continue; let html = a.html, at = base || s.url; if (!html) { try { at = new URL(a.url, at || location.href).href; html = await (await get(at)).text(); } catch { continue; } } if (!looksHtml(html)) continue; const i = read(html, a.name + '.html'); out.push(make(html, { name: a.name, about: a.about || i.about, version: a.version || i.version, main: a.main || i.main, accent: a.accent || i.accent, art: a.art || i.art }, { id: a.id, from: s.url, assets: Object.keys(a.assets).length ? a.assets : (await collect(html, at || undefined)).assets })); } return out; }
+const status = a => { const h = apps.get(a.id); return !h ? 'new' : a.hash ? a.hash === h.hash ? 'have' : 'update' : a.version && h.version && newer(a.version, h.version) > 0 ? 'update' : 'have'; };
+const shelfJson = ids => ({ app: 'kiosk-shelf', v: 1, name: (ui.f.sname || '').trim() || 'My shelf', made: today(), apps: ids.map(id => apps.get(id)).filter(Boolean).map(a => ({ id: a.id, name: a.name, about: a.about, version: a.version, main: a.main, accent: a.accent, art: a.art, html: a.html, assets: a.assets })) });
+const tidyLink = u => u.trim().replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\//, 'https://raw.githubusercontent.com/$1/');
+let shelves = []; // Open now: [{ name, url, apps }]
+async function openShelf(url, quiet) { try { const s = shelfOf(await (await fetch(url, { credentials: 'omit', cache: 'no-cache' })).json(), url); if (!s.apps.length) return null; shelves = [...shelves.filter(x => x.url !== url), s]; return s; } catch { if (!quiet) toast('That shelf couldn’t be opened just now.'); return null; } }
+
+/* ---- Running an app: sealed in its own frame. It can't see Kiosk or the other apps, and its saving is passed to Kiosk ---- */
+let live = null;
+const SHIM = function (D, T) {
+  const box = (o, send) => { const m = new Map(Object.entries(o)), full = () => { let n = 0; m.forEach((v, k) => n += v.length + k.length); return n; };
+    const api = { getItem: k => m.has(k += '') ? m.get(k) : null, setItem(k, v) { k += ''; v += ''; if (full() + v.length > 1e7) throw new DOMException('Full', 'QuotaExceededError'); m.set(k, v); send(k, v); }, removeItem(k) { m.delete(k += ''); send(k, null); }, clear() { m.clear(); send(null, null); }, key: i => [...m.keys()][i] ?? null };
+    return new Proxy(api, { get: (t, k) => k === 'length' ? m.size : Object.hasOwn(t, k) ? t[k] : m.has(k) ? m.get(k) : undefined, set: (t, k, v) => (t.setItem(k, v), true), deleteProperty: (t, k) => (t.removeItem(k), true), has: (t, k) => k in t || m.has(k), ownKeys: () => [...m.keys()], getOwnPropertyDescriptor: (t, k) => m.has(k) ? { value: m.get(k), writable: true, enumerable: true, configurable: true } : undefined }); };
+  const up = parent, L = box(D, (k, v) => up.postMessage({ kiosk: T, k, v }, '*')), S = box({}, () => {});
+  for (const [n, v] of [['localStorage', L], ['sessionStorage', S]]) Object.defineProperty(window, n, { value: v, configurable: true });
+  addEventListener('click', e => { const a = !e.defaultPrevented && e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href'); if (h[0] === '#') { e.preventDefault(); location.hash = h; const x = h.length > 1 && document.getElementById(decodeURIComponent(h.slice(1))); if (x) x.scrollIntoView(); } else if (/^https?:/i.test(h) && !a.target) { a.target = '_blank'; a.rel = 'noopener'; } });
+  document.currentScript.remove();
+};
+function build(a, token) {
+  let h = a.html; const A = obj(a.assets);
+  if (Object.keys(A).length) h = h.replace(/<script\b[^>]*?\ssrc\s*=\s*["']([^"']+)["'][^>]*>|<link\b[^>]*>/gi, (t, src) => { const u = src || grab(t, /href=["']([^"']+)["']/i); return u && A[u] ? t.replace(u, () => A[u]).replace(/\s(integrity|crossorigin)(=["'][^"']*["'])?/gi, '') : t; });
+  const json = JSON.stringify(data.get(a.id) || {}).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
+  const top = `${netOn(a) ? '' : `<meta http-equiv="Content-Security-Policy" content="default-src data: blob: 'unsafe-inline' 'unsafe-eval'">`}<script>(${SHIM})(${json},${JSON.stringify(token)})<\/script>`;
+  for (const r of [/<head(\s[^>]*)?>/i, /<html(\s[^>]*)?>/i, /<!doctype[^>]*>/i]) if (r.test(h)) return h.replace(r, m => m + top);
+  return top + h;
+}
+const netOn = a => a.net ?? (talks(a.html) || outside(a.html).some(u => !obj(a.assets)[u]));
+function start(id) {
+  const a = apps.get(id); if (!a) return; $('sheet').open && $('sheet').close(); $('toast').hidden = true;
+  const token = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), f = document.createElement('iframe'); f.title = a.name;
+  f.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-top-navigation-to-custom-protocols'); f.allow = 'clipboard-write; fullscreen; web-share; autoplay'; f.srcdoc = build(a, token);
+  $('run').innerHTML = `<div><button data-do="stop" id="back">‹ Kiosk</button><b>${esc(a.name)}</b><button data-do="about" data-id="${a.id}">About</button></div>`; $('run').append(f); $('run').hidden = false; document.body.style.overflow = 'hidden'; live = { id, token, f };
+  setApp({ ...a, opened: Date.now() }); try { if (!(history.state && history.state.kiosk)) history.pushState({ kiosk: 1 }, ''); } catch { } f.focus();
+}
+function stop(fromBack) { if (!live) return; const id = live.id; live = null; $('run').hidden = true; $('run').innerHTML = ''; document.body.style.overflow = ''; draw(); const b = $('shelf').querySelector(`[data-id="${CSS.escape(id)}"]`); if (b) b.focus({ preventScroll: true }); if (!fromBack) try { if (history.state && history.state.kiosk) history.back(); } catch { } }
+addEventListener('popstate', () => stop(true));
+addEventListener('message', e => { const m = e.data; if (!live || e.source !== live.f.contentWindow || !m || m.kiosk !== live.token) return; const d = { ...data.get(live.id) }; if (m.k === null) return setData(live.id, {}); if (typeof m.k !== 'string') return; if (typeof m.v === 'string') Object.defineProperty(d, m.k, { value: m.v, enumerable: true, configurable: true, writable: true }); else delete d[m.k]; setData(live.id, d); });
+
+/* ---- Screens ---- */
+let ui = { tab: 'home', edit: false, f: {}, off: [] }, timer;
+const btn = (act, label, cls = '', id = '') => `<button type="button" class="btn ${cls}" data-do="${act}" data-id="${esc(id)}">${esc(label)}</button>`, val = k => esc(ui.f[k] || '');
+const sorted = () => [...apps.values()].sort((a, b) => a.name.localeCompare(b.name));
+const FRESH = s => s.apps.filter(a => status(a) !== 'have');
+const saved = id => { const d = data.get(id); return d ? Object.entries(d).reduce((n, [k, v]) => n + k.length + v.length, 0) : 0; };
+const phone = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
+const views = {
+  home() {
+    const list = sorted(), news = shelves.flatMap(s => FRESH(s).map(a => [s, a])), last = list.filter(a => a.opened).sort((a, b) => b.opened - a.opened)[0];
+    return `${news.length ? `<div class="panel stack"><h3>${news.length === 1 ? `${esc(news[0][1].name)} is ${status(news[0][1]) === 'new' ? 'new' : 'updated'}` : `${news.length} apps are new or updated`}</h3>${news.length > 1 ? `<p>${esc(news.slice(0, 8).map(x => x[1].name).join(', '))}${news.length > 8 ? ' and more' : ''}</p>` : ''}<div>${btn('getall', news.length === 1 ? 'Get it' : 'Get them all', 'go')}</div></div>` : ''}
+    ${ui.edit ? '<p><b>Tap an app</b> to rename, update, send or remove it.</p>' : list.length < 3 ? `<h2>Every little app, in one place</h2><p>Kiosk opens any app that’s a single .html file. Add yours once and it’s here, even with no internet.</p><div>${btn('tab', 'Add an app', 'go wide', 'add')}</div>` : last ? `<div class="item" style="border:0;padding:0">${icon(last)}<div><small>Last open</small><h3>${esc(last.name)}</h3></div>${btn('start', 'Open', 'go', last.id)}</div>` : '<p>Tap an app to open it.</p>'}
+    ${web && !inClaude && !standalone ? `<details><summary>Put Kiosk on your home screen</summary><p>${phone ? 'In Safari, tap Share, then Add to Home Screen. Do this before adding apps, because the home screen copy keeps its own shelf.' : 'Open your browser’s menu and choose Install or Add to Home screen.'}</p></details>` : ''}`;
+  },
+  add() {
+    return `<h2>Add an app</h2><div class="drop" id="drop"><p>Choose one .html file, or many at once.</p>${btn('pick', 'Choose files', 'go')}<small>Shelf and backup files work here too.</small></div>
+    <form data-form="link" class="stack"><div><label for="link">Or from a link</label><input id="link" type="url" inputmode="url" placeholder="https://" value="${val('link')}"><small>The link to an .html app, or to a shelf.</small></div><div><button class="btn">Get it</button></div></form>
+    <details ${ui.f.paste ? 'open' : ''}><summary>Or paste the code</summary><form data-form="paste" class="stack"><div><label for="paste">The whole page, from &lt;!DOCTYPE html&gt; to the end</label><textarea id="paste" rows="5" spellcheck="false">${val('paste')}</textarea></div><div><button class="btn">Add it</button></div></form></details>
+    ${shelves.map((s, i) => `<section><h3>${esc(s.name)}</h3>${s.apps.map(a => { const t = status(a); return `<div class="item">${icon(a)}<div><b>${esc(a.name)}</b>${a.about ? `<p>${esc(a.about)}</p>` : ''}</div>${t === 'have' ? '<small>On your shelf</small>' : btn('get', t === 'new' ? 'Get' : 'Update', 'go', i + '/' + a.id)}</div>`; }).join('')}${meta.shelves.includes(s.url) ? btn('unshelf', 'Stop following this shelf', 'quiet', s.url) : ''}</section>`).join('')}
+    <div class="panel"><p><b>Only add apps from people you trust.</b> Kiosk keeps each app away from the others and from what they’ve saved. It can’t check what an app does with the words you type into it.</p></div>`;
+  },
+  share() {
+    const list = sorted(), on = list.filter(a => !ui.off.includes(a.id));
+    return `<h2>Share your apps</h2><p>Pick what goes in. Only the apps are shared, never what you’ve saved in them.</p>
+    ${list.length ? `<div>${list.map(a => `<label class="item">${icon(a)}<b>${esc(a.name)}</b><input type="checkbox" data-pick="${a.id}" id="p-${a.id}" ${ui.off.includes(a.id) ? '' : 'checked'}></label>`).join('')}</div><div class="row">${btn('allon', on.length === list.length ? 'Untick all' : 'Tick all', 'quiet')}</div>
+    <div class="panel stack"><div><label for="sname">Name this shelf</label><input id="sname" maxlength="60" placeholder="My shelf" value="${val('sname')}"></div>
+    ${inClaude ? '' : `<div><h3>To send as a file</h3><p>One file that is Kiosk with ${on.length ? many(on.length, 'app') : 'no apps'} inside. It opens in a computer’s browser. On an iPhone, use a link instead.</p></div><div>${btn('whole', 'Save Kiosk with these apps', 'go')}</div>`}
+    <div><h3>For someone who has Kiosk</h3><p>A shelf file. They add it like any app.</p></div><div>${btn('shelf', 'Save the shelf', inClaude ? 'go' : '')}</div></div>
+    <details><summary>Give everyone one link</summary><ol><li>Save the shelf. Keep its name, <b>shelf.json</b>.</li><li>Put it beside Kiosk’s own files on any website that hosts files, such as GitHub Pages or Netlify.</li><li>Send people that address. They get your apps on first visit, and can put Kiosk on their home screen.</li><li>To add or update an app later, replace shelf.json. Kiosk tells people there’s something new.</li></ol></details>` : `<p>Nothing to share yet.</p><div>${btn('tab', 'Add an app', 'go', 'add')}</div>`}
+    <h2>Keep a backup</h2><p>Your apps and everything you’ve saved in them live only in this browser. Clearing it clears them. A backup holds both, so keep it private.</p><div class="row">${btn('backup', 'Save a backup')}${btn('pick', 'Open a backup', 'quiet')}</div>
+    <p><small>Kiosk ${VERSION}. No account, and nothing is sent anywhere by Kiosk itself.</small></p>`;
+  }
+};
+function about(id) {
+  const a = apps.get(id); if (!a) return; const n = saved(id), net = netOn(a);
+  sheet(`<div class="top">${icon(a)}<div><h2>${esc(a.name)}</h2><small>${[a.version && 'Version ' + esc(a.version), size(a.html.length + JSON.stringify(a.assets || {}).length)].filter(Boolean).join(', ')}</small></div></div>${a.about ? `<p>${esc(a.about)}</p>` : ''}<p>${needs(a)}</p>
+  <div class="row">${live ? '' : btn('start', 'Open', 'go', id)}${btn('send', 'Send this app', '', id)}${btn('close', 'Close', 'quiet')}</div>
+  <details><summary>Change or remove</summary><div class="stack"><form data-form="name" class="stack"><div><label for="rename">Name</label><input id="rename" maxlength="60" value="${esc(a.name)}"></div><div><button class="btn">Rename</button></div></form>
+  <div><p><b>Internet: ${net ? 'allowed' : 'blocked'}.</b> ${net ? 'The app can load and send things.' : 'The app can’t load or send anything by itself. Links still open.'}</p>${btn('net', net ? 'Block it' : 'Allow it', '', id)}</div>
+  ${a.prev ? `<div><p>The version before this${a.prev.version ? ` (${esc(a.prev.version)})` : ''} is kept in case you need it.</p>${btn('prev', 'Go back to it', '', id)}</div>` : ''}
+  <div class="row">${n ? btn('clear', 'Clear what I saved in it', '', id) : ''}${btn('remove', 'Remove app', '', id)}</div></div></details>`); ui.about = id;
+}
+function sheet(h) { const s = $('sheet'); s.innerHTML = `<div class="stack">${h}</div>`; if (!s.open) s.showModal(); s.scrollTop = 0; }
+function toast(msg, back, ms) { const t = $('toast'); clearTimeout(timer); t.textContent = msg; t.hidden = false; if (back) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { back(); t.hidden = true; }; t.append(b); } timer = setTimeout(() => t.hidden = true, ms || (back ? 8000 : 4500)); }
+function draw() {
+  const w = document.activeElement, id = w && w.id;
+  $('nav').innerHTML = [['home', 'My apps'], ['add', 'Add'], ['share', 'Share']].map(([i, l]) => `<button data-do="tab" data-id="${i}" ${i === ui.tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
+  $('stand').hidden = ui.tab !== 'home'; $('edit').hidden = !apps.size; $('edit').textContent = ui.edit ? 'Done' : 'Manage';
+  $('shelf').innerHTML = sorted().map(a => `<button class="app ${ui.edit ? 'edit' : ''}" data-do="${ui.edit ? 'about' : 'start'}" data-id="${a.id}">${icon(a)}<span>${esc(a.name)}</span></button>`).join('') + '<button class="app add" data-do="tab" data-id="add"><i class="ic" aria-hidden="true">+</i><span>Add</span></button>';
+  $('view').innerHTML = views[ui.tab](); if (id && $(id) && !$('sheet').open) $(id).focus({ preventScroll: true });
+}
+
+/* ---- Files out, and back in ---- */
+let dl = null; if (inClaude) claude.use('downloads').then(d => dl = d).catch(() => {});
+async function give(name, text, type, share) {
+  const b = new Blob([text], { type });
+  if (inClaude) { if (!dl) return toast('Saving files isn’t available here.'); try { await dl.save({ filename: name, data: b }); toast('Saved.'); } catch { toast('It wasn’t saved.'); } return; }
+  if (share && navigator.canShare && matchMedia('(pointer:coarse)').matches) { const f = new File([b], name, { type }); if (navigator.canShare({ files: [f] })) try { return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; } }
+  const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000); toast(name + ' is in your downloads.');
+}
+const chosen = () => { const ids = sorted().map(a => a.id).filter(i => !ui.off.includes(i)); if (!ids.length) toast('Tick at least one app first.'); return ids; };
+function restore(d) {
+  const s = shelfOf(d), D = obj(d.data), ids = s.apps.filter(a => a.html).map(a => a.id); if (!ids.length) return toast('There are no apps in that backup.');
+  const before = snap(ids); s.apps.filter(a => a.html).forEach(a => { const { url, ...x } = a; setApp(make(a.html, x, { id: a.id, assets: a.assets, hash: a.hash })); setData(a.id, Object.fromEntries(Object.entries(obj(D[a.id])).filter(([, v]) => typeof v === 'string'))); });
+  ui.tab = 'home'; draw(); scrollTo(0, 0); toast(`${many(ids.length, 'app')} restored, with what you’d saved.`, undo(before));
+}
+const act = {
+  tab(t) { ui.tab = t; ui.edit = false; draw(); scrollTo(0, 0); }, edit() { ui.edit = !ui.edit; draw(); }, start, stop() { stop(); }, about, close() { $('sheet').close(); }, pick() { $('file').click(); },
+  clash(how) { $('sheet').close(); const l = pending; pending = null; if (l) takeIn(l, how); },
+  async get(x) { const [i, id] = x.split('/'); toast('Getting it…', null, 60000); const l = await fromShelf(shelves[i], [id]); l.length ? takeIn(l, 'update') : toast('That app couldn’t be fetched. Try again when you’re online.'); },
+  async getall() { toast('Getting them…', null, 60000); const l = []; for (const s of shelves) l.push(...await fromShelf(s, FRESH(s).map(a => a.id))); l.length ? takeIn(l, 'update') : toast('They couldn’t be fetched. Try again when you’re online.'); },
+  unshelf(u) { meta.shelves = meta.shelves.filter(x => x !== u); shelves = shelves.filter(s => s.url !== u); saveMeta(); draw(); toast('Not following it now. Your apps stay.'); },
+  allon() { const l = sorted().map(a => a.id); ui.off = l.some(i => ui.off.includes(i)) ? [] : l; draw(); },
+  shelf() { const ids = chosen(); if (ids.length) give('shelf.json', JSON.stringify(shelfJson(ids)), 'application/json', true); },
+  whole() { const ids = chosen(); if (ids.length) give('kiosk.html', wholeFile(ids), 'text/html'); },
+  send(id) { const a = apps.get(id); give(`${slug(a.name)}${a.version ? '-v' + a.version : ''}.html`, a.html, 'text/html', true); },
+  backup() { const ids = sorted().map(a => a.id); if (!ids.length) return toast('Nothing to back up yet.'); give(`kiosk-backup-${today()}.json`, JSON.stringify({ ...shelfJson(ids), app: 'kiosk-backup', data: Object.fromEntries(data) }), 'application/json'); },
+  net(id) { const a = apps.get(id); setApp({ ...a, net: !netOn(a) }); const o = !!live; about(id); $('sheet').querySelector('details').open = true; toast(o ? 'This starts next time you open it.' : 'Changed.'); },
+  prev(id) { const a = apps.get(id), s = snap([id]); $('sheet').close(); stop(); setApp({ ...a, ...a.prev, prev: { html: a.html, assets: a.assets, version: a.version, hash: a.hash } }); draw(); toast(`${a.name} is back to the version before.`, undo(s)); },
+  clear(id) { const s = snap([id]); $('sheet').close(); stop(); setData(id); draw(); toast(`${apps.get(id).name} is empty again.`, undo(s)); },
+  remove(id) { const s = snap([id]), n = apps.get(id).name; $('sheet').close(); stop(); dropApp(id); if (!apps.size) ui.edit = false; draw(); toast(`${n} removed, with what you saved in it.`, undo(s)); }
+};
+const wholeFile = ids => SOURCE.replace(/(<script type="application\/json" id="kiosk-shelf">)[\s\S]*?(<\/script>)/, (m, a, b) => a + JSON.stringify(shelfJson(ids)).replace(/</g, '\\u003c') + b);
+const forms = {
+  async link() { const u = tidyLink(ui.f.link || ''); if (!/^https?:\/\/./.test(u)) return toast('Paste a link that starts with https://'); toast('Getting it…', null, 60000); let t; try { t = await (await get(u)).text(); } catch { return toast(inClaude ? 'This preview can’t open links. Save the file, then choose it here.' : 'That site won’t let Kiosk read it. Save the file, then choose it here.', null, 8000); }
+    if (/^\s*{/.test(t)) { const s = await openShelf(u); if (!s) return; if (!meta.shelves.includes(u)) meta.shelves.push(u); saveMeta(); ui.f.link = ''; draw(); return toast(`${s.name} is open below.`); }
+    ui.f.link = ''; await bring([{ text: t, file: decodeURIComponent(new URL(u).pathname.split('/').pop() || '') }], u); },
+  async paste() { const t = ui.f.paste || ''; if (!t.trim()) return toast('Paste the code first.'); if (!looksHtml(t)) return toast('That doesn’t look like an app. Copy the whole page and try again.'); ui.f.paste = ''; await bring([{ text: t, file: '' }]); },
+  name() { const a = apps.get(ui.about), v = $('rename').value.trim(); if (!v) return toast('Give it a name first.'); setApp({ ...a, name: v, named: true }); draw(); about(a.id); toast('Renamed.'); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) act[b.dataset.do](b.dataset.id); else if (e.target === $('sheet')) $('sheet').close(); });
+document.addEventListener('submit', e => { e.preventDefault(); forms[e.target.dataset.form](); });
+document.addEventListener('input', e => { if (['link', 'paste', 'sname'].includes(e.target.id)) ui.f[e.target.id] = e.target.value; });
+document.addEventListener('change', async e => { const t = e.target; if (t.dataset.pick) { ui.off = t.checked ? ui.off.filter(i => i !== t.dataset.pick) : [...ui.off, t.dataset.pick]; draw(); } else if (t.id === 'file') { const l = [...t.files]; t.value = ''; bringFiles(l); } });
+const bringFiles = async l => { if (l.length) bring(await Promise.all(l.map(async f => ({ text: await f.text(), file: f.name })))); };
+for (const n of ['dragover', 'dragleave', 'drop']) document.addEventListener(n, e => { if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); if ($('drop')) $('drop').classList.toggle('over', n === 'dragover'); if (n === 'drop') bringFiles([...e.dataTransfer.files]); });
+
+/* ---- Start ---- */
+async function boot() {
+  try { db = await open(); for (const [k, v] of await all('apps')) apps.set(k, v); for (const [k, v] of await all('data')) data.set(k, v); meta = { ...meta, ...Object.fromEntries(await all('meta')).main }; } catch { db = null; }
+  const first = !meta.started; let inner = null; try { inner = JSON.parse($('kiosk-shelf').textContent); } catch { }
+  if (inner) { const s = shelfOf(inner); if (s.apps.length) shelves.push(s); }
+  if (web && !inClaude) await openShelf(new URL('shelf.json', location.href.split('#')[0]).href, true); // The publisher's own shelf, if there's one beside this page
+  if (first) { for (const s of shelves) for (const a of await fromShelf(s)) if (!apps.has(a.id)) setApp(a); meta.started = true; if (db) saveMeta(); }
+  draw(); meta.shelves.forEach(u => openShelf(u, true).then(s => s && !live && draw()));
+}
+if (web && !inClaude) {
+  const l = (rel, href) => { const e = document.createElement('link'); e.rel = rel; e.href = href; document.head.append(e); }; l('manifest', 'manifest.webmanifest'); l('apple-touch-icon', 'icon-192.png'); l('icon', 'icon-192.png');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+boot();
+}
+</script>
+</body>
+</html>
