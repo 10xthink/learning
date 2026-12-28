@@ -37,7 +37,10 @@ nav{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid va
 label.item{margin:0;font-weight:400;cursor:pointer}label.item input{width:26px;height:26px;accent-color:var(--main)}
 .drop{border:3px dashed var(--line);border-radius:16px;padding:22px 18px;text-align:center;display:grid;gap:10px;justify-items:center}.drop.over{border-color:var(--brand);background:var(--panel)}
 dialog{border:0;border-radius:20px;background:var(--page);color:var(--ink);padding:22px;width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}dialog::backdrop{background:#060B1FB0}dialog .top{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center}dialog .ic{width:72px;height:72px;border-radius:16px}
-#run{position:fixed;inset:0;z-index:20;background:var(--page);display:grid;grid-template-rows:auto minmax(0,1fr)}#run>div{background:var(--deep);color:#fff;display:flex;align-items:center;gap:8px;padding:env(safe-area-inset-top,0px) 6px 0}#run>div button{border:0;background:none;color:#fff;font-weight:700;min-height:46px;padding:0 12px;white-space:nowrap}#run b{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#run iframe{border:0;width:100%;height:100%;background:#fff;color-scheme:normal}
+/* An open app gets the whole screen, exactly as if it were on its own. The tab at the side is the way back, and can be dragged clear of anything */
+#run{position:fixed;inset:0;z-index:20;background:var(--page)}#run iframe{position:absolute;inset:0;border:0;width:100%;height:100%;background:#fff;color-scheme:normal}
+#tab{position:absolute;right:0;top:42%;width:34px;height:56px;padding:0;border:2px solid #fff;border-right:0;border-radius:14px 0 0 14px;background:var(--main);box-shadow:0 1px 6px #0008;touch-action:none;display:grid;place-items:center;user-select:none;-webkit-user-select:none}#tab.left{right:auto;left:0;border-right:2px solid #fff;border-left:0;border-radius:0 14px 14px 0}#tab svg{width:22px;pointer-events:none}
+#toast.high{bottom:auto;top:calc(16px + env(safe-area-inset-top,0px))}
 </style>
 <section id="stand"><div class="wrap"><header><h1>Kiosk</h1><button class="btn" data-do="edit" id="edit">Manage</button></header></div><div class="awning" aria-hidden="true"></div><div class="wrap" id="shelf"></div></section>
 <main class="wrap stack" id="view"></main>
@@ -51,7 +54,7 @@ dialog{border:0;border-radius:20px;background:var(--page);color:var(--ink);paddi
 <script>
 {
 'use strict';
-const VERSION = '0.1', $ = id => document.getElementById(id);
+const VERSION = '0.1.2', $ = id => document.getElementById(id);
 const SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML + '\n</body>\n</html>\n'; // A clean copy of this page, taken before anything is drawn
 const inClaude = !!(window.claude && window.claude.use), web = /^https?:$/.test(location.protocol);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -109,7 +112,9 @@ const needs = a => { const m = outside(a.html).filter(u => !obj(a.assets)[u]), l
 /* ---- Icons: an app's own if it has one, or one made from its name and colours ---- */
 const TONES = [['#0B6E69', '#FFD23F'], ['#B3261E', '#FFD9A0'], ['#5A2350', '#FF946B'], ['#17524F', '#FFA692'], ['#8A2F1D', '#FFC857'], ['#2D2A6E', '#7FE0D0'], ['#0F5C8C', '#FFE08A'], ['#3B3B3B', '#FF6B4A']];
 const SHAPES = [c => `<circle cx="36" cy="40" r="19" fill="${c}"/><path d="M0 52h72v20H0z" fill="#fff" opacity=".9"/>`, c => `<path d="M0 72 26 28l18 26 10-14 18 32z" fill="${c}"/><circle cx="54" cy="19" r="8" fill="#fff"/>`, c => `<path d="M12 72V38a24 24 0 0 1 48 0v34H46V38a10 10 0 0 0-20 0v34z" fill="${c}"/><circle cx="36" cy="60" r="8" fill="#fff"/>`, c => `<path d="M0 26q18-16 36 0t36 0v12q-18 16-36 0T0 38z" fill="${c}"/><path d="M0 50q18-16 36 0t36 0v8q-18 16-36 0T0 58z" fill="#fff"/>`, c => `<path d="M36 10 62 36 36 62 10 36z" fill="${c}"/><circle cx="36" cy="36" r="8" fill="#fff"/>`, c => `<path d="M14 14h20v20H14zM38 38h20v20H38z" fill="${c}"/><circle cx="48" cy="24" r="10" fill="#fff"/><circle cx="24" cy="48" r="10" fill="#fff"/>`, c => `<path d="M36 62C8 46 14 16 36 10c22 6 28 36 0 52z" fill="${c}"/><path d="M36 24v38" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`, c => `<path d="M14 58V30h10v28zM31 58V14h10v44z" fill="${c}"/><path d="M48 58V38h10v20z" fill="#fff"/>`, c => `<circle cx="36" cy="36" r="24" fill="${c}"/><circle cx="46" cy="30" r="18" fill="#fff"/>`, c => `<path d="M8 20h56v8H8zM8 44h56v8H8z" fill="#fff"/><circle cx="24" cy="24" r="10" fill="${c}"/><circle cx="48" cy="48" r="10" fill="${c}"/>`];
-const icon = a => { if (/^data:image\/(png|jpeg|webp|gif|x-icon|svg\+xml)[;,]/i.test(a.art || '')) return `<i class="ic" style="background:#fff"><img alt="" src="${esc(a.art)}"></i>`; const n = parseInt(hash(slug(a.name)).slice(-6), 36), t = TONES[n % TONES.length], bg = HEX.test(a.main) ? a.main : t[0], c = HEX.test(a.accent) ? a.accent : t[1]; return `<i class="ic"><svg viewBox="0 0 72 72" aria-hidden="true"><path d="M0 0h72v72H0z" fill="${bg}"/>${SHAPES[(n >> 3) % SHAPES.length](c)}</svg></i>`; };
+const PLAIN = '<i class="ic" style="background:#4B5784"></i>';
+const icon = a => { try { return drawIcon(a) || PLAIN; } catch { return PLAIN; } };
+const drawIcon = a => { if (/^data:image\/(png|jpeg|webp|gif|x-icon|svg\+xml)[;,]/i.test(a.art || '')) return `<i class="ic" style="background:#fff"><img alt="" src="${esc(a.art)}"></i>`; const n = parseInt(hash(slug(a.name)).slice(-6), 36), t = TONES[n % TONES.length], bg = HEX.test(a.main) ? a.main : t[0], c = HEX.test(a.accent) ? a.accent : t[1]; return `<i class="ic"><svg viewBox="0 0 72 72" aria-hidden="true"><path d="M0 0h72v72H0z" fill="${bg}"/>${SHAPES[Math.floor(n / 8) % SHAPES.length](c)}</svg></i>`; };
 
 /* ---- Bringing apps in ---- */
 const make = (html, info, more = {}) => ({ id: slug(info.name), html, hash: hash(html), assets: {}, added: today(), opened: 0, net: null, from: '', ...info, ...more });
@@ -119,7 +124,7 @@ function takeIn(list, how) { // list: ready-made apps. how: 'update' or 'both'
     if (had) { up++; setApp({ ...a, name: had.named ? had.name : a.name, named: had.named, added: had.added, opened: had.opened, net: had.net, prev: had.hash === a.hash ? had.prev : { html: had.html, assets: had.assets, version: had.version, hash: had.hash } }); } else setApp(a); last = apps.get(a.id); }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch { }
   const n = list.length - up; ui.tab = 'home'; draw(); scrollTo(0, 0);
-  toast(list.length === 1 ? up ? `${last.name} updated. What you saved in it is still there.` : `${last.name} is on your shelf.` : [n && many(n, 'app') + ' added', up && many(up, 'app') + ' updated'].filter(Boolean).join(', ') + '.', undo(s));
+  toast(list.length === 1 ? up ? `${last.name} updated. What you saved in it is still there.` : `${last.name} is on your shelf.${last.rough ? ' Part of it hit a problem, so check it works.' : ''}` : [n && many(n, 'app') + ' added', up && many(up, 'app') + ' updated'].filter(Boolean).join(', ') + '.', undo(s));
 }
 function offer(list) {
   const best = new Map(); list.forEach(a => { const b = best.get(a.id); if (!b || newer(a.version, b.version) >= 0) best.set(a.id, a); }); list = [...best.values()]; if (!list.length) return;
@@ -129,6 +134,24 @@ function offer(list) {
   const old = clash.filter(a => a.version && apps.get(a.id).version && newer(a.version, apps.get(a.id).version) < 0);
   pending = list; sheet(`<h2>${clash.length === 1 ? `You already have ${esc(clash[0].name)}` : `You already have ${clash.length} of these`}</h2><p>Updating keeps what you’ve saved inside. If it’s a different app with the same name, keep both.</p>${old.length ? `<p><b>${esc(old.map(a => a.name).join(', '))}:</b> the one you’re adding looks older than yours.</p>` : ''}${btn('clash', 'Update', 'go wide', 'update')}<div class="row">${btn('clash', 'Keep both', '', 'both')}${btn('close', 'Cancel', 'quiet')}</div>`);
 }
+/* Every app is opened once, out of sight and with nothing saved, before it goes on the shelf */
+const NOTE = 'kiosk-busy', mark = v => { try { v ? localStorage.setItem(NOTE, JSON.stringify(v)) : localStorage.removeItem(NOTE); } catch { } };
+const trial = a => new Promise(done => {
+  const token = 'try' + Math.random().toString(36).slice(2), f = document.createElement('iframe'); let err = '', part = false, ready = false, end = false, again = 0;
+  const finish = (ok, why) => { if (end) return; end = true; clearTimeout(limit); removeEventListener('message', hear); f.remove(); mark(null); done({ ok, why, err }); };
+  const hear = e => { const m = e.data; if (e.source !== f.contentWindow || !m || m.kiosk !== token) return;
+    if (m.t === 'error') err = err || m.m || 'Unknown error'; if (m.t === 'part') part = true; if (m.t === 'ready') ready = true;
+    if (m.t === 'again' && ++again) finish(true); // It reloads itself on purpose. That's handled when it's open
+    if (m.t === 'seen') setTimeout(() => finish(true), 250); };
+  const limit = setTimeout(() => finish(false, !ready && !err ? 'It froze while starting.' : part ? 'It needs files from the internet that couldn’t be loaded.' : /indexedDB|IDBFactory/i.test(err) ? 'It saves in a way Kiosk doesn’t support yet.' : err ? 'It hit an error while starting.' : 'It opened, but showed nothing.'), 6000);
+  mark({ id: a.id, name: a.name, how: 'try' }); addEventListener('message', hear);
+  f.setAttribute('sandbox', 'allow-scripts allow-forms'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.inert = true; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;opacity:.01;z-index:-1;pointer-events:none';
+  try { f.srcdoc = build(a, token, {}); document.body.append(f); } catch { finish(false, 'It couldn’t be opened.'); }
+});
+async function vet(list) { const good = [], bad = []; for (const [i, a] of list.entries()) { if (apps.has(a.id) && apps.get(a.id).hash === a.hash) { good.push(a); continue; } toast(list.length > 1 ? `Checking ${i + 1} of ${list.length}: ${a.name}` : `Checking ${a.name}…`, null, 60000); const t = await trial(a); if (t.ok) good.push(t.err ? { ...a, rough: true } : a); else bad.push([a, t.why]); } $('toast').hidden = true; return { good, bad }; }
+let refused = [];
+const refusal = bad => { refused = bad.map(b => b[0]); sheet(`<h2>${bad.length === 1 ? `${esc(bad[0][0].name)} wasn’t added` : `${bad.length} apps weren’t added`}</h2>${bad.map(([a, why]) => `<p>${bad.length > 1 ? `<b>${esc(a.name)}.</b> ` : ''}${esc(why)}</p>`).join('')}<p>Your other apps are fine. ${bad.length === 1 ? 'It may still work in a normal browser tab.' : 'These may still work in a normal browser tab.'}</p><div class="row">${btn('close', 'OK', 'go')}${bad.some(b => /froze/.test(b[1])) ? '' : btn('anyway', bad.length === 1 ? 'Add it anyway' : 'Add them anyway', 'quiet')}</div>`); };
+async function admit(list, how) { const { good, bad } = await vet(list); if (good.length) how ? takeIn(good, how) : offer(good); if (!bad.length) return; const s = $('sheet'); s.open ? s.addEventListener('close', () => setTimeout(() => refusal(bad), 50), { once: true }) : refusal(bad); }
 let pending = null, busy = false;
 async function bring(texts, base) { // texts: [{ text, file }]
   if (busy) return; busy = true; toast('Opening…', null, 60000); const list = []; let odd = 0;
@@ -139,8 +162,8 @@ async function bring(texts, base) { // texts: [{ text, file }]
     if (d && d.app === 'kiosk-shelf') { list.push(...await fromShelf(shelfOf(d), null, base)); continue; }
     if (d || !looksHtml(text) || text.length > 25e6) { odd++; continue; }
     list.push(make(text, read(text, file), { assets: (await collect(text, base)).assets }));
-  } } finally { busy = false; }
-  $('toast').hidden = true; if (list.length) offer(list); if (odd) toast(list.length ? `${many(odd, 'file')} skipped. Kiosk opens .html apps.` : 'That isn’t an app Kiosk can open. Choose an .html file.');
+  } $('toast').hidden = true; if (list.length) await admit(list); } finally { busy = false; }
+  if (odd) toast(list.length ? `${many(odd, 'file')} skipped. Kiosk opens .html apps.` : 'That isn’t an app Kiosk can open. Choose an .html file.');
 }
 
 /* ---- Shelves: a list of apps in one .json file, to hand to someone or put on the web ---- */
@@ -153,20 +176,33 @@ let shelves = []; // Open now: [{ name, url, apps }]
 async function openShelf(url, quiet) { try { const s = shelfOf(await (await fetch(url, { credentials: 'omit', cache: 'no-cache' })).json(), url); if (!s.apps.length) return null; shelves = [...shelves.filter(x => x.url !== url), s]; return s; } catch { if (!quiet) toast('That shelf couldn’t be opened just now.'); return null; } }
 
 /* ---- Running an app: sealed in its own frame. It can't see Kiosk or the other apps, and its saving is passed to Kiosk ---- */
-let live = null;
+let live = null, loops = 0;
 const SHIM = function (D, T) {
   const box = (o, send) => { const m = new Map(Object.entries(o)), full = () => { let n = 0; m.forEach((v, k) => n += v.length + k.length); return n; };
     const api = { getItem: k => m.has(k += '') ? m.get(k) : null, setItem(k, v) { k += ''; v += ''; if (full() + v.length > 1e7) throw new DOMException('Full', 'QuotaExceededError'); m.set(k, v); send(k, v); }, removeItem(k) { m.delete(k += ''); send(k, null); }, clear() { m.clear(); send(null, null); }, key: i => [...m.keys()][i] ?? null };
     return new Proxy(api, { get: (t, k) => k === 'length' ? m.size : Object.hasOwn(t, k) ? t[k] : m.has(k) ? m.get(k) : undefined, set: (t, k, v) => (t.setItem(k, v), true), deleteProperty: (t, k) => (t.removeItem(k), true), has: (t, k) => k in t || m.has(k), ownKeys: () => [...m.keys()], getOwnPropertyDescriptor: (t, k) => m.has(k) ? { value: m.get(k), writable: true, enumerable: true, configurable: true } : undefined }); };
   const up = parent, L = box(D, (k, v) => up.postMessage({ kiosk: T, k, v }, '*')), S = box({}, () => {});
   for (const [n, v] of [['localStorage', L], ['sessionStorage', S]]) Object.defineProperty(window, n, { value: v, configurable: true });
-  addEventListener('click', e => { const a = !e.defaultPrevented && e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href'); if (h[0] === '#') { e.preventDefault(); location.hash = h; const x = h.length > 1 && document.getElementById(decodeURIComponent(h.slice(1))); if (x) x.scrollIntoView(); } else if (/^https?:/i.test(h) && !a.target) { a.target = '_blank'; a.rel = 'noopener'; } });
+  const say = (t, m) => up.postMessage({ kiosk: T, t, m: String(m || '').slice(0, 200) }, '*'), give = (o, k, d) => { try { Object.defineProperty(o, k, { configurable: true, ...d }); } catch { } }, never = () => new Promise(() => {});
+  if (window.name === 'kiosk-used') { say('again'); window.stop(); document.currentScript.remove(); throw 0; } // The app reloaded itself: Kiosk starts it again with what it has saved
+  window.name = 'kiosk-used';
+  let jar = {}; give(document, 'cookie', { get: () => Object.entries(jar).map(x => x.join('=')).join('; '), set: v => { const [k, ...x] = String(v).split(';')[0].split('='); if (/max-age=0|expires=[^;]*19[67]\d/i.test(v)) delete jar[k.trim()]; else jar[k.trim()] = x.join('='); } });
+  give(navigator, 'serviceWorker', { value: { register: never, ready: never(), controller: null, getRegistration: async () => undefined, getRegistrations: async () => [], addEventListener() { }, removeEventListener() { } } });
+  give(window, 'caches', { value: { open: never, match: async () => undefined, has: async () => false, keys: async () => [], delete: async () => false } });
+  for (const k of ['pushState', 'replaceState']) { const real = history[k].bind(history); history[k] = (st, x, u) => { try { return u == null ? real(st, x) : real(st, x, u); } catch { return real(st, x); } }; }
+  addEventListener('error', e => { if (e.target && e.target !== window) { if (/^(SCRIPT|LINK)$/.test(e.target.tagName)) say('part'); } else say('error', e.message); }, true);
+  addEventListener('unhandledrejection', e => say('later', e.reason && e.reason.message));
+  // Is there anything to see yet?
+  const seen = () => { const b = document.body; if (!b) return false; if (b.innerText.trim()) return true; return [...b.querySelectorAll('canvas,svg,img,video,input,button,textarea,select,iframe')].some(x => { const q = x.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || [...b.querySelectorAll('*')].slice(0, 2000).some(x => x.shadowRoot && x.getBoundingClientRect().height > 4); };
+  addEventListener('load', () => { say('ready'); let n = 0; const look = setInterval(() => { if (seen() || ++n > 60) { clearInterval(look); say(n > 60 ? 'empty' : 'seen'); } }, 200); });
+  addEventListener('submit', e => { const f = e.target; if (!e.defaultPrevented && f.method !== 'dialog' && !/^https?:/i.test(f.getAttribute('action') || '')) e.preventDefault(); });
+  addEventListener('click', e => { const a = !e.defaultPrevented && e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href'); if (h[0] === '#') { e.preventDefault(); location.hash = h; const x = h.length > 1 && document.getElementById(decodeURIComponent(h.slice(1))); if (x) x.scrollIntoView(); } else if (/^https?:/i.test(h) && !a.target) { a.target = '_blank'; a.rel = 'noopener'; } else if (!/^[a-z][\w+.-]*:/i.test(h) && !a.hasAttribute('download')) { e.preventDefault(); say('page'); } });
   document.currentScript.remove();
 };
-function build(a, token) {
+function build(a, token, own = data.get(a.id) || {}) {
   let h = a.html; const A = obj(a.assets);
   if (Object.keys(A).length) h = h.replace(/<script\b[^>]*?\ssrc\s*=\s*["']([^"']+)["'][^>]*>|<link\b[^>]*>/gi, (t, src) => { const u = src || grab(t, /href=["']([^"']+)["']/i); return u && A[u] ? t.replace(u, () => A[u]).replace(/\s(integrity|crossorigin)(=["'][^"']*["'])?/gi, '') : t; });
-  const json = JSON.stringify(data.get(a.id) || {}).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
+  const json = JSON.stringify(own).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
   const top = `${netOn(a) ? '' : `<meta http-equiv="Content-Security-Policy" content="default-src data: blob: 'unsafe-inline' 'unsafe-eval'">`}<script>(${SHIM})(${json},${JSON.stringify(token)})<\/script>`;
   for (const r of [/<head(\s[^>]*)?>/i, /<html(\s[^>]*)?>/i, /<!doctype[^>]*>/i]) if (r.test(h)) return h.replace(r, m => m + top);
   return top + h;
@@ -176,12 +212,25 @@ function start(id) {
   const a = apps.get(id); if (!a) return; $('sheet').open && $('sheet').close(); $('toast').hidden = true;
   const token = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), f = document.createElement('iframe'); f.title = a.name;
   f.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-top-navigation-to-custom-protocols'); f.allow = 'clipboard-write; fullscreen; web-share; autoplay'; f.srcdoc = build(a, token);
-  $('run').innerHTML = `<div><button data-do="stop" id="back">‹ Kiosk</button><b>${esc(a.name)}</b><button data-do="about" data-id="${a.id}">About</button></div>`; $('run').append(f); $('run').hidden = false; document.body.style.overflow = 'hidden'; live = { id, token, f };
+  $('run').innerHTML = `<button id="tab" data-do="about" data-id="${a.id}" aria-label="Kiosk menu"><svg viewBox="0 0 22 24" aria-hidden="true"><path d="M1 3h20v7a3.300 3.300 0 0 1-6.600 0 3.300 3.300 0 0 1-6.700 0A3.300 3.300 0 0 1 1 10z" fill="#FFC72C"/><path d="M4 16v5h14v-5" fill="none" stroke="#fff" stroke-width="2.500"/></svg></button>`; $('run').prepend(f); $('run').hidden = false; placeTab(); document.body.style.overflow = 'hidden'; live = { id, token, f, at: Date.now(), seen: false }; const me = live; mark({ id, name: a.name, how: 'open' });
+  f.addEventListener('load', () => setTimeout(() => { if (live === me && !me.ready && !me.back) trouble('It left its own page, or didn’t finish opening.'); me.ready = false; }, 400));
+  setTimeout(() => { if (live === me && !me.seen) trouble(me.err ? 'It hit an error while starting.' : 'It isn’t showing anything yet.'); }, 8000); if (!meta.hinted) { meta.hinted = true; saveMeta(); toast('To come back, tap the Kiosk tab at the side. Drag it if it’s in the way.', null, 7000); }
   setApp({ ...a, opened: Date.now() }); try { if (!(history.state && history.state.kiosk)) history.pushState({ kiosk: 1 }, ''); } catch { } f.focus();
 }
-function stop(fromBack) { if (!live) return; const id = live.id; live = null; $('run').hidden = true; $('run').innerHTML = ''; document.body.style.overflow = ''; draw(); const b = $('shelf').querySelector(`[data-id="${CSS.escape(id)}"]`); if (b) b.focus({ preventScroll: true }); if (!fromBack) try { if (history.state && history.state.kiosk) history.back(); } catch { } }
+const trouble = why => { if (!live || $('sheet').open) return; const a = apps.get(live.id); sheet(`<h2>${esc(a.name)} has a problem</h2><p>${esc(why)}</p><p>What you saved in it is safe, and so are your other apps.</p>${btn('stop', 'Back to Kiosk', 'go wide')}<div class="row">${btn('again', 'Start it again')}${btn('close', 'Keep waiting', 'quiet')}</div>`); };
+function placeTab() { const t = $('tab'), p = obj(meta.spot); if (!t) return; t.classList.toggle('left', p.left === true); t.style.top = Math.min(.92, Math.max(0, p.y >= 0 ? p.y : .42)) * (innerHeight - 56) + 'px'; }
+let drag = null; const run = $('run');
+run.addEventListener('pointerdown', e => { if (e.target.id !== 'tab') return; drag = { x: e.clientX, y: e.clientY, off: e.clientY - e.target.getBoundingClientRect().top, moved: false }; e.target.setPointerCapture(e.pointerId); if (live) live.f.style.pointerEvents = 'none'; });
+run.addEventListener('pointermove', e => { if (!drag) return; if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) drag.moved = true; if (drag.moved) { meta.spot = { left: e.clientX < innerWidth / 2, y: Math.max(0, (e.clientY - drag.off) / (innerHeight - 56)) }; placeTab(); } });
+const letGo = () => { if (live) live.f.style.pointerEvents = ''; };
+run.addEventListener('pointerup', () => { letGo(); if (drag && drag.moved) { saveMeta(); drag.done = true; setTimeout(() => drag = null); } else drag = null; }); run.addEventListener('pointercancel', () => { letGo(); drag = null; });
+run.addEventListener('click', e => { if (drag && drag.done) e.stopPropagation(); }, true); // Letting go after a drag isn't a tap
+addEventListener('resize', placeTab);
+function stop(fromBack) { if (!live) return; const id = live.id; live = null; mark(null); if ($('sheet').open) $('sheet').close(); $('toast').hidden = true; $('run').hidden = true; $('run').innerHTML = ''; document.body.style.overflow = ''; draw(); const b = $('shelf').querySelector(`[data-id="${CSS.escape(id)}"]`); if (b) b.focus({ preventScroll: true }); if (!fromBack) try { if (history.state && history.state.kiosk) history.back(); } catch { } }
 addEventListener('popstate', () => stop(true));
-addEventListener('message', e => { const m = e.data; if (!live || e.source !== live.f.contentWindow || !m || m.kiosk !== live.token) return; const d = { ...data.get(live.id) }; if (m.k === null) return setData(live.id, {}); if (typeof m.k !== 'string') return; if (typeof m.v === 'string') Object.defineProperty(d, m.k, { value: m.v, enumerable: true, configurable: true, writable: true }); else delete d[m.k]; setData(live.id, d); });
+addEventListener('message', e => { const m = e.data; if (!live || e.source !== live.f.contentWindow || !m || m.kiosk !== live.token) return;
+  if (m.t) { if (m.t === 'ready') live.ready = true; else if (m.t === 'seen') live.seen = true; else if (m.t === 'error') live.err = true; else if (m.t === 'page') toast('That page isn’t part of this app.'); else if (m.t === 'again') { live.back = true; const id = live.id; loops = Date.now() - live.at < 3000 ? loops + 1 : 0; if (loops > 5) { loops = 0; live.f.srcdoc = ''; trouble('It keeps reloading itself.'); } else setTimeout(() => live && live.id === id && start(id)); } return; }
+  const d = { ...data.get(live.id) }; if (m.k === null) return setData(live.id, {}); if (typeof m.k !== 'string') return; if (typeof m.v === 'string') Object.defineProperty(d, m.k, { value: m.v, enumerable: true, configurable: true, writable: true }); else delete d[m.k]; setData(live.id, d); });
 
 /* ---- Screens ---- */
 let ui = { tab: 'home', edit: false, f: {}, off: [] }, timer;
@@ -218,21 +267,21 @@ const views = {
 };
 function about(id) {
   const a = apps.get(id); if (!a) return; const n = saved(id), net = netOn(a);
-  sheet(`<div class="top">${icon(a)}<div><h2>${esc(a.name)}</h2><small>${[a.version && 'Version ' + esc(a.version), size(a.html.length + JSON.stringify(a.assets || {}).length)].filter(Boolean).join(', ')}</small></div></div>${a.about ? `<p>${esc(a.about)}</p>` : ''}<p>${needs(a)}</p>
-  <div class="row">${live ? '' : btn('start', 'Open', 'go', id)}${btn('send', 'Send this app', '', id)}${btn('close', 'Close', 'quiet')}</div>
+  sheet(`<div class="top">${icon(a)}<div><h2>${esc(a.name)}</h2><small>${[a.version && 'Version ' + esc(a.version), size(a.html.length + JSON.stringify(a.assets || {}).length)].filter(Boolean).join(', ')}</small></div></div>${a.about ? `<p>${esc(a.about)}</p>` : ''}<p>${needs(a)}</p>${a.rough ? '<p>It reported a problem when it was checked, so parts of it may not work.</p>' : ''}
+  ${live ? btn('stop', 'Back to Kiosk', 'go wide') : ''}<div class="row">${live ? '' : btn('start', 'Open', 'go', id)}${btn('send', 'Send this app', '', id)}${btn('close', live ? 'Stay here' : 'Close', 'quiet')}</div>
   <details><summary>Change or remove</summary><div class="stack"><form data-form="name" class="stack"><div><label for="rename">Name</label><input id="rename" maxlength="60" value="${esc(a.name)}"></div><div><button class="btn">Rename</button></div></form>
   <div><p><b>Internet: ${net ? 'allowed' : 'blocked'}.</b> ${net ? 'The app can load and send things.' : 'The app can’t load or send anything by itself. Links still open.'}</p>${btn('net', net ? 'Block it' : 'Allow it', '', id)}</div>
   ${a.prev ? `<div><p>The version before this${a.prev.version ? ` (${esc(a.prev.version)})` : ''} is kept in case you need it.</p>${btn('prev', 'Go back to it', '', id)}</div>` : ''}
   <div class="row">${n ? btn('clear', 'Clear what I saved in it', '', id) : ''}${btn('remove', 'Remove app', '', id)}</div></div></details>`); ui.about = id;
 }
 function sheet(h) { const s = $('sheet'); s.innerHTML = `<div class="stack">${h}</div>`; if (!s.open) s.showModal(); s.scrollTop = 0; }
-function toast(msg, back, ms) { const t = $('toast'); clearTimeout(timer); t.textContent = msg; t.hidden = false; if (back) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { back(); t.hidden = true; }; t.append(b); } timer = setTimeout(() => t.hidden = true, ms || (back ? 8000 : 4500)); }
+function toast(msg, back, ms) { const t = $('toast'); clearTimeout(timer); t.textContent = msg; t.hidden = false; t.classList.toggle('high', !!live); if (back) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { back(); t.hidden = true; }; t.append(b); } timer = setTimeout(() => t.hidden = true, ms || (back ? 8000 : 4500)); }
 function draw() {
   const w = document.activeElement, id = w && w.id;
   $('nav').innerHTML = [['home', 'My apps'], ['add', 'Add'], ['share', 'Share']].map(([i, l]) => `<button data-do="tab" data-id="${i}" ${i === ui.tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
   $('stand').hidden = ui.tab !== 'home'; $('edit').hidden = !apps.size; $('edit').textContent = ui.edit ? 'Done' : 'Manage';
   $('shelf').innerHTML = sorted().map(a => `<button class="app ${ui.edit ? 'edit' : ''}" data-do="${ui.edit ? 'about' : 'start'}" data-id="${a.id}">${icon(a)}<span>${esc(a.name)}</span></button>`).join('') + '<button class="app add" data-do="tab" data-id="add"><i class="ic" aria-hidden="true">+</i><span>Add</span></button>';
-  $('view').innerHTML = views[ui.tab](); if (id && $(id) && !$('sheet').open) $(id).focus({ preventScroll: true });
+  try { $('view').innerHTML = views[ui.tab](); } catch { $('view').innerHTML = `<h2>This page didn’t load</h2><p>Your apps are still here. Save a backup, then reload Kiosk.</p><div>${btn('backup', 'Save a backup', 'go')}</div>`; } if (id && $(id) && !$('sheet').open) $(id).focus({ preventScroll: true });
 }
 
 /* ---- Files out, and back in ---- */
@@ -252,8 +301,9 @@ function restore(d) {
 const act = {
   tab(t) { ui.tab = t; ui.edit = false; draw(); scrollTo(0, 0); }, edit() { ui.edit = !ui.edit; draw(); }, start, stop() { stop(); }, about, close() { $('sheet').close(); }, pick() { $('file').click(); },
   clash(how) { $('sheet').close(); const l = pending; pending = null; if (l) takeIn(l, how); },
-  async get(x) { const [i, id] = x.split('/'); toast('Getting it…', null, 60000); const l = await fromShelf(shelves[i], [id]); l.length ? takeIn(l, 'update') : toast('That app couldn’t be fetched. Try again when you’re online.'); },
-  async getall() { toast('Getting them…', null, 60000); const l = []; for (const s of shelves) l.push(...await fromShelf(s, FRESH(s).map(a => a.id))); l.length ? takeIn(l, 'update') : toast('They couldn’t be fetched. Try again when you’re online.'); },
+  anyway() { const l = refused; refused = []; $('sheet').close(); if (l.length) offer(l.map(a => ({ ...a, rough: true }))); }, again() { const id = live && live.id; if (id) { $('sheet').close(); start(id); } },
+  async get(x) { const [i, id] = x.split('/'); toast('Getting it…', null, 60000); const l = await fromShelf(shelves[i], [id]); l.length ? await admit(l, 'update') : toast('That app couldn’t be fetched. Try again when you’re online.'); },
+  async getall() { toast('Getting them…', null, 60000); const l = []; for (const s of shelves) l.push(...await fromShelf(s, FRESH(s).map(a => a.id))); l.length ? await admit(l, 'update') : toast('They couldn’t be fetched. Try again when you’re online.'); },
   unshelf(u) { meta.shelves = meta.shelves.filter(x => x !== u); shelves = shelves.filter(s => s.url !== u); saveMeta(); draw(); toast('Not following it now. Your apps stay.'); },
   allon() { const l = sorted().map(a => a.id); ui.off = l.some(i => ui.off.includes(i)) ? [] : l; draw(); },
   shelf() { const ids = chosen(); if (ids.length) give('shelf.json', JSON.stringify(shelfJson(ids)), 'application/json', true); },
@@ -280,14 +330,18 @@ document.addEventListener('change', async e => { const t = e.target; if (t.datas
 const bringFiles = async l => { if (l.length) bring(await Promise.all(l.map(async f => ({ text: await f.text(), file: f.name })))); };
 for (const n of ['dragover', 'dragleave', 'drop']) document.addEventListener(n, e => { if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); if ($('drop')) $('drop').classList.toggle('over', n === 'dragover'); if (n === 'drop') bringFiles([...e.dataTransfer.files]); });
 
+addEventListener('pagehide', () => mark(null)); document.addEventListener('visibilitychange', () => { if (live) { const a = apps.get(live.id); mark(document.hidden || !a ? null : { id: a.id, name: a.name, how: 'open' }); } });
+
 /* ---- Start ---- */
 async function boot() {
-  try { db = await open(); for (const [k, v] of await all('apps')) apps.set(k, v); for (const [k, v] of await all('data')) data.set(k, v); meta = { ...meta, ...Object.fromEntries(await all('meta')).main }; } catch { db = null; }
+  try { db = await open(); for (const [k, v] of await all('apps')) if (v && typeof v.html === 'string') apps.set(k, { ...v, id: k, name: String(v.name || 'My app') }); for (const [k, v] of await all('data')) data.set(k, v); meta = { ...meta, ...Object.fromEntries(await all('meta')).main }; } catch { db = null; }
   const first = !meta.started; let inner = null; try { inner = JSON.parse($('kiosk-shelf').textContent); } catch { }
   if (inner) { const s = shelfOf(inner); if (s.apps.length) shelves.push(s); }
   if (web && !inClaude) await openShelf(new URL('shelf.json', location.href.split('#')[0]).href, true); // The publisher's own shelf, if there's one beside this page
   if (first) { for (const s of shelves) for (const a of await fromShelf(s)) if (!apps.has(a.id)) setApp(a); meta.started = true; if (db) saveMeta(); }
-  draw(); meta.shelves.forEach(u => openShelf(u, true).then(s => s && !live && draw()));
+  let was = null; try { was = JSON.parse(localStorage.getItem(NOTE)); } catch { } mark(null); draw();
+  if (was && was.name) sheet(was.how === 'try' ? `<h2>${esc(was.name)} wasn’t added</h2><p>Kiosk closed while checking it, so it may be too heavy or not work here. Your other apps are fine.</p><p>If you were adding several, add the rest again without it.</p>${btn('close', 'OK', 'go')}` : `<h2>Kiosk closed while ${esc(was.name)} was open</h2><p>It may have been too much for this device. Your apps and what you saved are still here.</p><div class="row">${btn('close', 'OK', 'go')}${apps.has(was.id) ? btn('about', 'See the app', 'quiet', was.id) : ''}</div>`);
+  meta.shelves.forEach(u => openShelf(u, true).then(s => s && !live && draw()));
 }
 if (web && !inClaude) {
   const l = (rel, href) => { const e = document.createElement('link'); e.rel = rel; e.href = href; document.head.append(e); }; l('manifest', 'manifest.webmanifest'); l('apple-touch-icon', 'icon-192.png'); l('icon', 'icon-192.png');
